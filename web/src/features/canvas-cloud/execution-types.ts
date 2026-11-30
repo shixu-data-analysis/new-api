@@ -42,6 +42,7 @@ export interface ChannelExecutionConfig {
 
 export type ErrorCategory =
   | 'INVALID_REQUEST'
+  | 'CUSTOMER_CAUSED'
   | 'PROVIDER_AUTH_FAILED'
   | 'PROVIDER_BALANCE_INSUFFICIENT'
   | 'PROVIDER_ACCESS_DENIED'

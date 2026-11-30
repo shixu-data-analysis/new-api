@@ -172,6 +172,7 @@ const errorRuleSchema = z.object({
   conditions: z.array(errorConditionSchema).max(20),
   category: z.enum([
     'INVALID_REQUEST',
+    'CUSTOMER_CAUSED',
     'PROVIDER_AUTH_FAILED',
     'PROVIDER_BALANCE_INSUFFICIENT',
     'PROVIDER_ACCESS_DENIED',
@@ -235,6 +236,7 @@ const editableErrorRuleJsonSchema = z
     ),
     category: z.enum([
       'INVALID_REQUEST',
+      'CUSTOMER_CAUSED',
       'PROVIDER_AUTH_FAILED',
       'PROVIDER_BALANCE_INSUFFICIENT',
       'PROVIDER_ACCESS_DENIED',
@@ -460,6 +462,7 @@ const locales: ExecutionLocale[] = [
 ]
 const categories: ErrorCategory[] = [
   'INVALID_REQUEST',
+  'CUSTOMER_CAUSED',
   'PROVIDER_AUTH_FAILED',
   'PROVIDER_BALANCE_INSUFFICIENT',
   'PROVIDER_ACCESS_DENIED',
@@ -529,6 +532,7 @@ const errorRuleExampleLabels: Record<ErrorRuleExampleKind, string> = {
 // Placeholder text for the customer message; mirrors Cloud SYSTEM_MESSAGES.
 const defaultCustomerMessageKeys: Record<ErrorCategory, string> = {
   INVALID_REQUEST: 'Default customer message INVALID_REQUEST',
+  CUSTOMER_CAUSED: 'Default customer message CUSTOMER_CAUSED',
   PROVIDER_AUTH_FAILED: 'Default customer message PROVIDER_AUTH_FAILED',
   PROVIDER_BALANCE_INSUFFICIENT:
     'Default customer message PROVIDER_BALANCE_INSUFFICIENT',
