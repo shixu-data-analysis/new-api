@@ -1,6 +1,6 @@
 /** Catalog-driven request validation shared by browser and server runtimes. */
-export const REQUEST_VALIDATOR_VERSION = "1.14.0";
-export const REQUEST_VALIDATOR_VECTORS_SHA256 = "dcf13e2eedba87b2858749d1377bfce58fa6b4ce1f88b54e6c0b948b0fc87f96";
+export const REQUEST_VALIDATOR_VERSION = "1.15.0";
+export const REQUEST_VALIDATOR_VECTORS_SHA256 = "7d6a99a297305edd2266bd9c4add999e2a45eb8f7e8e06ba3e161fb055d7fac3";
 
 export const CatalogRequestIssueCode = Object.freeze({
   PROMPT_TOO_LONG: "PROMPT_TOO_LONG",
@@ -14,9 +14,11 @@ export const CatalogRequestIssueCode = Object.freeze({
   MEDIA_TOTAL_SIZE_EXCEEDED: "MEDIA_TOTAL_SIZE_EXCEEDED",
   MEDIA_DURATION_OUT_OF_RANGE: "MEDIA_DURATION_OUT_OF_RANGE",
   MEDIA_TOTAL_DURATION_EXCEEDED: "MEDIA_TOTAL_DURATION_EXCEEDED",
+  AUDIO_VIDEO_TOTAL_DURATION_EXCEEDED: "AUDIO_VIDEO_TOTAL_DURATION_EXCEEDED",
   MEDIA_WIDTH_OUT_OF_RANGE: "MEDIA_WIDTH_OUT_OF_RANGE",
   MEDIA_HEIGHT_OUT_OF_RANGE: "MEDIA_HEIGHT_OUT_OF_RANGE",
   MEDIA_SHORT_EDGE_OUT_OF_RANGE: "MEDIA_SHORT_EDGE_OUT_OF_RANGE",
+  MEDIA_PIXELS_OUT_OF_RANGE: "MEDIA_PIXELS_OUT_OF_RANGE",
   MEDIA_ASPECT_RATIO_OUT_OF_RANGE: "MEDIA_ASPECT_RATIO_OUT_OF_RANGE",
   MEDIA_FRAME_RATE_OUT_OF_RANGE: "MEDIA_FRAME_RATE_OUT_OF_RANGE",
   PARAMETER_VALUE_UNSUPPORTED: "PARAMETER_VALUE_UNSUPPORTED",
@@ -36,12 +38,13 @@ export const REQUEST_VALIDATOR_OPTION_VALUE_FIELDS = Object.freeze(["value", "la
 export const REQUEST_VALIDATOR_OPTION_TYPES = Object.freeze(["enum", "boolean"]);
 export const REQUEST_VALIDATOR_REFERENCE_LIMIT_FIELDS = Object.freeze([
   "minImageReferences", "maxImageReferences", "maxVideoReferences", "maxAudioReferences", "maxTotalReferences", "maxImagesWithResults", "minPromptCharacters", "maxPromptCharacters",
+  "maxTotalAudioVideoDurationMs",
   "supportsTextToVideo", "supportsImageToVideo", "supportsStartEndFrames", "supportsImageReference", "supportsVideoReference", "supportsAudioReference",
   "requiresImageInputWithVideo", "requiresVisualInputWithAudio", "videoOperations",
 ]);
 export const REQUEST_VALIDATOR_MEDIA_CONSTRAINT_FIELDS = Object.freeze([
   "formats", "minDurationMs", "maxDurationMs", "maxTotalDurationMs", "totalDurationWithinOutput", "maxFileSizeBytes", "maxTotalFileSizeBytes",
-  "minShortEdgePx", "maxShortEdgePx", "minWidthPx", "maxWidthPx", "minHeightPx", "maxHeightPx", "minAspectRatio", "maxAspectRatio", "minFrameRate", "maxFrameRate",
+  "minShortEdgePx", "maxShortEdgePx", "minWidthPx", "maxWidthPx", "minHeightPx", "maxHeightPx", "minPixels", "maxPixels", "minAspectRatio", "maxAspectRatio", "minFrameRate", "maxFrameRate",
 ]);
 
 // The canvas draws, and the admin form accepts, a ratio only when both sides are positive numbers.
@@ -289,6 +292,9 @@ function checkMedia(interaction, metadata, issues, mode, outputSeconds) {
       rangeIssue(issues, CatalogRequestIssueCode.MEDIA_HEIGHT_OUT_OF_RANGE, "heightPx", entry.heightPx, rules, details);
       const shortEdge = typeof entry.widthPx === "number" && typeof entry.heightPx === "number" ? Math.min(entry.widthPx, entry.heightPx) : undefined;
       derivedRangeIssue(issues, CatalogRequestIssueCode.MEDIA_SHORT_EDGE_OUT_OF_RANGE, "shortEdgePx", shortEdge, rules, details, entry);
+      // The pixel count of one image or one video frame (width x height), not of all the assets together.
+      const pixels = typeof entry.widthPx === "number" && typeof entry.heightPx === "number" ? entry.widthPx * entry.heightPx : undefined;
+      derivedRangeIssue(issues, CatalogRequestIssueCode.MEDIA_PIXELS_OUT_OF_RANGE, "pixels", pixels, rules, details, entry);
       const aspectRatio = typeof entry.widthPx === "number" && typeof entry.heightPx === "number" ? entry.widthPx / entry.heightPx : undefined;
       derivedRangeIssue(issues, CatalogRequestIssueCode.MEDIA_ASPECT_RATIO_OUT_OF_RANGE, "aspectRatio", aspectRatio, rules, details, entry);
       rangeIssue(issues, CatalogRequestIssueCode.MEDIA_FRAME_RATE_OUT_OF_RANGE, "frameRate", entry.frameRate, rules, details);
@@ -301,6 +307,11 @@ function checkMedia(interaction, metadata, issues, mode, outputSeconds) {
     const fixedMs = positiveInteger(rules.maxTotalDurationMs) ? rules.maxTotalDurationMs : undefined;
     const maximum = outputMs !== undefined && (fixedMs === undefined || outputMs < fixedMs) ? outputMs : fixedMs;
     if (maximum !== undefined && totalDuration > maximum) add(issues, CatalogRequestIssueCode.MEDIA_TOTAL_DURATION_EXCEEDED, "durationMs", { mediaKind: kind, actual: totalDuration, maximum, ...(maximum === outputMs ? { maximumSource: "OUTPUT_DURATION" } : {}) });
+  }
+  // Some models cap the reference videos and audio together, on top of any cap per kind.
+  if (positiveInteger(limits.maxTotalAudioVideoDurationMs)) {
+    const total = [...groups.video, ...groups.audio].reduce((sum, entry) => sum + (entry.durationMs ?? 0), 0);
+    if (total > limits.maxTotalAudioVideoDurationMs) add(issues, CatalogRequestIssueCode.AUDIO_VIDEO_TOTAL_DURATION_EXCEEDED, "durationMs", { actual: total, maximum: limits.maxTotalAudioVideoDurationMs });
   }
 }
 

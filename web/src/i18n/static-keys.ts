@@ -1086,6 +1086,7 @@ export const STATIC_I18N_KEYS = [
   '“Task result” decides whether a matched task fails or keeps waiting and when points are released; it does not change the customer message. Effect of the current option:',
   '✓ Validation passed and synced with the form.',
   'Default customer message INVALID_REQUEST',
+  'Default customer message CUSTOMER_CAUSED',
   'Default customer message PROVIDER_AUTH_FAILED',
   'Default customer message PROVIDER_BALANCE_INSUFFICIENT',
   'Default customer message PROVIDER_ACCESS_DENIED',

@@ -201,13 +201,13 @@ function validateRequestOptions(profile, request, location) {
 const MEDIA_KINDS = new Set(["image", "video", "audio"]);
 const MEDIA_CONSTRAINT_FIELDS = [
   "formats", "minDurationMs", "maxDurationMs", "maxTotalDurationMs", "totalDurationWithinOutput", "maxFileSizeBytes", "maxTotalFileSizeBytes",
-  "minShortEdgePx", "maxShortEdgePx", "minWidthPx", "maxWidthPx", "minHeightPx", "maxHeightPx",
+  "minShortEdgePx", "maxShortEdgePx", "minWidthPx", "maxWidthPx", "minHeightPx", "maxHeightPx", "minPixels", "maxPixels",
   "minAspectRatio", "maxAspectRatio", "minFrameRate", "maxFrameRate",
 ];
 if (JSON.stringify(MEDIA_CONSTRAINT_FIELDS) !== JSON.stringify([...REQUEST_VALIDATOR_MEDIA_CONSTRAINT_FIELDS])) throw new Error("Catalog media schema and request validator fields drifted");
 const REFERENCE_LIMIT_INTEGER_FIELDS = [
   "minImageReferences", "maxImageReferences", "maxVideoReferences", "maxAudioReferences", "maxTotalReferences", "maxImagesWithResults",
-  "minPromptCharacters", "maxPromptCharacters",
+  "minPromptCharacters", "maxPromptCharacters", "maxTotalAudioVideoDurationMs",
 ];
 const REFERENCE_LIMIT_BOOLEAN_FIELDS = [
   "supportsTextToVideo", "supportsImageToVideo", "supportsStartEndFrames", "supportsImageReference",
@@ -512,13 +512,14 @@ function validateMediaConstraints(raw, location) {
     for (const field of ["minDurationMs", "maxDurationMs", "maxTotalDurationMs", "maxFileSizeBytes", "maxTotalFileSizeBytes", "minWidthPx", "maxWidthPx", "minHeightPx", "maxHeightPx"]) {
       if (constraint[field] !== undefined) positiveNumber(constraint[field], `${location}.${kind}.${field}`, true);
     }
-    for (const field of ["minShortEdgePx", "maxShortEdgePx"]) {
+    for (const field of ["minShortEdgePx", "maxShortEdgePx", "minPixels", "maxPixels"]) {
       if (constraint[field] !== undefined) positiveNumber(constraint[field], `${location}.${kind}.${field}`, true);
     }
+    if (kind === "audio" && (constraint.minPixels !== undefined || constraint.maxPixels !== undefined)) fail(`${location}.audio has no pixels; minPixels and maxPixels are for image and video`);
     for (const field of ["minAspectRatio", "maxAspectRatio", "minFrameRate", "maxFrameRate"]) {
       if (constraint[field] !== undefined) positiveNumber(constraint[field], `${location}.${kind}.${field}`);
     }
-    for (const [minimum, maximum] of [["minDurationMs", "maxDurationMs"], ["minWidthPx", "maxWidthPx"], ["minHeightPx", "maxHeightPx"], ["minShortEdgePx", "maxShortEdgePx"], ["minAspectRatio", "maxAspectRatio"], ["minFrameRate", "maxFrameRate"]]) {
+    for (const [minimum, maximum] of [["minDurationMs", "maxDurationMs"], ["minWidthPx", "maxWidthPx"], ["minHeightPx", "maxHeightPx"], ["minShortEdgePx", "maxShortEdgePx"], ["minPixels", "maxPixels"], ["minAspectRatio", "maxAspectRatio"], ["minFrameRate", "maxFrameRate"]]) {
       if (constraint[minimum] !== undefined && constraint[maximum] !== undefined && constraint[minimum] > constraint[maximum]) {
         fail(`${location}.${kind}.${minimum} must not exceed ${maximum}`);
       }
@@ -557,6 +558,7 @@ function validateReferenceLimits(raw, location) {
   for (const field of REFERENCE_LIMIT_INTEGER_FIELDS) {
     if (limits[field] !== undefined) finiteNumber(limits[field], `${location}.${field}`, true);
   }
+  if (limits.maxTotalAudioVideoDurationMs !== undefined) positiveNumber(limits.maxTotalAudioVideoDurationMs, `${location}.maxTotalAudioVideoDurationMs`, true);
   for (const field of REFERENCE_LIMIT_BOOLEAN_FIELDS) {
     if (limits[field] !== undefined && typeof limits[field] !== "boolean") fail(`${location}.${field} must be a boolean`);
   }

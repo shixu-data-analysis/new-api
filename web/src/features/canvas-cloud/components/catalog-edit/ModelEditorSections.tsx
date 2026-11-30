@@ -1705,6 +1705,30 @@ export function ModelReferenceSection(
                 'maxTotalReferences',
                 t('Most reference materials in total')
               )}
+              {limits.supportsVideoReference === true ||
+              limits.supportsAudioReference === true ? (
+                <NumberField
+                  key='maxTotalAudioVideoDurationMs'
+                  label={t('Longest video and audio together (seconds)')}
+                  placeholder={t('No limit')}
+                  value={
+                    typeof limits.maxTotalAudioVideoDurationMs === 'number'
+                      ? limits.maxTotalAudioVideoDurationMs / 1000
+                      : undefined
+                  }
+                  error={fieldError(errors, [
+                    'referenceLimits',
+                    'maxTotalAudioVideoDurationMs',
+                  ])}
+                  was={was(['referenceLimits', 'maxTotalAudioVideoDurationMs'])}
+                  onChange={(next) =>
+                    set(
+                      ['referenceLimits', 'maxTotalAudioVideoDurationMs'],
+                      next === undefined ? undefined : Math.round(next * 1000)
+                    )
+                  }
+                />
+              ) : null}
               <p className='text-muted-foreground text-xs font-medium md:col-span-2'>
                 {t('Combination rules')}
               </p>
@@ -1805,7 +1829,7 @@ function mediaApplies(kind: string, field: string) {
   // Only reference videos are capped at the output length.
   if (field === 'totalDurationWithinOutput') return kind === 'video'
   if (kind === 'image' && /Duration|FrameRate/.test(field)) return false
-  return !(kind === 'audio' && /Px$|AspectRatio|FrameRate/.test(field))
+  return !(kind === 'audio' && /Px$|Pixels$|AspectRatio|FrameRate/.test(field))
 }
 
 const MEGABYTE = 1024 * 1024
@@ -1848,6 +1872,8 @@ export function ModelMediaSection(props: SectionProps & { accepted: Accepts }) {
     maxWidthPx: t('Largest width (px)'),
     minHeightPx: t('Smallest height (px)'),
     maxHeightPx: t('Largest height (px)'),
+    minPixels: t('Fewest pixels (width × height)'),
+    maxPixels: t('Most pixels (width × height)'),
     minAspectRatio: t('Smallest width/height'),
     maxAspectRatio: t('Largest width/height'),
     minFrameRate: t('Lowest frame rate (fps)'),

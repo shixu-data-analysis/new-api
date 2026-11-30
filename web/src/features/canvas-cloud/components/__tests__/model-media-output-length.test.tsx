@@ -28,7 +28,7 @@ import { ModelMediaSection } from '../catalog-edit/ModelEditorSections'
 // GENERATION-FEEDBACK-001: the video column can cap the reference videos at the output length.
 const sent = {} as SentFields
 
-function renderMedia(video: Record<string, unknown>) {
+function renderMedia(video: Record<string, unknown>, audio = false) {
   const initial = {
     productKey: 'test.video',
     displayName: 'Test video',
@@ -53,7 +53,7 @@ function renderMedia(video: Record<string, unknown>) {
         draft={draft}
         base={null}
         sent={sent}
-        accepted={{ reference: true, video: true }}
+        accepted={{ reference: true, video: true, audio }}
         catalogValues={() => []}
         errors={{}}
         set={(keys, value) =>
@@ -105,5 +105,20 @@ describe('total within output length', () => {
     expect(
       screen.getByRole('row', { name: /Total within output length/ })
     ).toHaveTextContent('—')
+  })
+})
+
+// MEDIA-PIXEL-AV-LIMITS-001: the pixel count of one image or video frame; audio has none.
+describe('pixel count', () => {
+  it('shows the pixel rows for images and video, not for audio', () => {
+    renderMedia({ minPixels: 409600, maxPixels: 927408 }, true)
+    const most = screen.getByRole('row', {
+      name: /Most pixels \(width × height\)/,
+    })
+    expect(most.querySelectorAll('input')).toHaveLength(2)
+    expect(most).toHaveTextContent('—')
+    expect(
+      screen.getByRole('row', { name: /Fewest pixels \(width × height\)/ })
+    ).toBeInTheDocument()
   })
 })
