@@ -1,6 +1,6 @@
 /** Catalog-driven request validation shared by browser and server runtimes. */
-export const REQUEST_VALIDATOR_VERSION = "1.15.0";
-export const REQUEST_VALIDATOR_VECTORS_SHA256 = "7d6a99a297305edd2266bd9c4add999e2a45eb8f7e8e06ba3e161fb055d7fac3";
+export const REQUEST_VALIDATOR_VERSION = "1.15.1";
+export const REQUEST_VALIDATOR_VECTORS_SHA256 = "f5352b883bdec00e8d489c3126a29e2351738cc207f488a91af85992e50163f2";
 
 export const CatalogRequestIssueCode = Object.freeze({
   PROMPT_TOO_LONG: "PROMPT_TOO_LONG",
@@ -564,7 +564,7 @@ function perImageOutputTokens(estimate, defaults, request) {
     const tokens = object(output.tokens)[quality];
     if (!positiveInteger(tokens)) throw new Error(`The usage estimate declares no output Tokens for ${String(quality)}`);
     const margin = output.marginTokens ?? 0;
-    if (!nonNegativeInteger(margin)) throw new Error("The usage estimate margin must be a nonnegative integer");
+    if (!nonNegativeInteger(margin)) throw new Error("The usage estimate margin must be a non-negative integer");
     return BigInt(tokens) + BigInt(margin);
   }
   throw new Error(`Unknown image output estimate method: ${String(output.method)}`);
@@ -580,7 +580,7 @@ export function estimateImageTokenUsage({ interaction, request = {}, imageRefere
   const estimate = object(schema.usageEstimate);
   const categories = Array.isArray(schema.tokenUsageCategories) ? schema.tokenUsageCategories : [];
   const value = object(request);
-  if (!nonNegativeInteger(imageReferenceCount)) throw new Error("The reference image count must be a nonnegative integer");
+  if (!nonNegativeInteger(imageReferenceCount)) throw new Error("The reference image count must be a non-negative integer");
   const batchSize = value.batchSize ?? defaults.batchSize ?? 1;
   if (!positiveInteger(batchSize)) throw new Error("batchSize must be a positive integer");
   const prompt = object(estimate.prompt);
@@ -638,7 +638,7 @@ export function estimateVideoTokenUsage({ interaction, request = {}, inputVideoD
   if (!positiveInteger(outputSeconds)) throw new Error("durationSeconds must be a positive integer");
   const [width, height] = videoPixels(estimate, value.quality ?? defaults.quality, value.aspectRatio ?? defaults.aspectRatio);
   if (!Array.isArray(inputVideoDurationsMs) || inputVideoDurationsMs.some((duration) => duration !== null && !nonNegativeInteger(duration))) {
-    throw new Error("Input video durations must be nonnegative integer milliseconds or null when unknown");
+    throw new Error("Input video durations must be non-negative integer milliseconds or null when unknown");
   }
   let inputSeconds = 0n;
   if (inputVideoDurationsMs.length > 0) {
@@ -703,7 +703,7 @@ export function tokenUsagePoints(usage, rates, multiplierHundredths = 100n) {
   let numerator = 0n;
   for (const [category, count] of Object.entries(object(usage))) {
     const tokens = BigInt(count);
-    if (tokens < 0n) throw new Error(`The ${category} Token count must be nonnegative`);
+    if (tokens < 0n) throw new Error(`The ${category} Token count must be non-negative`);
     if (tokens === 0n) continue;
     if (object(rates)[category] === undefined) throw new Error(`Token usage category ${category} is unsupported by the published rate`);
     numerator += tokens * scaledTokenRate(rates[category], category);
@@ -716,7 +716,7 @@ export function tokenUsagePoints(usage, rates, multiplierHundredths = 100n) {
 export function splitEvenly(total, count) {
   if (!positiveInteger(count)) throw new Error("The position count must be a positive integer");
   const amount = BigInt(total);
-  if (amount < 0n) throw new Error("The amount to split must be nonnegative");
+  if (amount < 0n) throw new Error("The amount to split must be non-negative");
   const parts = BigInt(count);
   const base = amount / parts;
   const remainder = amount % parts;
@@ -849,7 +849,7 @@ export function inputSurchargeQuote({ surcharge, basePoints, inputAssetMetadata 
   let image = null;
   if (setting.image !== undefined) {
     const imageSetting = object(setting.image);
-    if (!nonNegativeInteger(imageSetting.freeCount)) throw new Error("The free reference image count must be a nonnegative whole number");
+    if (!nonNegativeInteger(imageSetting.freeCount)) throw new Error("The free reference image count must be a non-negative whole number");
     const points = wholePoints(imageSetting.points, "image points");
     const count = Math.max(0, metadata.filter((entry) => entry.mediaType === "IMAGE").length - imageSetting.freeCount);
     image = { count, points: points.toString(), amountTenths: (points * BigInt(count) * 10n).toString() };

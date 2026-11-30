@@ -206,9 +206,11 @@ const MEDIA_CONSTRAINT_FIELDS = [
 ];
 if (JSON.stringify(MEDIA_CONSTRAINT_FIELDS) !== JSON.stringify([...REQUEST_VALIDATOR_MEDIA_CONSTRAINT_FIELDS])) throw new Error("Catalog media schema and request validator fields drifted");
 const REFERENCE_LIMIT_INTEGER_FIELDS = [
-  "minImageReferences", "maxImageReferences", "maxVideoReferences", "maxAudioReferences", "maxTotalReferences", "maxImagesWithResults",
-  "minPromptCharacters", "maxPromptCharacters", "maxTotalAudioVideoDurationMs",
+  "minImageReferences", "maxImageReferences", "maxVideoReferences", "maxAudioReferences", "maxTotalReferences",
+  "minPromptCharacters",
 ];
+// 0 would refuse every prompt, every image with results or every video and audio reference, so these are positive.
+const REFERENCE_LIMIT_POSITIVE_INTEGER_FIELDS = ["maxPromptCharacters", "maxImagesWithResults", "maxTotalAudioVideoDurationMs"];
 const REFERENCE_LIMIT_BOOLEAN_FIELDS = [
   "supportsTextToVideo", "supportsImageToVideo", "supportsStartEndFrames", "supportsImageReference",
   "supportsVideoReference", "supportsAudioReference", "requiresImageInputWithVideo",
@@ -216,6 +218,7 @@ const REFERENCE_LIMIT_BOOLEAN_FIELDS = [
 ];
 const REFERENCE_LIMIT_FIELDS = [
   ...REFERENCE_LIMIT_INTEGER_FIELDS,
+  ...REFERENCE_LIMIT_POSITIVE_INTEGER_FIELDS,
   ...REFERENCE_LIMIT_BOOLEAN_FIELDS,
   "imageOperations",
   "videoOperations",
@@ -289,7 +292,7 @@ function validateImageUsageEstimate(raw, location, categories) {
   } else {
     exactKeys(output, ["method", "tokens", "marginTokens"], `${location}.output`);
     positiveIntegerMap(output.tokens, `${location}.output.tokens`);
-    if (output.marginTokens !== undefined && (!Number.isSafeInteger(output.marginTokens) || output.marginTokens < 0)) fail(`${location}.output.marginTokens must be a nonnegative integer`);
+    if (output.marginTokens !== undefined && (!Number.isSafeInteger(output.marginTokens) || output.marginTokens < 0)) fail(`${location}.output.marginTokens must be a non-negative integer`);
   }
   if (estimate.referenceImage === undefined) return;
   const reference = object(estimate.referenceImage, `${location}.referenceImage`);
@@ -304,7 +307,7 @@ function validateVideoUsageEstimate(raw, location, schema) {
   exactKeys(estimate, ["method", "framesPerSecond", "extraFrames", "pixelsPerToken", "minInputVideoRatio", "pixels"], location);
   if (!VIDEO_ESTIMATE_METHODS.includes(estimate.method)) fail(`${location}.method must be one of ${VIDEO_ESTIMATE_METHODS.join(", ")}`);
   for (const field of ["framesPerSecond", "pixelsPerToken"]) if (!Number.isSafeInteger(estimate[field]) || estimate[field] < 1) fail(`${location}.${field} must be a positive integer`);
-  if (!Number.isSafeInteger(estimate.extraFrames) || estimate.extraFrames < 0) fail(`${location}.extraFrames must be a nonnegative integer`);
+  if (!Number.isSafeInteger(estimate.extraFrames) || estimate.extraFrames < 0) fail(`${location}.extraFrames must be a non-negative integer`);
   if (estimate.minInputVideoRatio !== undefined && !/^[1-9]\d*\/[1-9]\d*$/.test(estimate.minInputVideoRatio)) fail(`${location}.minInputVideoRatio must be a fraction such as 2/3`);
   // Every resolution × aspect ratio is entered on its own (areas differ within one resolution), only for offered choices.
   const pixels = object(estimate.pixels, `${location}.pixels`);
@@ -558,7 +561,9 @@ function validateReferenceLimits(raw, location) {
   for (const field of REFERENCE_LIMIT_INTEGER_FIELDS) {
     if (limits[field] !== undefined) finiteNumber(limits[field], `${location}.${field}`, true);
   }
-  if (limits.maxTotalAudioVideoDurationMs !== undefined) positiveNumber(limits.maxTotalAudioVideoDurationMs, `${location}.maxTotalAudioVideoDurationMs`, true);
+  for (const field of REFERENCE_LIMIT_POSITIVE_INTEGER_FIELDS) {
+    if (limits[field] !== undefined) positiveNumber(limits[field], `${location}.${field}`, true);
+  }
   for (const field of REFERENCE_LIMIT_BOOLEAN_FIELDS) {
     if (limits[field] !== undefined && typeof limits[field] !== "boolean") fail(`${location}.${field} must be a boolean`);
   }
@@ -586,7 +591,6 @@ function validateReferenceLimits(raw, location) {
       if (typeof upscale.sameResolution !== "boolean") fail(`${location}.videoOperations.upscale.sameResolution must be a boolean`);
     }
   }
-  if (limits.maxImagesWithResults !== undefined && limits.maxImagesWithResults < 1) fail(`${location}.maxImagesWithResults must be at least 1`);
   if (limits.minPromptCharacters !== undefined && limits.maxPromptCharacters !== undefined && limits.minPromptCharacters > limits.maxPromptCharacters) {
     fail(`${location}.minPromptCharacters must not exceed maxPromptCharacters`);
   }
@@ -671,6 +675,19 @@ function validateModelShape(raw, location) {
 export function mediaConstraintsIssue(value, location = "mediaConstraints") {
   try {
     validateMediaConstraints(value, location);
+    return undefined;
+  } catch (error) {
+    return error instanceof Error ? error.message : String(error);
+  }
+}
+
+/**
+ * The first problem of a model's `referenceLimits`, or undefined. Cloud checks imported models with it, so the reference
+ * limit rules live only here (MEDIA-PIXEL-AV-LIMITS-001).
+ */
+export function referenceLimitsIssue(value, location = "referenceLimits") {
+  try {
+    validateReferenceLimits(value, location);
     return undefined;
   } catch (error) {
     return error instanceof Error ? error.message : String(error);
