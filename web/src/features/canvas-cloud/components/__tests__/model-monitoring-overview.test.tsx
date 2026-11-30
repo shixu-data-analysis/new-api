@@ -325,6 +325,17 @@ describe('model monitoring', () => {
     ).toBeVisible()
   })
 
+  it('hides the customer-caused count when there is none', async () => {
+    mocks.getOverview.mockResolvedValue({
+      ...overview,
+      totals: { ...overview.totals, customerCaused: 0 },
+    })
+    mount()
+    const totals = await screen.findByLabelText('Overview')
+    expect(totals).toHaveTextContent('12 / 31 determined results')
+    expect(totals).not.toHaveTextContent('Customer-caused')
+  })
+
   it('shows totals, the server order with health and selects the first model', async () => {
     mount()
     const table = await screen.findByRole('table', { name: 'Models' })
