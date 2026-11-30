@@ -133,6 +133,9 @@ function Totals(props: { data: CanvasModelMonitoringOverview }) {
             failures: number(failures),
             determined: number(totals.determined),
           })}
+          {totals.customerCaused
+            ? ` · ${t('Customer-caused {{count}}, not counted', { count: number(totals.customerCaused) })}`
+            : null}
         </span>
       </div>
       <div className={cell}>

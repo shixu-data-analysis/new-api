@@ -15,6 +15,7 @@ import type { ErrorCategory } from './execution-types'
  */
 const labels = {
   INVALID_REQUEST: 'Invalid request',
+  CUSTOMER_CAUSED: 'Customer-caused',
   ADMIN_CONFIRMED_UPSTREAM_FAILED:
     'Administrator confirmed the upstream failure',
   MOCK_CONFIRMED_FAILURE: 'Mock failure',

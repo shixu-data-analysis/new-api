@@ -1,6 +1,6 @@
 /** Catalog-driven request validation shared by browser and server runtimes. */
-export const REQUEST_VALIDATOR_VERSION = "1.20.0";
-export const REQUEST_VALIDATOR_VECTORS_SHA256 = "a792be9275f977e4a58c7656d7190b04a22d046765db5bcb091026bd47161943";
+export const REQUEST_VALIDATOR_VERSION = "1.21.0";
+export const REQUEST_VALIDATOR_VECTORS_SHA256 = "61f7294e5826f65fa7c2a7b88c6d22c2a521f7434c157ede41b02c6baf4689ac";
 
 export const CatalogRequestIssueCode = Object.freeze({
   PROMPT_TOO_LONG: "PROMPT_TOO_LONG",
@@ -14,9 +14,11 @@ export const CatalogRequestIssueCode = Object.freeze({
   MEDIA_TOTAL_SIZE_EXCEEDED: "MEDIA_TOTAL_SIZE_EXCEEDED",
   MEDIA_DURATION_OUT_OF_RANGE: "MEDIA_DURATION_OUT_OF_RANGE",
   MEDIA_TOTAL_DURATION_EXCEEDED: "MEDIA_TOTAL_DURATION_EXCEEDED",
+  AUDIO_VIDEO_TOTAL_DURATION_EXCEEDED: "AUDIO_VIDEO_TOTAL_DURATION_EXCEEDED",
   MEDIA_WIDTH_OUT_OF_RANGE: "MEDIA_WIDTH_OUT_OF_RANGE",
   MEDIA_HEIGHT_OUT_OF_RANGE: "MEDIA_HEIGHT_OUT_OF_RANGE",
   MEDIA_SHORT_EDGE_OUT_OF_RANGE: "MEDIA_SHORT_EDGE_OUT_OF_RANGE",
+  MEDIA_PIXELS_OUT_OF_RANGE: "MEDIA_PIXELS_OUT_OF_RANGE",
   MEDIA_ASPECT_RATIO_OUT_OF_RANGE: "MEDIA_ASPECT_RATIO_OUT_OF_RANGE",
   MEDIA_FRAME_RATE_OUT_OF_RANGE: "MEDIA_FRAME_RATE_OUT_OF_RANGE",
   PARAMETER_VALUE_UNSUPPORTED: "PARAMETER_VALUE_UNSUPPORTED",
@@ -36,12 +38,13 @@ export const REQUEST_VALIDATOR_OPTION_VALUE_FIELDS = Object.freeze(["value", "la
 export const REQUEST_VALIDATOR_OPTION_TYPES = Object.freeze(["enum", "boolean"]);
 export const REQUEST_VALIDATOR_REFERENCE_LIMIT_FIELDS = Object.freeze([
   "minImageReferences", "maxImageReferences", "maxVideoReferences", "maxAudioReferences", "maxTotalReferences", "maxImagesWithResults", "minPromptCharacters", "maxPromptCharacters",
+  "maxTotalAudioVideoDurationMs",
   "supportsTextToVideo", "supportsImageToVideo", "supportsStartEndFrames", "supportsImageReference", "supportsVideoReference", "supportsAudioReference",
   "requiresImageInputWithVideo", "requiresVisualInputWithAudio", "videoOperations",
 ]);
 export const REQUEST_VALIDATOR_MEDIA_CONSTRAINT_FIELDS = Object.freeze([
   "formats", "minDurationMs", "maxDurationMs", "maxTotalDurationMs", "totalDurationWithinOutput", "maxFileSizeBytes", "maxTotalFileSizeBytes",
-  "minShortEdgePx", "maxShortEdgePx", "minWidthPx", "maxWidthPx", "minHeightPx", "maxHeightPx", "minAspectRatio", "maxAspectRatio", "minFrameRate", "maxFrameRate",
+  "minShortEdgePx", "maxShortEdgePx", "minWidthPx", "maxWidthPx", "minHeightPx", "maxHeightPx", "minPixels", "maxPixels", "minAspectRatio", "maxAspectRatio", "minFrameRate", "maxFrameRate",
 ]);
 
 // The canvas draws, and the admin form accepts, a ratio only when both sides are positive numbers.
@@ -294,6 +297,9 @@ function checkMedia(interaction, metadata, issues, mode, outputSeconds) {
       rangeIssue(issues, CatalogRequestIssueCode.MEDIA_HEIGHT_OUT_OF_RANGE, "heightPx", entry.heightPx, rules, details);
       const shortEdge = typeof entry.widthPx === "number" && typeof entry.heightPx === "number" ? Math.min(entry.widthPx, entry.heightPx) : undefined;
       derivedRangeIssue(issues, CatalogRequestIssueCode.MEDIA_SHORT_EDGE_OUT_OF_RANGE, "shortEdgePx", shortEdge, rules, details, entry);
+      // The pixel count of one image or one video frame (width x height), not of all the assets together.
+      const pixels = typeof entry.widthPx === "number" && typeof entry.heightPx === "number" ? entry.widthPx * entry.heightPx : undefined;
+      derivedRangeIssue(issues, CatalogRequestIssueCode.MEDIA_PIXELS_OUT_OF_RANGE, "pixels", pixels, rules, details, entry);
       const aspectRatio = typeof entry.widthPx === "number" && typeof entry.heightPx === "number" ? entry.widthPx / entry.heightPx : undefined;
       derivedRangeIssue(issues, CatalogRequestIssueCode.MEDIA_ASPECT_RATIO_OUT_OF_RANGE, "aspectRatio", aspectRatio, rules, details, entry);
       rangeIssue(issues, CatalogRequestIssueCode.MEDIA_FRAME_RATE_OUT_OF_RANGE, "frameRate", entry.frameRate, rules, details);
@@ -306,6 +312,11 @@ function checkMedia(interaction, metadata, issues, mode, outputSeconds) {
     const fixedMs = positiveInteger(rules.maxTotalDurationMs) ? rules.maxTotalDurationMs : undefined;
     const maximum = outputMs !== undefined && (fixedMs === undefined || outputMs < fixedMs) ? outputMs : fixedMs;
     if (maximum !== undefined && totalDuration > maximum) add(issues, CatalogRequestIssueCode.MEDIA_TOTAL_DURATION_EXCEEDED, "durationMs", { mediaKind: kind, actual: totalDuration, maximum, ...(maximum === outputMs ? { maximumSource: "OUTPUT_DURATION" } : {}) });
+  }
+  // Some models cap the reference videos and audio together, on top of any cap per kind.
+  if (positiveInteger(limits.maxTotalAudioVideoDurationMs)) {
+    const total = [...groups.video, ...groups.audio].reduce((sum, entry) => sum + (entry.durationMs ?? 0), 0);
+    if (total > limits.maxTotalAudioVideoDurationMs) add(issues, CatalogRequestIssueCode.AUDIO_VIDEO_TOTAL_DURATION_EXCEEDED, "durationMs", { actual: total, maximum: limits.maxTotalAudioVideoDurationMs });
   }
 }
 
@@ -617,7 +628,7 @@ function perImageOutputTokens(estimate, defaults, request) {
     const tokens = object(output.tokens)[quality];
     if (!positiveInteger(tokens)) throw new Error(`The usage estimate declares no output Tokens for ${String(quality)}`);
     const margin = output.marginTokens ?? 0;
-    if (!nonNegativeInteger(margin)) throw new Error("The usage estimate margin must be a nonnegative integer");
+    if (!nonNegativeInteger(margin)) throw new Error("The usage estimate margin must be a non-negative integer");
     return BigInt(tokens) + BigInt(margin);
   }
   throw new Error(`Unknown image output estimate method: ${String(output.method)}`);
@@ -633,7 +644,7 @@ export function estimateImageTokenUsage({ interaction, request = {}, imageRefere
   const estimate = object(schema.usageEstimate);
   const categories = Array.isArray(schema.tokenUsageCategories) ? schema.tokenUsageCategories : [];
   const value = object(request);
-  if (!nonNegativeInteger(imageReferenceCount)) throw new Error("The reference image count must be a nonnegative integer");
+  if (!nonNegativeInteger(imageReferenceCount)) throw new Error("The reference image count must be a non-negative integer");
   const batchSize = value.batchSize ?? defaults.batchSize ?? 1;
   if (!positiveInteger(batchSize)) throw new Error("batchSize must be a positive integer");
   const prompt = object(estimate.prompt);
@@ -691,7 +702,7 @@ export function estimateVideoTokenUsage({ interaction, request = {}, inputVideoD
   if (!positiveInteger(outputSeconds)) throw new Error("durationSeconds must be a positive integer");
   const [width, height] = videoPixels(estimate, value.quality ?? defaults.quality, value.aspectRatio ?? defaults.aspectRatio);
   if (!Array.isArray(inputVideoDurationsMs) || inputVideoDurationsMs.some((duration) => duration !== null && !nonNegativeInteger(duration))) {
-    throw new Error("Input video durations must be nonnegative integer milliseconds or null when unknown");
+    throw new Error("Input video durations must be non-negative integer milliseconds or null when unknown");
   }
   let inputSeconds = 0n;
   if (inputVideoDurationsMs.length > 0) {
@@ -756,7 +767,7 @@ export function tokenUsagePoints(usage, rates, multiplierHundredths = 100n) {
   let numerator = 0n;
   for (const [category, count] of Object.entries(object(usage))) {
     const tokens = BigInt(count);
-    if (tokens < 0n) throw new Error(`The ${category} Token count must be nonnegative`);
+    if (tokens < 0n) throw new Error(`The ${category} Token count must be non-negative`);
     if (tokens === 0n) continue;
     if (object(rates)[category] === undefined) throw new Error(`Token usage category ${category} is unsupported by the published rate`);
     numerator += tokens * scaledTokenRate(rates[category], category);
@@ -769,7 +780,7 @@ export function tokenUsagePoints(usage, rates, multiplierHundredths = 100n) {
 export function splitEvenly(total, count) {
   if (!positiveInteger(count)) throw new Error("The position count must be a positive integer");
   const amount = BigInt(total);
-  if (amount < 0n) throw new Error("The amount to split must be nonnegative");
+  if (amount < 0n) throw new Error("The amount to split must be non-negative");
   const parts = BigInt(count);
   const base = amount / parts;
   const remainder = amount % parts;
@@ -902,7 +913,7 @@ export function inputSurchargeQuote({ surcharge, basePoints, inputAssetMetadata 
   let image = null;
   if (setting.image !== undefined) {
     const imageSetting = object(setting.image);
-    if (!nonNegativeInteger(imageSetting.freeCount)) throw new Error("The free reference image count must be a nonnegative whole number");
+    if (!nonNegativeInteger(imageSetting.freeCount)) throw new Error("The free reference image count must be a non-negative whole number");
     const points = wholePoints(imageSetting.points, "image points");
     const count = Math.max(0, metadata.filter((entry) => entry.mediaType === "IMAGE").length - imageSetting.freeCount);
     image = { count, points: points.toString(), amountTenths: (points * BigInt(count) * 10n).toString() };

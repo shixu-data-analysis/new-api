@@ -11,6 +11,7 @@ import { Link } from '@tanstack/react-router'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { toIntlLocale } from '@/i18n/languages'
@@ -56,7 +57,15 @@ type Cause = {
   label: string
   hint: string
   count: number
-  pending: boolean
+  tone: CauseTone
+}
+
+// A customer-caused failure is listed but counted in no failure rate (CUSTOMER-CAUSED-FAILURES-001).
+type CauseTone = 'pending' | 'failed' | 'notCounted'
+const causeBarClasses: Record<CauseTone, string> = {
+  pending: 'bg-amber-500',
+  failed: 'bg-destructive',
+  notCounted: 'bg-muted-foreground/40',
 }
 
 function failureCauses(
@@ -72,7 +81,7 @@ function failureCauses(
         'Has a provider task ID; the system keeps querying and it may still succeed\nThe points are released if there is still no result by the deadline'
       ),
       count: failures.pending.queryable,
-      pending: true,
+      tone: 'pending',
     },
     {
       key: 'unqueryable',
@@ -81,7 +90,7 @@ function failureCauses(
         'No provider task ID after submission; the system no longer queries\nThe points are released at the deadline; the task can be ended in its details'
       ),
       count: failures.pending.unqueryable,
-      pending: true,
+      tone: 'pending',
     },
     {
       key: 'releasedTimeout',
@@ -90,7 +99,7 @@ function failureCauses(
         'No result by the deadline; the system released the points automatically\nResult status UNKNOWN, points status RELEASED_TIMEOUT'
       ),
       count: failures.pending.releasedTimeout,
-      pending: true,
+      tone: 'pending',
     },
     {
       key: 'releasedByAdmin',
@@ -99,7 +108,7 @@ function failureCauses(
         'An administrator released the points early in the task details (ending the task included)\nResult status UNKNOWN, points status RELEASED_TIMEOUT\nTold apart by the audit record ADMIN_EARLY_RELEASE'
       ),
       count: failures.pending.releasedByAdmin,
-      pending: true,
+      tone: 'pending',
     },
     {
       key: 'lateSuccess',
@@ -108,7 +117,7 @@ function failureCauses(
         'The provider reported success after the points were released\nThe result is not delivered to the customer; the cost is a reconciliation timeout loss\nResult status SUCCEEDED, points status RELEASED_TIMEOUT'
       ),
       count: failures.pending.lateSuccess,
-      pending: true,
+      tone: 'pending',
     },
   ]
   const confirmed = failures.causes.map((cause): Cause => {
@@ -142,7 +151,7 @@ function failureCauses(
       label,
       hint,
       count: cause.count,
-      pending: false,
+      tone: cause.counted ? 'failed' : 'notCounted',
     }
   })
   return [...pending, ...confirmed]
@@ -486,6 +495,9 @@ export function ModelMonitoringDetail(props: {
                       {cause.label}
                     </button>
                   </CanvasTooltip>
+                  {cause.tone === 'notCounted' ? (
+                    <Badge variant='outline'>{t('Not counted')}</Badge>
+                  ) : null}
                   <span className='text-primary ms-auto tabular-nums'>
                     {cause.count.toLocaleString(toIntlLocale(language))}
                   </span>
@@ -497,7 +509,7 @@ export function ModelMonitoringDetail(props: {
                   <div
                     className={cn(
                       'h-full rounded-full',
-                      cause.pending ? 'bg-amber-500' : 'bg-destructive'
+                      causeBarClasses[cause.tone]
                     )}
                     style={{ width: `${(cause.count / largest) * 100}%` }}
                   />

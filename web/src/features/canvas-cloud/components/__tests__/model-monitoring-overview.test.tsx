@@ -132,6 +132,7 @@ const overview: CanvasModelMonitoringOverview = {
     pending: 8,
     pendingFrozen: 5,
     pendingUnqueryable: 3,
+    customerCaused: 2,
   },
   preTagTotal: 2,
   capabilities: [{ value: 'image.generate', count: 2 }],
@@ -183,11 +184,19 @@ const failures = {
     {
       errorCode: 'PROVIDER_RATE_LIMITED',
       count: 3,
+      counted: true,
       defaultCustomerMessages: { en: 'Busy now', zhCN: '暂时繁忙' },
+    },
+    {
+      errorCode: 'CUSTOMER_CAUSED',
+      count: 2,
+      counted: false,
+      defaultCustomerMessages: null,
     },
     {
       errorCode: 'ADMIN_CONFIRMED_UPSTREAM_FAILED',
       count: 1,
+      counted: true,
       defaultCustomerMessages: null,
     },
   ],
@@ -316,6 +325,17 @@ describe('model monitoring', () => {
     ).toBeVisible()
   })
 
+  it('hides the customer-caused count when there is none', async () => {
+    mocks.getOverview.mockResolvedValue({
+      ...overview,
+      totals: { ...overview.totals, customerCaused: 0 },
+    })
+    mount()
+    const totals = await screen.findByLabelText('Overview')
+    expect(totals).toHaveTextContent('12 / 31 determined results')
+    expect(totals).not.toHaveTextContent('Customer-caused')
+  })
+
   it('shows totals, the server order with health and selects the first model', async () => {
     mount()
     const table = await screen.findByRole('table', { name: 'Models' })
@@ -326,7 +346,9 @@ describe('model monitoring', () => {
     expect(mocks.getOverview.mock.calls[0]?.[0]).not.toHaveProperty('origin')
     const totals = screen.getByLabelText('Overview')
     expect(totals).toHaveTextContent('1 / 0')
-    expect(totals).toHaveTextContent('12 / 31 determined results')
+    expect(totals).toHaveTextContent(
+      '12 / 31 determined results · Customer-caused 2, not counted'
+    )
     expect(totals).toHaveTextContent(
       'Frozen 5 (cannot be queried 3) · released 3'
     )
@@ -383,6 +405,7 @@ describe('model monitoring', () => {
       'Pending · cannot be queried4',
       'API provider rate limited3',
       'Released after timeout2',
+      'Customer-causedNot counted2',
       'Pending · still querying1',
       'Succeeded after release (not delivered)1',
       'Administrator confirmed the provider failure1',

@@ -35,6 +35,7 @@ function limitLabel(field: string, t: TFunction): string {
     maxWidthPx: t('Largest width (px)'),
     maxHeightPx: t('Largest height (px)'),
     maxShortEdgePx: t('Largest short edge (px)'),
+    maxPixels: t('Most pixels (width × height)'),
     maxDurationMs: t('Longest (seconds)'),
     maxAspectRatio: t('Largest width/height'),
     maxFrameRate: t('Highest frame rate (fps)'),
@@ -130,7 +131,7 @@ function catalogDefinitionMessage(message: string, t: TFunction): string {
       () => t('It must be a positive integer'),
     ],
     [
-      /must be a nonnegative (safe )?integer/,
+      /must be a non-negative (safe )?integer/,
       () => t('It must be a non-negative integer'),
     ],
     [/must be a positive number/, () => t('It must be a positive number')],

@@ -1712,6 +1712,13 @@ describe('execution settings', () => {
     ).toBeVisible()
     expect(within(table).getByText('model_not_found')).toBeVisible()
     expect(within(table).getByText('(no error code) HTTP 401')).toBeVisible()
+    const promptBlocked = within(table)
+      .getByText('Prompt blocked')
+      .closest('tr')
+    expect(promptBlocked).toHaveTextContent('Customer-caused')
+    expect(promptBlocked).toHaveTextContent(
+      "This request doesn't meet the model's requirements."
+    )
     expect(
       within(table).getByText('Provider errors forwarded by New API')
     ).toBeVisible()
@@ -1861,6 +1868,9 @@ describe('execution settings', () => {
       within(dialog).getByRole('option', {
         name: 'API provider model unavailable',
       })
+    ).toBeInTheDocument()
+    expect(
+      within(dialog).getByRole('option', { name: 'Customer-caused' })
     ).toBeInTheDocument()
   })
 

@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 
@@ -17,10 +17,16 @@ function modelOf(
   } as unknown as CatalogModelDefinition
 }
 
+type Was = (
+  keys: string[],
+  named?: (before: unknown) => string
+) => string | undefined
+
 function renderSection(
   draft: CatalogModelDefinition,
   accepted: Accepts,
-  set: (path: string[], value: unknown) => void = () => undefined
+  set: (path: string[], value: unknown) => void = () => undefined,
+  was: Was = () => undefined
 ) {
   render(
     <ModelReferenceSection
@@ -30,7 +36,7 @@ function renderSection(
       catalogValues={() => []}
       errors={{}}
       set={set}
-      was={() => undefined}
+      was={was}
       accepted={accepted}
     />
   )
@@ -117,5 +123,57 @@ describe('a video model can be made an upscale model', () => {
     expect(
       screen.getByRole('switch', { name: 'Upscale only' })
     ).toHaveAttribute('aria-disabled', 'true')
+  })
+})
+
+// MEDIA-PIXEL-AV-LIMITS-001: reference video and audio capped together, typed in seconds and stored in milliseconds.
+describe('video and audio together', () => {
+  it('shows the stored milliseconds as seconds and stores what is typed in milliseconds', () => {
+    const calls: Array<[string[], unknown]> = []
+    renderSection(
+      modelOf('video.generate', {
+        supportsVideoReference: true,
+        supportsAudioReference: true,
+        maxTotalAudioVideoDurationMs: 30000,
+      }),
+      { video: true, audio: true },
+      (path, value) => calls.push([path, value])
+    )
+    const field = screen.getByLabelText(
+      'Longest video and audio together (seconds)'
+    )
+    expect(field).toHaveValue(30)
+    fireEvent.change(field, { target: { value: '15' } })
+    expect(calls.at(-1)).toEqual([
+      ['referenceLimits', 'maxTotalAudioVideoDurationMs'],
+      15000,
+    ])
+  })
+
+  it('shows the published value in seconds beside a changed field', () => {
+    const published: Was = (keys, named) =>
+      keys.join('.') === 'referenceLimits.maxTotalAudioVideoDurationMs'
+        ? (named?.(30000) ?? String(30000))
+        : undefined
+    renderSection(
+      modelOf('video.generate', {
+        supportsVideoReference: true,
+        supportsAudioReference: true,
+        maxTotalAudioVideoDurationMs: 15000,
+      }),
+      { video: true, audio: true },
+      undefined,
+      published
+    )
+    expect(screen.getByText('Original: 30')).toBeInTheDocument()
+  })
+
+  it('is not offered when the model takes no video or audio reference', () => {
+    renderSection(modelOf('video.generate', { supportsImageReference: true }), {
+      reference: true,
+    })
+    expect(
+      screen.queryByLabelText('Longest video and audio together (seconds)')
+    ).not.toBeInTheDocument()
   })
 })
