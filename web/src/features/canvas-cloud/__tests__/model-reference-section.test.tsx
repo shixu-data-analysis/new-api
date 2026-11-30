@@ -17,10 +17,16 @@ function modelOf(
   } as unknown as CatalogModelDefinition
 }
 
+type Was = (
+  keys: string[],
+  named?: (before: unknown) => string
+) => string | undefined
+
 function renderSection(
   draft: CatalogModelDefinition,
   accepted: Accepts,
-  set: (path: string[], value: unknown) => void = () => undefined
+  set: (path: string[], value: unknown) => void = () => undefined,
+  was: Was = () => undefined
 ) {
   render(
     <ModelReferenceSection
@@ -30,7 +36,7 @@ function renderSection(
       catalogValues={() => []}
       errors={{}}
       set={set}
-      was={() => undefined}
+      was={was}
       accepted={accepted}
     />
   )
@@ -142,6 +148,24 @@ describe('video and audio together', () => {
       ['referenceLimits', 'maxTotalAudioVideoDurationMs'],
       15000,
     ])
+  })
+
+  it('shows the published value in seconds beside a changed field', () => {
+    const published: Was = (keys, named) =>
+      keys.join('.') === 'referenceLimits.maxTotalAudioVideoDurationMs'
+        ? (named?.(30000) ?? String(30000))
+        : undefined
+    renderSection(
+      modelOf('video.generate', {
+        supportsVideoReference: true,
+        supportsAudioReference: true,
+        maxTotalAudioVideoDurationMs: 15000,
+      }),
+      { video: true, audio: true },
+      undefined,
+      published
+    )
+    expect(screen.getByText('Original: 30')).toBeInTheDocument()
   })
 
   it('is not offered when the model takes no video or audio reference', () => {

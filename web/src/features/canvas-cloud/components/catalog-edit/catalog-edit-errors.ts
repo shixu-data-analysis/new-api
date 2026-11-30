@@ -131,7 +131,7 @@ function catalogDefinitionMessage(message: string, t: TFunction): string {
       () => t('It must be a positive integer'),
     ],
     [
-      /must be a nonnegative (safe )?integer/,
+      /must be a non-negative (safe )?integer/,
       () => t('It must be a non-negative integer'),
     ],
     [/must be a positive number/, () => t('It must be a positive number')],

@@ -1720,7 +1720,10 @@ export function ModelReferenceSection(
                     'referenceLimits',
                     'maxTotalAudioVideoDurationMs',
                   ])}
-                  was={was(['referenceLimits', 'maxTotalAudioVideoDurationMs'])}
+                  was={was(
+                    ['referenceLimits', 'maxTotalAudioVideoDurationMs'],
+                    (before) => String(Number(before) / 1000)
+                  )}
                   onChange={(next) =>
                     set(
                       ['referenceLimits', 'maxTotalAudioVideoDurationMs'],
