@@ -2029,6 +2029,8 @@ export interface CanvasModelMonitoringOverview {
     pending: number
     pendingFrozen: number
     pendingUnqueryable: number
+    /** Customer-caused failures, outside every failure rate. */
+    customerCaused: number
   }
   capabilities: Array<{ value: string; count: number }>
   providers: Array<{ id: string; name: string; count: number }>
@@ -2093,6 +2095,8 @@ export interface CanvasModelMonitoringFailures {
   causes: Array<{
     errorCode: string | null
     count: number
+    /** false for a customer-caused failure, which no failure rate counts. */
+    counted: boolean
     /** Built-in customer message by app language code; null when the code is not an error category. */
     defaultCustomerMessages: Record<string, string> | null
   }>

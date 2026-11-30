@@ -18,6 +18,8 @@ export const MODEL_ICON_LABEL_KEYS: Record<ModelIconKey, string> = {
   minimax: 'MiniMax',
   seedance: 'Seedance',
   wan: 'Tongyi Wanxiang',
+  vidu: 'Vidu',
+  magi: 'MAGI',
   image: 'Generic image icon',
   video: 'Generic video icon',
   chat: 'Generic chat icon',

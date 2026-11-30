@@ -104,7 +104,7 @@ export const newApiErrorGroups: NewApiErrorGroup[] = [
   },
   {
     id: 'prompt-blocked',
-    category: 'INVALID_REQUEST',
+    category: 'CUSTOMER_CAUSED',
     codes: ['sensitive_words_detected', 'prompt_blocked'],
   },
   {
