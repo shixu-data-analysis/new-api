@@ -26,6 +26,8 @@ describe('model icon whitelist', () => {
       'minimax',
       'seedance',
       'wan',
+      'vidu',
+      'magi',
       'image',
       'video',
       'chat',
@@ -49,6 +51,8 @@ describe('model icon whitelist', () => {
       'minimax',
       'seedance',
       'wan',
+      'vidu',
+      'magi',
     ])
   })
 
