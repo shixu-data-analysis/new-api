@@ -72,15 +72,16 @@ import {
   previewCanvasExecutionError,
   publishCanvasExecutionPolicy,
 } from '../execution-api'
-import type {
-  ChannelExecutionConfig,
-  ErrorCategory,
-  ErrorConditionValueType,
-  ErrorRule,
-  ExecutionInstance,
-  ExecutionLocale,
-  GlobalExecutionConfig,
-  LimitRule,
+import {
+  type ChannelExecutionConfig,
+  errorCategories,
+  type ErrorCategory,
+  type ErrorConditionValueType,
+  type ErrorRule,
+  type ExecutionInstance,
+  type ExecutionLocale,
+  type GlobalExecutionConfig,
+  type LimitRule,
 } from '../execution-types'
 import { formatCanvasDateTime } from '../formatters'
 import {
@@ -170,22 +171,7 @@ const errorRuleSchema = z.object({
   ruleType: z.enum(['HTTP_STATUS', 'JSON']),
   httpStatus: z.union([z.literal(''), z.number().int().min(100).max(599)]),
   conditions: z.array(errorConditionSchema).max(20),
-  category: z.enum([
-    'INVALID_REQUEST',
-    'CUSTOMER_CAUSED',
-    'PROVIDER_AUTH_FAILED',
-    'PROVIDER_BALANCE_INSUFFICIENT',
-    'PROVIDER_ACCESS_DENIED',
-    'PROVIDER_ENDPOINT_NOT_FOUND',
-    'PROVIDER_MODEL_UNAVAILABLE',
-    'PROVIDER_REQUEST_TIMEOUT',
-    'PROVIDER_RATE_LIMITED',
-    'PROVIDER_INTERNAL_ERROR',
-    'PROVIDER_BAD_GATEWAY',
-    'PROVIDER_UNAVAILABLE',
-    'PROVIDER_GATEWAY_TIMEOUT',
-    'PROVIDER_UNKNOWN_ERROR',
-  ]),
+  category: z.enum(errorCategories),
   customMessagesEnabled: z.boolean(),
   clientMessages: z.object({
     zhCN: z.string().max(1_024),
@@ -234,22 +220,7 @@ const editableErrorRuleJsonSchema = z
           }
         })
     ),
-    category: z.enum([
-      'INVALID_REQUEST',
-      'CUSTOMER_CAUSED',
-      'PROVIDER_AUTH_FAILED',
-      'PROVIDER_BALANCE_INSUFFICIENT',
-      'PROVIDER_ACCESS_DENIED',
-      'PROVIDER_ENDPOINT_NOT_FOUND',
-      'PROVIDER_MODEL_UNAVAILABLE',
-      'PROVIDER_REQUEST_TIMEOUT',
-      'PROVIDER_RATE_LIMITED',
-      'PROVIDER_INTERNAL_ERROR',
-      'PROVIDER_BAD_GATEWAY',
-      'PROVIDER_UNAVAILABLE',
-      'PROVIDER_GATEWAY_TIMEOUT',
-      'PROVIDER_UNKNOWN_ERROR',
-    ]),
+    category: z.enum(errorCategories),
     clientMessages: z
       .object({
         zhCN: z.string().optional(),
@@ -459,22 +430,6 @@ const locales: ExecutionLocale[] = [
   'ja',
   'vi',
   'zhTW',
-]
-const categories: ErrorCategory[] = [
-  'INVALID_REQUEST',
-  'CUSTOMER_CAUSED',
-  'PROVIDER_AUTH_FAILED',
-  'PROVIDER_BALANCE_INSUFFICIENT',
-  'PROVIDER_ACCESS_DENIED',
-  'PROVIDER_ENDPOINT_NOT_FOUND',
-  'PROVIDER_MODEL_UNAVAILABLE',
-  'PROVIDER_REQUEST_TIMEOUT',
-  'PROVIDER_RATE_LIMITED',
-  'PROVIDER_INTERNAL_ERROR',
-  'PROVIDER_BAD_GATEWAY',
-  'PROVIDER_UNAVAILABLE',
-  'PROVIDER_GATEWAY_TIMEOUT',
-  'PROVIDER_UNKNOWN_ERROR',
 ]
 const limitMetricLabelKeys: Record<LimitRule['metric'], string> = {
   CONCURRENCY: 'Concurrency · Simultaneous requests',
@@ -3937,7 +3892,7 @@ function ErrorSection(props: {
                       })
                     }
                   >
-                    {categories.map((category) => (
+                    {errorCategories.map((category) => (
                       <NativeSelectOption key={category} value={category}>
                         {systemDefaultStatusByCategory[category] === undefined
                           ? t(taskErrorCategoryLabels[category])
