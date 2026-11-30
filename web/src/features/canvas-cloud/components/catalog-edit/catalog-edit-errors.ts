@@ -35,6 +35,7 @@ function limitLabel(field: string, t: TFunction): string {
     maxWidthPx: t('Largest width (px)'),
     maxHeightPx: t('Largest height (px)'),
     maxShortEdgePx: t('Largest short edge (px)'),
+    maxPixels: t('Most pixels (width × height)'),
     maxDurationMs: t('Longest (seconds)'),
     maxAspectRatio: t('Largest width/height'),
     maxFrameRate: t('Highest frame rate (fps)'),
