@@ -7278,6 +7278,8 @@
     "HTTP status mapping": "Сопоставление HTTP-статуса",
     "Invalid request": "Недопустимый запрос",
     "Customer-caused": "По вине клиента",
+    "Not counted": "Не учитывается",
+    "Customer-caused {{count}}, not counted": "По вине клиента: {{count}}, не учитывается",
     "JSON field path": "Путь поля JSON",
     "Language": "Язык",
     "Mapping type": "Тип сопоставления",

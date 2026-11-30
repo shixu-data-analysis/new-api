@@ -7278,6 +7278,8 @@
     "HTTP status mapping": "Mappage du statut HTTP",
     "Invalid request": "Requête non valide",
     "Customer-caused": "Causé par le client",
+    "Not counted": "Non compté",
+    "Customer-caused {{count}}, not counted": "Causé par le client : {{count}}, non compté",
     "JSON field path": "Chemin du champ JSON",
     "Language": "Langue",
     "Mapping type": "Type de mappage",

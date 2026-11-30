@@ -7278,6 +7278,8 @@
     "HTTP status mapping": "HTTP 状态码映射",
     "Invalid request": "请求参数错误",
     "Customer-caused": "用户原因",
+    "Not counted": "不计入",
+    "Customer-caused {{count}}, not counted": "用户原因 {{count}}（不计入）",
     "JSON field path": "JSON 字段路径",
     "Language": "语言",
     "Mapping type": "映射类型",

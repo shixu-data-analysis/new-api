@@ -7278,6 +7278,8 @@
     "HTTP status mapping": "HTTP status mapping",
     "Invalid request": "Invalid request",
     "Customer-caused": "Customer-caused",
+    "Not counted": "Not counted",
+    "Customer-caused {{count}}, not counted": "Customer-caused {{count}}, not counted",
     "JSON field path": "JSON field path",
     "Language": "Language",
     "Mapping type": "Mapping type",

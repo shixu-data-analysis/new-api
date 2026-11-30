@@ -7278,6 +7278,8 @@
     "HTTP status mapping": "HTTP ステータスマッピング",
     "Invalid request": "無効なリクエスト",
     "Customer-caused": "ユーザー起因",
+    "Not counted": "集計対象外",
+    "Customer-caused {{count}}, not counted": "ユーザー起因 {{count}}（集計対象外）",
     "JSON field path": "JSON フィールドパス",
     "Language": "言語",
     "Mapping type": "マッピング種別",
