@@ -1833,8 +1833,9 @@ function mediaApplies(kind: string, field: string) {
   if (
     field === 'totalDurationWithinOutput' ||
     field === 'maxTotalDurationWithOutputMs'
-  )
+  ) {
     return kind === 'video'
+  }
   if (kind === 'image' && /Duration|FrameRate/.test(field)) return false
   return !(kind === 'audio' && /Px$|Pixels$|AspectRatio|FrameRate/.test(field))
 }
