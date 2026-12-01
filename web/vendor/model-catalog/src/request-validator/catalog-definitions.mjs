@@ -214,7 +214,7 @@ function validateRequestOptions(profile, request, location) {
 
 const MEDIA_KINDS = new Set(["image", "video", "audio"]);
 const MEDIA_CONSTRAINT_FIELDS = [
-  "formats", "minDurationMs", "maxDurationMs", "maxTotalDurationMs", "totalDurationWithinOutput", "maxFileSizeBytes", "maxTotalFileSizeBytes",
+  "formats", "minDurationMs", "maxDurationMs", "maxTotalDurationMs", "totalDurationWithinOutput", "maxTotalDurationWithOutputMs", "maxFileSizeBytes", "maxTotalFileSizeBytes",
   "minShortEdgePx", "maxShortEdgePx", "minWidthPx", "maxWidthPx", "minHeightPx", "maxHeightPx", "minPixels", "maxPixels",
   "minAspectRatio", "maxAspectRatio", "minFrameRate", "maxFrameRate",
 ];
@@ -567,7 +567,8 @@ function validateMediaConstraints(raw, location) {
       if (kind !== "video") fail(`${location}.${kind}.totalDurationWithinOutput is only for video`);
       if (constraint.totalDurationWithinOutput !== true) fail(`${location}.${kind}.totalDurationWithinOutput must be true; omit it to turn the check off`);
     }
-    for (const field of ["minDurationMs", "maxDurationMs", "maxTotalDurationMs", "maxFileSizeBytes", "maxTotalFileSizeBytes", "minWidthPx", "maxWidthPx", "minHeightPx", "maxHeightPx"]) {
+    if (constraint.maxTotalDurationWithOutputMs !== undefined && kind !== "video") fail(`${location}.${kind}.maxTotalDurationWithOutputMs is only for video`);
+    for (const field of ["minDurationMs", "maxDurationMs", "maxTotalDurationMs", "maxTotalDurationWithOutputMs", "maxFileSizeBytes", "maxTotalFileSizeBytes", "minWidthPx", "maxWidthPx", "minHeightPx", "maxHeightPx"]) {
       if (constraint[field] !== undefined) positiveNumber(constraint[field], `${location}.${kind}.${field}`, true);
     }
     for (const field of ["minShortEdgePx", "maxShortEdgePx", "minPixels", "maxPixels"]) {

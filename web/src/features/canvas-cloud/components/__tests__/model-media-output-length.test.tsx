@@ -108,6 +108,24 @@ describe('total within output length', () => {
   })
 })
 
+// MEDIA-OUTPUT-TOTAL-DURATION-001: reference videos and the output together, typed in seconds and stored in milliseconds.
+describe('total with output', () => {
+  it('offers the cap only in the video column and stores milliseconds', async () => {
+    const video = renderMedia({ maxTotalDurationMs: 15000 })
+    const row = screen.getByRole('row', {
+      name: /Longest total with output \(seconds\)/,
+    })
+    const inputs = row.querySelectorAll('input')
+    expect(inputs).toHaveLength(1)
+    expect(row).toHaveTextContent('—')
+
+    await userEvent.type(inputs[0], '30')
+    expect(video().maxTotalDurationWithOutputMs).toBe(30000)
+    await userEvent.clear(inputs[0])
+    expect('maxTotalDurationWithOutputMs' in video()).toBe(false)
+  })
+})
+
 // MEDIA-PIXEL-AV-LIMITS-001: the pixel count of one image or video frame; audio has none.
 describe('pixel count', () => {
   it('shows the pixel rows for images and video, not for audio', () => {

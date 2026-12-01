@@ -9,12 +9,19 @@ export type CatalogRequestValidationIssue = {
   minimum?: string | number;
   maximum?: string | number;
   allowed?: Array<string | number>;
-  /** MEDIA_TOTAL_DURATION_EXCEEDED: the maximum is the requested output length (mediaConstraints.video.totalDurationWithinOutput). */
-  maximumSource?: "OUTPUT_DURATION";
   /** A video upscale tier the source size rules out, with the source's short edge. */
   reason?: VideoUpscaleTierBlock;
   sourceShortEdgePx?: number;
-};
+} & DurationCapSource;
+/**
+ * MEDIA_TOTAL_DURATION_EXCEEDED: where the maximum comes from when it is not a fixed total.
+ * OUTPUT_DURATION: the requested output length (mediaConstraints.video.totalDurationWithinOutput).
+ * TOTAL_WITH_OUTPUT: what the requested output leaves of a cap on the reference videos and the output together
+ * (mediaConstraints.video.maxTotalDurationWithOutputMs); the output length and that cap always come with it.
+ */
+export type DurationCapSource =
+  | { maximumSource?: "OUTPUT_DURATION"; outputDurationMs?: never; combinedMaximumMs?: never }
+  | { maximumSource: "TOTAL_WITH_OUTPUT"; outputDurationMs: number; combinedMaximumMs: number };
 export type VideoUpscaleTierBlock = "BELOW_SOURCE" | "SAME_AS_SOURCE";
 /** referenceLimits.videoOperations.upscale: whether the model also rebuilds at the source's own resolution. */
 export type VideoUpscaleOperation = { sameResolution: boolean };
