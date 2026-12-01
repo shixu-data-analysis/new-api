@@ -1,6 +1,6 @@
 /** Catalog-driven request validation shared by browser and server runtimes. */
-export const REQUEST_VALIDATOR_VERSION = "1.15.1";
-export const REQUEST_VALIDATOR_VECTORS_SHA256 = "f5352b883bdec00e8d489c3126a29e2351738cc207f488a91af85992e50163f2";
+export const REQUEST_VALIDATOR_VERSION = "1.16.0";
+export const REQUEST_VALIDATOR_VECTORS_SHA256 = "36ef9c143cb4ca338754e9a2abc3e42778d60f26d59c5c2fc8774e09e665356b";
 
 export const CatalogRequestIssueCode = Object.freeze({
   PROMPT_TOO_LONG: "PROMPT_TOO_LONG",
@@ -43,7 +43,7 @@ export const REQUEST_VALIDATOR_REFERENCE_LIMIT_FIELDS = Object.freeze([
   "requiresImageInputWithVideo", "requiresVisualInputWithAudio", "videoOperations",
 ]);
 export const REQUEST_VALIDATOR_MEDIA_CONSTRAINT_FIELDS = Object.freeze([
-  "formats", "minDurationMs", "maxDurationMs", "maxTotalDurationMs", "totalDurationWithinOutput", "maxFileSizeBytes", "maxTotalFileSizeBytes",
+  "formats", "minDurationMs", "maxDurationMs", "maxTotalDurationMs", "totalDurationWithinOutput", "maxTotalDurationWithOutputMs", "maxFileSizeBytes", "maxTotalFileSizeBytes",
   "minShortEdgePx", "maxShortEdgePx", "minWidthPx", "maxWidthPx", "minHeightPx", "maxHeightPx", "minPixels", "maxPixels", "minAspectRatio", "maxAspectRatio", "minFrameRate", "maxFrameRate",
 ]);
 
@@ -302,11 +302,19 @@ function checkMedia(interaction, metadata, issues, mode, outputSeconds) {
     const totalSize = groups[kind].reduce((sum, entry) => sum + entry.fileSizeBytes, 0);
     if (positiveInteger(rules.maxTotalFileSizeBytes) && totalSize > rules.maxTotalFileSizeBytes) add(issues, CatalogRequestIssueCode.MEDIA_TOTAL_SIZE_EXCEEDED, "fileSizeBytes", { mediaKind: kind, actual: totalSize, maximum: rules.maxTotalFileSizeBytes });
     const totalDuration = groups[kind].reduce((sum, entry) => sum + (entry.durationMs ?? 0), 0);
-    // A model may also cap the reference videos at the length of the video it makes; only the tighter cap is reported.
-    const outputMs = rules.totalDurationWithinOutput === true && positiveInteger(outputSeconds) ? outputSeconds * 1000 : undefined;
-    const fixedMs = positiveInteger(rules.maxTotalDurationMs) ? rules.maxTotalDurationMs : undefined;
-    const maximum = outputMs !== undefined && (fixedMs === undefined || outputMs < fixedMs) ? outputMs : fixedMs;
-    if (maximum !== undefined && totalDuration > maximum) add(issues, CatalogRequestIssueCode.MEDIA_TOTAL_DURATION_EXCEEDED, "durationMs", { mediaKind: kind, actual: totalDuration, maximum, ...(maximum === outputMs ? { maximumSource: "OUTPUT_DURATION" } : {}) });
+    // A model may also cap the reference videos at the length of the video it makes, or cap the reference videos and
+    // the output together; only the tightest cap is reported, and a tie goes to the simpler cap.
+    const outputMs = positiveInteger(outputSeconds) ? outputSeconds * 1000 : undefined;
+    const caps = [];
+    if (positiveInteger(rules.maxTotalDurationMs)) caps.push({ maximum: rules.maxTotalDurationMs });
+    if (rules.totalDurationWithinOutput === true && outputMs !== undefined) caps.push({ maximum: outputMs, maximumSource: "OUTPUT_DURATION" });
+    if (positiveInteger(rules.maxTotalDurationWithOutputMs) && outputMs !== undefined) {
+      const combined = rules.maxTotalDurationWithOutputMs;
+      // An output as long as the cap leaves no room; never below 0, so a request without reference videos still passes.
+      caps.push({ maximum: Math.max(0, combined - outputMs), maximumSource: "TOTAL_WITH_OUTPUT", outputDurationMs: outputMs, combinedMaximumMs: combined });
+    }
+    const cap = caps.reduce((tightest, candidate) => (tightest === undefined || candidate.maximum < tightest.maximum ? candidate : tightest), undefined);
+    if (cap !== undefined && totalDuration > cap.maximum) add(issues, CatalogRequestIssueCode.MEDIA_TOTAL_DURATION_EXCEEDED, "durationMs", { mediaKind: kind, actual: totalDuration, ...cap });
   }
   // Some models cap the reference videos and audio together, on top of any cap per kind.
   if (positiveInteger(limits.maxTotalAudioVideoDurationMs)) {

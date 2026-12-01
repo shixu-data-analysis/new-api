@@ -1829,8 +1829,12 @@ function mediaScale(field: string): MediaScale {
 }
 
 function mediaApplies(kind: string, field: string) {
-  // Only reference videos are capped at the output length.
-  if (field === 'totalDurationWithinOutput') return kind === 'video'
+  // Only reference videos are capped at the output length, alone or together with it.
+  if (
+    field === 'totalDurationWithinOutput' ||
+    field === 'maxTotalDurationWithOutputMs'
+  )
+    return kind === 'video'
   if (kind === 'image' && /Duration|FrameRate/.test(field)) return false
   return !(kind === 'audio' && /Px$|Pixels$|AspectRatio|FrameRate/.test(field))
 }
@@ -1869,6 +1873,7 @@ export function ModelMediaSection(props: SectionProps & { accepted: Accepts }) {
     maxDurationMs: t('Longest length (seconds)'),
     maxTotalDurationMs: t('Longest total (seconds)'),
     totalDurationWithinOutput: t('Total within output length'),
+    maxTotalDurationWithOutputMs: t('Longest total with output (seconds)'),
     minShortEdgePx: t('Smallest short edge (px)'),
     maxShortEdgePx: t('Largest short edge (px)'),
     minWidthPx: t('Smallest width (px)'),
@@ -1915,7 +1920,7 @@ export function ModelMediaSection(props: SectionProps & { accepted: Accepts }) {
         <p className='text-muted-foreground text-xs'>
           {t('Empty means no limit. Separate formats with commas.')}
           {kinds.includes('video')
-            ? ` ${t('With “Total within output length” on, the reference videos together cannot be longer than the output length the user picks; with “Longest total” as well, both are checked.')}`
+            ? ` ${t('With “Total within output length” on, the reference videos together cannot be longer than the output length the user picks; with “Longest total” as well, both are checked.')} ${t('“Longest total with output” caps the reference videos and the output length together: the reference videos may run only for what the output leaves.')}`
             : null}
         </p>
       </div>
