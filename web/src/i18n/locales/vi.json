@@ -9844,6 +9844,7 @@
     "A model can serve only one video toolbar operation": "Một mô hình chỉ dùng được cho một thao tác trên thanh công cụ video",
     "Billed length": "Độ dài tính phí",
     "Longer than this model's limit of {{seconds}} seconds": "Dài hơn giới hạn {{seconds}} giây của mô hình này",
+    "Shorter than this model's minimum of {{seconds}} seconds": "Ngắn hơn mức tối thiểu {{seconds}} giây của mô hình này",
     "Start depth motion capture": "Bắt đầu bắt chuyển động theo độ sâu",
     "The video node toolbar offers this model under Depth motion capture; it is not in the generation panel and sends no prompt.": "Mô hình này dùng trong mục Bắt chuyển động theo độ sâu của thanh công cụ nút video; không có trong bảng tạo và không gửi câu lệnh.",
     "Accepts the source resolution (rebuilds at the same size)": "Chấp nhận độ phân giải gốc (dựng lại cùng kích thước)",

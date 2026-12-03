@@ -323,6 +323,18 @@ describe('the refusal code', () => {
     expect(response(videoTask())).not.toHaveProperty('businessCode')
   })
 
+  it('keeps a code that is not a plain integer as text', () => {
+    const draft = {
+      ...videoTask(),
+      refusalCodePath: 'code',
+      successCodes: '0000, 007, -0, -1',
+    }
+    expect(response(draft).businessCode).toEqual({
+      path: '/code',
+      success: ['0000', '007', '-0', -1],
+    })
+  })
+
   it('asks for both halves and refuses a code listed twice', () => {
     expect(codeIssues({ ...videoTask(), refusalCodePath: 'code' })).toEqual([
       { path: 'successCodes', key: 'Enter the codes of an accepted request' },

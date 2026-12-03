@@ -70,6 +70,13 @@ export function CanvasDepthPreview(props: { model: CatalogModelDefinition }) {
             })}
           </p>
         ) : null}
+        {'problem' in duration && duration.problem === 'too-short' ? (
+          <p className='catalog-canvas-hint'>
+            {t("Shorter than this model's minimum of {{seconds}} seconds", {
+              seconds: duration.limitSeconds,
+            })}
+          </p>
+        ) : null}
         <div className='catalog-canvas-upscale-row'>
           <span>{t('Points')}</span>
           <strong>{t('Per second of the source, by the price')}</strong>

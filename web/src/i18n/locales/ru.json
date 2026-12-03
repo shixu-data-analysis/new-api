@@ -9844,6 +9844,7 @@
     "A model can serve only one video toolbar operation": "Модель может выполнять только одну операцию панели инструментов видео",
     "Billed length": "Тарифицируемая длительность",
     "Longer than this model's limit of {{seconds}} seconds": "Длиннее предела этой модели в {{seconds}} секунд",
+    "Shorter than this model's minimum of {{seconds}} seconds": "Короче минимума этой модели в {{seconds}} с",
     "Start depth motion capture": "Начать захват движения по глубине",
     "The video node toolbar offers this model under Depth motion capture; it is not in the generation panel and sends no prompt.": "Эта модель доступна в панели инструментов видеоузла в разделе «Захват движения по глубине»; её нет в панели генерации, и она не отправляет промпт.",
     "Accepts the source resolution (rebuilds at the same size)": "Принимает исходное разрешение (восстанавливает в том же размере)",

@@ -555,14 +555,17 @@ interface BusinessCode {
   success: Array<string | number>
 }
 
-/** The form's refusal code as the Profile writes it; a code of digits is a number, as upstreams send it. */
+/**
+ * The form's refusal code as the Profile writes it. A code written as a plain integer is a number, as upstreams send it;
+ * any other text stays text, so "0000" keeps its zeros (codes compare as text).
+ */
 function businessCodeOf(draft: ChannelDraft): BusinessCode | undefined {
   const entered = draft.refusalCodePath.trim() || draft.successCodes.trim()
   if (!entered) return undefined
   return {
     path: pathToPointer(draft.refusalCodePath),
     success: toList(draft.successCodes).map((code) =>
-      /^-?\d+$/.test(code) && Number.isSafeInteger(Number(code))
+      Number.isSafeInteger(Number(code)) && String(Number(code)) === code
         ? Number(code)
         : code
     ),

@@ -64,4 +64,22 @@ describe('Canvas preview of a depth motion capture model', () => {
       screen.getByText("Longer than this model's limit of 30 seconds")
     ).toBeInTheDocument()
   })
+
+  it('explains a preview source shorter than the model minimum', () => {
+    const longOnly = structuredClone(depthModel) as unknown as {
+      release: {
+        publicInteraction: { paramSchema: { durationRange: { min: number } } }
+      }
+    }
+    longOnly.release.publicInteraction.paramSchema.durationRange.min = 15
+    render(
+      <CanvasPreview
+        model={longOnly as unknown as CatalogModelDefinition}
+        sent={sent}
+      />
+    )
+    expect(
+      screen.getByText("Shorter than this model's minimum of 15 seconds")
+    ).toBeInTheDocument()
+  })
 })
