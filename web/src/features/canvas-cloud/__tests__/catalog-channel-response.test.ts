@@ -21,7 +21,7 @@ function videoTask(): ChannelDraft {
     method: 'GET',
     path: '/v1/videos/{taskId}',
     taskIdIn: 'path',
-    queryName: '',
+    taskIdName: '',
   }
   draft.taskIdPath = 'data.id'
   draft.statusPath = 'data.status'
@@ -150,12 +150,12 @@ describe('the poll request', () => {
     const query = movePollTaskId(draft.poll, 'query')
     expect(query).toMatchObject({
       path: '/v1/videos',
-      queryName: 'taskId',
+      taskIdName: 'taskId',
       taskIdIn: 'query',
     })
     expect(pollRequest({ ...draft, poll: query })).toMatchObject({
       path: '/v1/videos',
-      queryName: 'taskId',
+      taskIdName: 'taskId',
       submitIdPath: 'data.id',
     })
     expect(movePollTaskId(query, 'path')).toMatchObject({
@@ -165,10 +165,11 @@ describe('the poll request', () => {
 
   it('reports a task ID placeholder left in the path of a query parameter', () => {
     const draft = videoTask()
-    draft.poll = { ...draft.poll, taskIdIn: 'query', queryName: 'id' }
+    draft.poll = { ...draft.poll, taskIdIn: 'query', taskIdName: 'id' }
     expect(pollRequest(draft)).toEqual({
       issue: 'placeholderInPath',
       placeholder: '{taskId}',
+      taskIdIn: 'query',
     })
     expect(
       channelIssues(draft).find((issue) => issue.path === 'poll.path')?.values
@@ -212,5 +213,88 @@ describe('the upload request', () => {
     expect(JSON.parse(answer.text)).toEqual({
       id: 'remote-image-reference-1.png',
     })
+  })
+  // RunningHub queries with POST {"taskId": …} (DEPTH-VIDEO-001).
+  it('sends the task ID in a body field and writes it as pollBody', () => {
+    const draft = videoTask()
+    draft.poll = {
+      ...movePollTaskId(draft.poll, 'body'),
+      method: 'POST',
+    }
+    expect(draft.poll).toMatchObject({
+      path: '/v1/videos',
+      taskIdIn: 'body',
+      taskIdName: 'taskId',
+    })
+    expect(pollRequest(draft)).toMatchObject({
+      method: 'POST',
+      path: '/v1/videos',
+      taskIdName: undefined,
+      body: JSON.stringify({ taskId: 'task_123' }, null, 2),
+    })
+    expect(channelIssues(draft)).toEqual([])
+    const request = (
+      profileOf(draft).advanced as { request: Record<string, unknown> }
+    ).request
+    expect(request.pollBody).toEqual({ taskId: { $ref: 'request.taskId' } })
+    expect(request).not.toHaveProperty('pollQuery')
+  })
+
+  it('keeps the other pollBody entries and moves only the task ID', () => {
+    const draft = videoTask()
+    draft.poll = {
+      method: 'POST',
+      path: '/v1/videos',
+      taskIdIn: 'body',
+      taskIdName: 'taskId',
+    }
+    const base = buildProfile(draft, null, 'x')
+    const request = (base.advanced as { request: Record<string, unknown> })
+      .request
+    request.pollBody = { ...(request.pollBody as object), scope: 'all' }
+    draft.poll = { ...draft.poll, taskIdIn: 'query', taskIdName: 'id' }
+    const moved = (
+      buildProfile(draft, base, 'x').advanced as {
+        request: Record<string, unknown>
+      }
+    ).request
+    expect(moved.pollBody).toEqual({ scope: 'all' })
+    expect(moved.pollQuery).toEqual({ id: { $ref: 'request.taskId' } })
+  })
+
+  it('refuses a body task ID with GET, a missing field or a field in use', () => {
+    const draft = videoTask()
+    draft.poll = {
+      method: 'GET',
+      path: '/v1/videos/{taskId}',
+      taskIdIn: 'body',
+      taskIdName: 'scope',
+    }
+    const base = {
+      advanced: { request: { pollBody: { scope: 'all' } } },
+    }
+    expect(
+      channelIssues(draft, base)
+        .filter((issue) => issue.path.startsWith('poll.'))
+        .map((issue) => issue.key)
+    ).toEqual([
+      'The task ID goes in the request body; remove {{placeholder}} from the path',
+      'A query that sends the task ID in its body cannot use GET; choose POST',
+      'Body field {{name}} is used for something else; choose another name',
+    ])
+    draft.poll = {
+      ...draft.poll,
+      method: 'POST',
+      path: '/v1/videos',
+      taskIdName: '',
+    }
+    expect(
+      channelIssues(draft).filter((issue) => issue.path.startsWith('poll.'))
+    ).toEqual([
+      {
+        path: 'poll.taskIdName',
+        key: 'Enter the body field that carries the task ID',
+      },
+    ])
   })
 })

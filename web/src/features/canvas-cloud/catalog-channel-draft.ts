@@ -397,7 +397,11 @@ export interface ChannelDraft {
   workflow: string
   submit: OperationDraft
   images: OperationDraft | null
-  poll: OperationDraft & { taskIdIn: 'path' | 'query'; queryName: string }
+  /** Where the query sends the task ID: a path placeholder, a query parameter (pollQuery) or a body field (pollBody). */
+  poll: OperationDraft & {
+    taskIdIn: 'path' | 'query' | 'body'
+    taskIdName: string
+  }
   prepareAsset: OperationDraft
   pollAsset: OperationDraft
   asset: Record<MediaKind, AssetPrepareDraft>
@@ -440,21 +444,21 @@ export function movePollTaskId(
   taskIdIn: PollDraft['taskIdIn']
 ): PollDraft {
   const path = poll.path.trim()
-  if (taskIdIn === 'query') {
+  if (taskIdIn !== 'path') {
     const found = path.match(POLL_ID)
     if (!found) return { ...poll, taskIdIn }
     return {
       ...poll,
       taskIdIn,
       path: path.replace(`/${found[0]}`, '').replace(found[0], '') || '/',
-      queryName: found[1],
+      taskIdName: found[1],
     }
   }
   if (!path || POLL_ID.test(path)) return { ...poll, taskIdIn }
   return {
     ...poll,
     taskIdIn,
-    path: `${path.replace(/\/$/, '')}/{${poll.queryName.trim() || 'taskId'}}`,
+    path: `${path.replace(/\/$/, '')}/{${poll.taskIdName.trim() || 'taskId'}}`,
   }
 }
 
@@ -565,6 +569,33 @@ export function findOperation(
   return undefined
 }
 
+/** The entry of a pollQuery or pollBody template that carries the task ID, or ''. */
+function taskIdField(template: unknown): string {
+  const entries = (template ?? {}) as Record<string, CatalogJson | undefined>
+  return (
+    Object.keys(entries).find(
+      (name) => entries[name]?.$ref === 'request.taskId'
+    ) ?? ''
+  )
+}
+
+const TASK_ID_PLACE_MESSAGES = {
+  query: {
+    placeholderInPath:
+      'The task ID goes in a query parameter; remove {{placeholder}} from the path',
+    missingName: 'Enter the query parameter that carries the task ID',
+    nameTaken:
+      'Query parameter {{name}} is used for something else; choose another name',
+  },
+  body: {
+    placeholderInPath:
+      'The task ID goes in the request body; remove {{placeholder}} from the path',
+    missingName: 'Enter the body field that carries the task ID',
+    nameTaken:
+      'Body field {{name}} is used for something else; choose another name',
+  },
+} as const
+
 function operationDraft(
   contract: CatalogJson,
   id: unknown
@@ -670,7 +701,7 @@ export function blankChannelDraft(capability: string): ChannelDraft {
     workflow: isChat || isImage ? 'sync' : 'async',
     submit: { method: 'POST', path: '', format: 'application/json' },
     images: null,
-    poll: { method: 'GET', path: '', taskIdIn: 'path', queryName: '' },
+    poll: { method: 'GET', path: '', taskIdIn: 'path', taskIdName: '' },
     prepareAsset: { method: 'POST', path: '', format: 'application/json' },
     pollAsset: { method: 'GET', path: '' },
     asset: {
@@ -719,11 +750,11 @@ export function channelDraftFrom(
   const map = (profile.map ?? {}) as Record<string, CatalogJson | undefined>
   const states = (profile.states ?? {}) as Record<string, string[] | undefined>
   const roleMap = (media.roleMap ?? {}) as unknown as RoleMap
-  const pollQuery = (request.pollQuery ?? {}) as Record<string, CatalogJson>
-  const queryName =
-    Object.keys(pollQuery).find(
-      (name) => pollQuery[name]?.$ref === 'request.taskId'
-    ) ?? ''
+  const queryName = taskIdField(request.pollQuery)
+  const bodyName = taskIdField(request.pollBody)
+  let taskIdIn: PollDraft['taskIdIn'] = 'path'
+  if (queryName) taskIdIn = 'query'
+  if (bodyName) taskIdIn = 'body'
   // Video and image forms edit materials by mode, which reads send content and lists from the templates.
   const shapes =
     profile.kind === 'video.generate' || profile.kind === 'image.generate'
@@ -760,8 +791,8 @@ export function channelDraftFrom(
             path: '',
           })
         : { method: 'GET', path: '' }),
-      taskIdIn: queryName ? 'query' : 'path',
-      queryName,
+      taskIdIn,
+      taskIdName: bodyName || queryName,
     },
     prepareAsset: (operations.prepareAsset
       ? operationDraft(contract, operations.prepareAsset)
@@ -927,24 +958,26 @@ export function buildProfile(
       draft.roleMap
     )
   } else delete request.bodyWithImages
-  const basePollQuery = (
-    (base?.advanced as CatalogJson | undefined)?.request as
-      | CatalogJson
-      | undefined
-  )?.pollQuery as Record<string, CatalogJson> | undefined
-  const extras = Object.entries(basePollQuery ?? {}).filter(
-    ([, value]) => value?.$ref !== 'request.taskId'
-  )
-  const queryName =
-    draft.poll.taskIdIn === 'query' ? draft.poll.queryName.trim() : ''
-  const nextQuery = Object.fromEntries([
-    ...extras,
-    ...(queryName
-      ? [[queryName, REF('request.taskId')] as [string, unknown]]
-      : []),
-  ])
-  if (pollsTask && Object.keys(nextQuery).length) request.pollQuery = nextQuery
-  else delete request.pollQuery
+  const baseRequest = (base?.advanced as CatalogJson | undefined)?.request as
+    | CatalogJson
+    | undefined
+  for (const [field, place] of [
+    ['pollQuery', 'query'],
+    ['pollBody', 'body'],
+  ] as const) {
+    // The form edits only the task ID entry; other entries of the base stay as they are.
+    const extras = Object.entries(
+      (baseRequest?.[field] ?? {}) as Record<string, CatalogJson>
+    ).filter(([, value]) => value?.$ref !== 'request.taskId')
+    const name =
+      draft.poll.taskIdIn === place ? draft.poll.taskIdName.trim() : ''
+    const next = Object.fromEntries([
+      ...extras,
+      ...(name ? [[name, REF('request.taskId')] as [string, unknown]] : []),
+    ])
+    if (pollsTask && Object.keys(next).length) request[field] = next
+    else delete request[field]
+  }
   const policy = { ...((request.parameterPolicy ?? {}) as CatalogJson) }
   for (const key of Object.values(POLICY_KEYS)) delete policy[key]
   delete policy.rawDefaults
@@ -1314,37 +1347,39 @@ export function channelIssues(
         key: 'The query path needs a placeholder for the task ID, such as {taskId}',
       })
     }
-    if (draft.poll.taskIdIn === 'query' && idInPath) {
-      issues.push({
-        path: 'poll.path',
-        key: 'The task ID goes in a query parameter; remove {{placeholder}} from the path',
-        values: { placeholder: idInPath[0] },
-      })
-    }
-    const queryName = draft.poll.queryName.trim()
-    const usedQuery = ((
-      baseProfile?.advanced as
-        | { request?: { pollQuery?: Record<string, { $ref?: string }> } }
-        | undefined
-    )?.request?.pollQuery ?? {})[queryName]
-    if (
-      draft.poll.taskIdIn === 'query' &&
-      !/^[A-Za-z0-9_.-]+$/.test(queryName)
-    ) {
-      issues.push({
-        path: 'poll.queryName',
-        key: 'Enter the query parameter that carries the task ID',
-      })
-    } else if (
-      draft.poll.taskIdIn === 'query' &&
-      usedQuery &&
-      usedQuery.$ref !== 'request.taskId'
-    ) {
-      issues.push({
-        path: 'poll.queryName',
-        key: 'Query parameter {{name}} is used for something else; choose another name',
-        values: { name: queryName },
-      })
+    const place = draft.poll.taskIdIn
+    if (place !== 'path') {
+      const words = TASK_ID_PLACE_MESSAGES[place]
+      if (idInPath) {
+        issues.push({
+          path: 'poll.path',
+          key: words.placeholderInPath,
+          values: { placeholder: idInPath[0] },
+        })
+      }
+      // fetch cannot send a body with GET, so the query would never reach the upstream.
+      if (place === 'body' && draft.poll.method.toUpperCase() === 'GET') {
+        issues.push({
+          path: 'poll.path',
+          key: 'A query that sends the task ID in its body cannot use GET; choose POST',
+        })
+      }
+      const taskIdName = draft.poll.taskIdName.trim()
+      const request = (baseProfile?.advanced as CatalogJson | undefined)
+        ?.request as CatalogJson | undefined
+      const used = (
+        (request?.[place === 'body' ? 'pollBody' : 'pollQuery'] ??
+          {}) as Record<string, { $ref?: string } | undefined>
+      )[taskIdName]
+      if (!/^[A-Za-z0-9_.-]+$/.test(taskIdName)) {
+        issues.push({ path: 'poll.taskIdName', key: words.missingName })
+      } else if (used && used.$ref !== 'request.taskId') {
+        issues.push({
+          path: 'poll.taskIdName',
+          key: words.nameTaken,
+          values: { name: taskIdName },
+        })
+      }
     }
     if (!toList(draft.taskIdPath).length) {
       issues.push({ path: 'taskIdPath', key: 'Enter the task ID path' })
@@ -1889,6 +1924,7 @@ const PROFILE_FIELDS_WITH_CONTROLS: KnownFields = {
       body: true,
       bodyWithImages: true,
       pollQuery: true,
+      pollBody: true,
       idempotencyHeader: true,
       maxMultipartBytes: true,
       parameterPolicy: true,

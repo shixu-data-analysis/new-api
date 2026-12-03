@@ -372,16 +372,23 @@ function errorReading(
   }
 }
 
-/** The poll request as it goes out: the task ID from the submit answer, in the path or a query parameter. */
+/** The poll request as it goes out: the task ID from the submit answer, in the path, a query parameter or the body. */
 export type PollRequest =
   | { issue: 'empty' }
-  | { issue: 'placeholderInPath'; placeholder: string }
+  | {
+      issue: 'placeholderInPath'
+      placeholder: string
+      taskIdIn: 'query' | 'body'
+    }
   | { issue: 'noPlaceholder' }
   | {
       issue?: undefined
       method: string
       path: string
-      queryName?: string
+      /** The query parameter that carries the task ID; undefined when it is not in the query. */
+      taskIdName?: string
+      /** The body as sent, when the task ID is in a body field. */
+      body?: string
       taskId: string
       submitIdPath?: string
     }
@@ -390,15 +397,24 @@ export function pollRequest(draft: ChannelDraft): PollRequest {
   const path = draft.poll.path.trim()
   if (!path) return { issue: 'empty' }
   const placeholder = path.match(POLL_ID)
-  const query = draft.poll.taskIdIn === 'query'
-  if (query && placeholder) {
-    return { issue: 'placeholderInPath', placeholder: placeholder[0] }
+  const place = draft.poll.taskIdIn
+  if (place !== 'path' && placeholder) {
+    return {
+      issue: 'placeholderInPath',
+      placeholder: placeholder[0],
+      taskIdIn: place,
+    }
   }
-  if (!query && !placeholder) return { issue: 'noPlaceholder' }
+  if (place === 'path' && !placeholder) return { issue: 'noPlaceholder' }
+  const name = draft.poll.taskIdName.trim()
   return {
     method: draft.poll.method,
-    path: query ? path : path.replace(POLL_ID, SAMPLE_TASK_ID),
-    queryName: query ? draft.poll.queryName.trim() : undefined,
+    path: place === 'path' ? path.replace(POLL_ID, SAMPLE_TASK_ID) : path,
+    taskIdName: place === 'query' ? name : undefined,
+    body:
+      place === 'body'
+        ? JSON.stringify({ [name || 'taskId']: SAMPLE_TASK_ID }, null, 2)
+        : undefined,
     taskId: SAMPLE_TASK_ID,
     submitIdPath: [
       ...toList(draft.submitTaskId),

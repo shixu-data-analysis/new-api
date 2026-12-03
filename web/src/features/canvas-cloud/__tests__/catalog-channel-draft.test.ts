@@ -214,7 +214,7 @@ describe('Channel form', () => {
       ...draft.poll,
       path: '/v1/tasks',
       taskIdIn: 'query',
-      queryName: 'mode',
+      taskIdName: 'mode',
     }
     const base = { advanced: { request: { pollQuery: { mode: 'fast' } } } }
     expect(channelIssues(draft, base).map((issue) => issue.key)).toContain(
@@ -236,6 +236,35 @@ describe('Channel form', () => {
       'advanced.media.image.maxFileSizeBytes',
     ])
     expect(unsupportedProfileFields(null)).toEqual([])
+  })
+
+  it('reads a task ID in pollBody as the body place and edits it in the form', () => {
+    const contract = {
+      openapi: '3.1.0',
+      paths: {
+        '/submit': { post: { operationId: 'submit' } },
+        '/query': { post: { operationId: 'poll' } },
+      },
+    }
+    const profile = {
+      id: 'x.y',
+      kind: 'video.generate',
+      workflow: 'async',
+      operations: { submit: 'submit', poll: 'poll' },
+      advanced: {
+        request: {
+          body: {},
+          pollBody: { taskId: { $ref: 'request.taskId' } },
+        },
+      },
+    }
+    expect(unsupportedProfileFields(profile)).toEqual([])
+    expect(channelDraftFrom(profile, contract).poll).toMatchObject({
+      method: 'POST',
+      path: '/query',
+      taskIdIn: 'body',
+      taskIdName: 'taskId',
+    })
   })
 
   it('sends the count in a lower field, as the official group image request does', () => {

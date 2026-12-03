@@ -201,7 +201,7 @@ export function ChannelResponseSection(props: {
                   set({
                     poll: movePollTaskId(
                       draft.poll,
-                      event.target.value as 'path' | 'query'
+                      event.target.value as ChannelDraft['poll']['taskIdIn']
                     ),
                   })
                 }
@@ -212,6 +212,9 @@ export function ChannelResponseSection(props: {
                 <NativeSelectOption value='query'>
                   {t('A query parameter')}
                 </NativeSelectOption>
+                <NativeSelectOption value='body'>
+                  {t('A request body field')}
+                </NativeSelectOption>
               </NativeSelect>
             )}
           </EditField>
@@ -221,11 +224,25 @@ export function ChannelResponseSection(props: {
               help={t(
                 'For example id; the request is /v1/tasks?id=the task ID'
               )}
-              error={errorOf('poll.queryName')}
+              error={errorOf('poll.taskIdName')}
               placeholder='id'
-              value={draft.poll.queryName}
+              value={draft.poll.taskIdName}
               onChange={(value) =>
-                set({ poll: { ...draft.poll, queryName: value } })
+                set({ poll: { ...draft.poll, taskIdName: value } })
+              }
+            />
+          ) : null}
+          {draft.poll.taskIdIn === 'body' ? (
+            <PathInput
+              label={t('Body field')}
+              help={t(
+                'For example taskId; the query sends {"taskId": "the task ID"} with POST'
+              )}
+              error={errorOf('poll.taskIdName')}
+              placeholder='taskId'
+              value={draft.poll.taskIdName}
+              onChange={(value) =>
+                set({ poll: { ...draft.poll, taskIdName: value } })
               }
             />
           ) : null}

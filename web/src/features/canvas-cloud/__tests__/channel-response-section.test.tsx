@@ -17,7 +17,7 @@ function videoTask(): ChannelDraft {
     method: 'GET',
     path: '/v1/videos/{taskId}',
     taskIdIn: 'path',
-    queryName: '',
+    taskIdName: '',
   }
   draft.taskIdPath = 'data.id'
   draft.statusPath = 'data.status'
@@ -82,6 +82,15 @@ describe('submit response and polling', () => {
     await user.selectOptions(screen.getByLabelText('Task ID goes in'), 'query')
     expect(screen.getByLabelText('Query parameter')).toHaveValue('taskId')
     expect(latest.poll.path).toBe('/v1/videos')
+  })
+
+  it('moves the placeholder into the body field name', async () => {
+    const user = userEvent.setup()
+    render(<Harness />)
+    await user.selectOptions(screen.getByLabelText('Task ID goes in'), 'body')
+    expect(screen.getByLabelText('Body field')).toHaveValue('taskId')
+    expect(screen.queryByLabelText('Query parameter')).not.toBeInTheDocument()
+    expect(latest.poll).toMatchObject({ path: '/v1/videos', taskIdIn: 'body' })
   })
 })
 

@@ -156,7 +156,7 @@ export function AssetRequestCard(props: { draft: ChannelDraft; base: string }) {
   )
 }
 
-/** The poll request as it goes out: the task ID from the submit answer, in the path or a query parameter. */
+/** The poll request as it goes out: the task ID from the submit answer, in the path, a query parameter or the body. */
 export function PollRequestCard(props: { draft: ChannelDraft; base: string }) {
   const { t } = useTranslation()
   const request = pollRequest(props.draft)
@@ -167,7 +167,9 @@ export function PollRequestCard(props: { draft: ChannelDraft; base: string }) {
     content = (
       <Problem>
         {t(
-          'The task ID goes in a query parameter; remove {{placeholder}} from the path',
+          request.taskIdIn === 'body'
+            ? 'The task ID goes in the request body; remove {{placeholder}} from the path'
+            : 'The task ID goes in a query parameter; remove {{placeholder}} from the path',
           { placeholder: request.placeholder }
         )}
       </Problem>
@@ -185,10 +187,13 @@ export function PollRequestCard(props: { draft: ChannelDraft; base: string }) {
         <Target>
           {request.method} {props.base}
           {request.path}
-          {request.queryName !== undefined
-            ? `?${request.queryName || t('parameter name')}=${request.taskId}`
+          {request.taskIdName !== undefined
+            ? `?${request.taskIdName || t('parameter name')}=${request.taskId}`
             : ''}
         </Target>
+        {request.body === undefined ? null : (
+          <pre className={CODE}>{request.body}</pre>
+        )}
         <Muted>
           <code className='font-mono'>{request.taskId}</code>
           {' ← '}
