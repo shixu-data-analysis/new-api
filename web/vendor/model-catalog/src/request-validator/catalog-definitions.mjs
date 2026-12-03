@@ -241,6 +241,8 @@ function validateRequestOptions(profile, request, location) {
   if (frameIssue) fail(`${location}.${frameIssue}`);
   const pollBodyProblem = pollBodyIssue(request.pollBody, `${location}.pollBody`);
   if (pollBodyProblem) fail(pollBodyProblem);
+  const retryProblem = submitRetryIssue(request.submitRetry, profile.advanced?.response, `${location}.submitRetry`);
+  if (retryProblem) fail(retryProblem);
   // The credential header is checked once the Profile's OpenAPI security schemes are known.
   const issue = Object.hasOwn(request, "idempotencyHeader") ? idempotencyHeaderIssue(request.idempotencyHeader, profile.workflow) : undefined;
   if (issue) fail(`${location}.${issue}`);
@@ -857,12 +859,63 @@ export function businessCodeIssue(response, responseLocation = "advanced.respons
   const extra = Object.keys(value).filter((key) => key !== "path" && key !== "success");
   if (extra.length) return `${location} has unsupported fields: ${extra.join(", ")}`;
   if (typeof value.path !== "string" || !/^\/\S{1,240}$/.test(value.path)) return `${location}.path must be a JSON Pointer such as /code`;
-  const codes = value.success;
-  if (!Array.isArray(codes) || codes.length < 1 || codes.length > MAX_BUSINESS_SUCCESS_CODES) return `${location}.success must list 1-${MAX_BUSINESS_SUCCESS_CODES} codes`;
+  return businessCodeListIssue(value.success, `${location}.success`);
+}
+
+/** The first problem of a list of business codes, as `businessCode.success` and `submitRetry.when.businessCodes` hold. */
+function businessCodeListIssue(codes, location) {
+  if (!Array.isArray(codes) || codes.length < 1 || codes.length > MAX_BUSINESS_SUCCESS_CODES) return `${location} must list 1-${MAX_BUSINESS_SUCCESS_CODES} codes`;
   // Commas separate codes where people edit the list, so a code cannot contain one.
-  if (codes.some((code) => !(Number.isSafeInteger(code) || (typeof code === "string" && /^[^\s,，]{1,64}$/.test(code))))) return `${location}.success codes must be integers or strings of 1-64 characters without spaces or commas`;
-  if (new Set(codes.map(String)).size !== codes.length) return `${location}.success lists a code twice`;
+  if (codes.some((code) => !(Number.isSafeInteger(code) || (typeof code === "string" && /^[^\s,，]{1,64}$/.test(code))))) return `${location} codes must be integers or strings of 1-64 characters without spaces or commas`;
+  if (new Set(codes.map(String)).size !== codes.length) return `${location} lists a code twice`;
   return undefined;
+}
+
+export const SUBMIT_RETRY_LIMITS = Object.freeze({ maxRetries: [1, 3], delayMs: [1000, 60000] });
+
+/**
+ * The first problem of a Profile's `advanced.request.submitRetry` (named `location`), or undefined (also when absent).
+ * A submission the upstream refuses outright, by a business code or an HTTP status, created nothing upstream, so the
+ * Executor may send it again: `maxRetries` times, `delayMs` apart, when `when` names the refusal. `anyBusinessCode`
+ * retries every refusing business code; `businessCodes` lists some; both need the Profile's `businessCode` (`response`).
+ */
+export function submitRetryIssue(value, response, location = "advanced.request.submitRetry") {
+  if (value === undefined) return undefined;
+  if (!value || typeof value !== "object" || Array.isArray(value)) return `${location} must be an object with maxRetries, delayMs and when`;
+  const extra = Object.keys(value).filter((key) => !["maxRetries", "delayMs", "when"].includes(key));
+  if (extra.length) return `${location} has unsupported fields: ${extra.join(", ")}`;
+  for (const [field, [minimum, maximum]] of Object.entries(SUBMIT_RETRY_LIMITS)) {
+    if (!Number.isSafeInteger(value[field]) || value[field] < minimum || value[field] > maximum) return `${location}.${field} must be an integer from ${minimum} to ${maximum}`;
+  }
+  const when = value.when;
+  if (!when || typeof when !== "object" || Array.isArray(when)) return `${location}.when must be an object`;
+  const unknown = Object.keys(when).filter((key) => !["anyBusinessCode", "businessCodes", "httpStatuses"].includes(key));
+  if (unknown.length) return `${location}.when has unsupported fields: ${unknown.join(", ")}`;
+  if (when.anyBusinessCode !== undefined && when.anyBusinessCode !== true) return `${location}.when.anyBusinessCode must be true when present`;
+  if (when.anyBusinessCode && when.businessCodes !== undefined) return `${location}.when lists businessCodes beside anyBusinessCode`;
+  if (when.businessCodes !== undefined) {
+    const codesIssue = businessCodeListIssue(when.businessCodes, `${location}.when.businessCodes`);
+    if (codesIssue) return codesIssue;
+  }
+  if ((when.anyBusinessCode || when.businessCodes !== undefined) && response?.businessCode === undefined) return `${location}.when names business codes, but advanced.response declares no businessCode`;
+  if (when.httpStatuses !== undefined) {
+    const statuses = when.httpStatuses;
+    if (!Array.isArray(statuses) || statuses.length < 1 || statuses.length > 20 || statuses.some((status) => !Number.isSafeInteger(status) || status < 400 || status > 599)) return `${location}.when.httpStatuses must list 1-20 statuses from 400 to 599`;
+    if (new Set(statuses).size !== statuses.length) return `${location}.when.httpStatuses lists a status twice`;
+  }
+  if (!when.anyBusinessCode && when.businessCodes === undefined && when.httpStatuses === undefined) return `${location}.when must name business codes or HTTP statuses`;
+  return undefined;
+}
+
+/**
+ * Whether `submitRetry.when` names a refused submission: by the code that refused it (`refusedCode`, compared as text)
+ * or by its HTTP status. The Executor asks only for a submission it judged confirmed failed.
+ */
+export function submitRetryNamesRefusal(submitRetry, { httpStatus, refusedCode }) {
+  const when = submitRetry?.when;
+  if (!when) return false;
+  if (refusedCode !== undefined && (when.anyBusinessCode === true || (when.businessCodes ?? []).map(String).includes(String(refusedCode)))) return true;
+  return httpStatus !== undefined && (when.httpStatuses ?? []).includes(httpStatus);
 }
 
 /**

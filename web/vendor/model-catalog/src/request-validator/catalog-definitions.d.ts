@@ -29,6 +29,13 @@ export declare function profileCredentialIssue(document: unknown, profile: unkno
 export declare function pollBodyIssue(value: unknown, location?: string): string | undefined;
 /** The first problem of the `businessCode` of a Profile's `advanced.response`, streaming included, or undefined when it is valid or absent. */
 export declare function businessCodeIssue(response: unknown, responseLocation?: string): string | undefined;
+export type SubmitRetry = { maxRetries: number; delayMs: number; when: { anyBusinessCode?: true; businessCodes?: Array<string | number>; httpStatuses?: number[] } };
+/** The inclusive ranges of `submitRetry.maxRetries` and `submitRetry.delayMs`. */
+export declare const SUBMIT_RETRY_LIMITS: Readonly<{ maxRetries: [number, number]; delayMs: [number, number] }>;
+/** The first problem of a Profile's `advanced.request.submitRetry` (`response` is its `advanced.response`), or undefined when it is valid or absent. */
+export declare function submitRetryIssue(value: unknown, response: unknown, location?: string): string | undefined;
+/** Whether `submitRetry.when` names a refused submission, by its refusing business code or its HTTP status. */
+export declare function submitRetryNamesRefusal(submitRetry: SubmitRetry | undefined, refusal: { httpStatus?: number | undefined; refusedCode?: string | undefined }): boolean;
 /** The code by which an upstream answer refuses the request, or undefined when the answer has none or a success code. */
 export declare function refusedBusinessCode(answer: unknown, businessCode: { path: string; success: Array<string | number> } | undefined): string | undefined;
 /** The first structural problem of one model definition of models.json, or undefined when its structure is valid. */
