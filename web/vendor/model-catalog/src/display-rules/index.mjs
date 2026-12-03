@@ -122,7 +122,8 @@ export function videoDepthPanelRules(input, source) {
   return { duration: sourceDuration(object(input?.paramSchema), source) };
 }
 
-// A toolbar operation bills the source's own seconds, within the model's duration range.
+// A toolbar operation bills the source's own seconds, within the model's duration range: the one limit of the source's
+// length, so the panel and the Quote judge it alike.
 function sourceDuration(schema, source) {
   const seconds = sourceVideoBilledSeconds(source?.durationMs);
   const range = object(schema.durationRange);

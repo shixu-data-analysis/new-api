@@ -564,6 +564,12 @@ function validateVideoToolModel(productKey, capability, interaction, operation) 
   if (range.step !== undefined && range.step !== 1) fail(`${location}; durationRange.step must be 1, since it bills the source's own seconds`);
   // The seconds are the source's whatever the tier, so one range covers every tier.
   if (schema.durationRangeByQuality !== undefined) fail(`${location}; it must not set durationRangeByQuality`);
+  // The source's length is the billed duration, so durationRange is its only limit; a media length limit beside it would
+  // judge the same source by its exact length and refuse sources the panel offers.
+  const video = interaction.mediaConstraints?.video ?? {};
+  for (const field of ["minDurationMs", "maxDurationMs"]) {
+    if (video[field] !== undefined) fail(`${location}; it must not set mediaConstraints.video.${field}, since durationRange limits the source's length`);
+  }
 }
 
 function validateReferenceLimits(raw, location) {
@@ -724,7 +730,8 @@ export function businessCodeIssue(value, location = "advanced.response.businessC
   if (typeof value.path !== "string" || !/^\/\S{1,240}$/.test(value.path)) return `${location}.path must be a JSON Pointer such as /code`;
   const codes = value.success;
   if (!Array.isArray(codes) || codes.length < 1 || codes.length > MAX_BUSINESS_SUCCESS_CODES) return `${location}.success must list 1-${MAX_BUSINESS_SUCCESS_CODES} codes`;
-  if (codes.some((code) => !(Number.isSafeInteger(code) || (typeof code === "string" && /^\S{1,64}$/.test(code))))) return `${location}.success codes must be integers or strings of 1-64 characters without spaces`;
+  // Commas separate codes where people edit the list, so a code cannot contain one.
+  if (codes.some((code) => !(Number.isSafeInteger(code) || (typeof code === "string" && /^[^\s,，]{1,64}$/.test(code))))) return `${location}.success codes must be integers or strings of 1-64 characters without spaces or commas`;
   if (new Set(codes.map(String)).size !== codes.length) return `${location}.success lists a code twice`;
   return undefined;
 }
