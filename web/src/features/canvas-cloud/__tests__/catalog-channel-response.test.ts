@@ -280,8 +280,8 @@ describe('the upload request', () => {
         .filter((issue) => issue.path.startsWith('poll.'))
         .map((issue) => issue.key)
     ).toEqual([
+      'A query that sends a body cannot use GET; choose POST',
       'The task ID goes in the request body; remove {{placeholder}} from the path',
-      'A query that sends the task ID in its body cannot use GET; choose POST',
       'Body field {{name}} is used for something else; choose another name',
     ])
     // A body field is one key of the JSON body: a dot is not a level there.
@@ -434,6 +434,81 @@ describe('the query contract', () => {
       properties: { taskId: { type: 'string', minLength: 1 } },
       required: ['taskId'],
     })
+  })
+
+  // The base's other pollBody entries stay in the Profile, so the contract keeps a body for them (review round 4).
+  it('keeps a body for the other pollBody entries when the task ID leaves it, and its field definitions', () => {
+    const before = bodyTask('taskId')
+    const base = buildProfile(before, null, 'x')
+    const request = (base.advanced as { request: Record<string, any> }).request
+    request.pollBody = { ...request.pollBody, apiVersion: '2' }
+    const contract = buildContract(
+      before,
+      null,
+      null,
+      'x',
+      'x'
+    ) as unknown as Contract
+    const properties = queryBody(contract)?.properties as Record<
+      string,
+      unknown
+    >
+    properties.apiVersion = { type: 'string' }
+    properties.taskId = { type: 'string', minLength: 1, maxLength: 64 }
+    const moved = {
+      ...before,
+      poll: {
+        ...before.poll,
+        taskIdIn: 'path' as const,
+        path: '/v1/videos/query/{taskId}',
+        taskIdName: '',
+      },
+    }
+    const movedContract = buildContract(
+      moved,
+      contract as never,
+      base,
+      'x',
+      'x'
+    ) as unknown as Contract
+    expect(
+      movedContract.paths['/v1/videos/query/{taskId}']?.post?.requestBody
+        ?.content['application/json']?.schema
+    ).toMatchObject({
+      properties: { apiVersion: { type: 'string' } },
+      required: [],
+    })
+    expect(
+      (
+        buildProfile(moved, base, 'x').advanced as {
+          request: Record<string, unknown>
+        }
+      ).request.pollBody
+    ).toEqual({ apiVersion: '2' })
+    // A body still goes out, so GET is refused.
+    expect(
+      channelIssues(
+        { ...moved, poll: { ...moved.poll, method: 'GET' } },
+        base
+      ).map((issue) => issue.key)
+    ).toContain('A query that sends a body cannot use GET; choose POST')
+    // Only the path changes: the task ID field keeps the constraints the base gave it.
+    const pathOnly = {
+      ...before,
+      poll: { ...before.poll, path: '/v2/videos/query' },
+    }
+    const kept = buildContract(
+      pathOnly,
+      contract as never,
+      base,
+      'x',
+      'x'
+    ) as unknown as Contract
+    expect(
+      kept.paths['/v2/videos/query']?.post?.requestBody?.content[
+        'application/json'
+      ]?.schema.properties
+    ).toMatchObject({ taskId: { maxLength: 64 } })
   })
 
   it('renames the field, keeps the other body fields, and drops the body when the task ID leaves it', () => {

@@ -10460,7 +10460,7 @@
     "The task ID goes in the request body; remove {{placeholder}} from the path": "ID задачи передаётся в теле запроса; уберите {{placeholder}} из пути",
     "Enter the body field that carries the task ID": "Введите поле тела с ID задачи",
     "Body field {{name}} is used for something else; choose another name": "Поле тела {{name}} уже используется для другого; выберите другое имя",
-    "A query that sends the task ID in its body cannot use GET; choose POST": "Запрос статуса с ID задачи в теле не может использовать GET; выберите POST",
+    "A query that sends a body cannot use GET; choose POST": "Запрос статуса с телом не может использовать GET; выберите POST",
     "Saved when publishing; used by real calls": "Сохраняется при публикации; используется в реальных вызовах",
     "The default {{field}} is outside the parameter range": "Значение по умолчанию для «{{field}}» вне допустимого диапазона",
     "The models set {{params}}; this Channel does not send it to the upstream.": "В моделях задано: {{params}}; этот интерфейс не отправляет это вышестоящему сервису.",

@@ -1050,20 +1050,8 @@ export function buildProfile(
   const baseRequest = (base?.advanced as CatalogJson | undefined)?.request as
     | CatalogJson
     | undefined
-  for (const [field, place] of [
-    ['pollQuery', 'query'],
-    ['pollBody', 'body'],
-  ] as const) {
-    // The form edits only the task ID entry; other entries of the base stay as they are.
-    const extras = Object.entries(
-      (baseRequest?.[field] ?? {}) as Record<string, CatalogJson>
-    ).filter(([, value]) => value?.$ref !== 'request.taskId')
-    const name =
-      draft.poll.taskIdIn === place ? draft.poll.taskIdName.trim() : ''
-    const next = Object.fromEntries([
-      ...extras,
-      ...(name ? [[name, REF('request.taskId')] as [string, unknown]] : []),
-    ])
+  for (const field of ['pollQuery', 'pollBody'] as const) {
+    const next = pollTemplate(draft.poll, baseRequest, field)
     if (pollsTask && Object.keys(next).length) request[field] = next
     else delete request[field]
   }
@@ -1175,23 +1163,48 @@ export function buildProfile(
  */
 function pollBodySchema(
   poll: PollDraft,
+  baseRequest: CatalogJson | undefined,
   old: CatalogJson | undefined,
   previous: string
 ): CatalogJson | undefined {
-  const name = poll.taskIdName.trim()
-  if (poll.taskIdIn !== 'body' || !name) return undefined
+  const fields = Object.keys(pollTemplate(poll, baseRequest, 'pollBody'))
+  if (!fields.length) return undefined
+  const name = poll.taskIdIn === 'body' ? poll.taskIdName.trim() : ''
   const properties = structuredClone((old?.properties ?? {}) as CatalogJson)
-  if (previous && previous !== name) delete properties[previous]
-  properties[name] = { type: 'string', minLength: 1 }
+  // The field that carried the task ID before and is no longer sent leaves the body; a kept field keeps its definition.
+  if (previous && !fields.includes(previous)) delete properties[previous]
+  for (const field of fields) {
+    properties[field] ??= field === name ? { type: 'string', minLength: 1 } : {}
+  }
   const required = ((old?.required ?? []) as string[]).filter(
-    (field) => field !== previous && field !== name
+    (field) => fields.includes(field) && field !== name
   )
   return {
     ...(old ?? { additionalProperties: false }),
     type: 'object',
     properties,
-    required: [...required, name],
+    required: name ? [...required, name] : required,
   }
+}
+
+/**
+ * The pollQuery or pollBody template the Profile writes: the base's entries other than the task ID, and the task ID
+ * entry where the form puts it. The query contract's body follows the same pollBody.
+ */
+function pollTemplate(
+  poll: PollDraft,
+  baseRequest: CatalogJson | undefined,
+  field: 'pollQuery' | 'pollBody'
+): Record<string, unknown> {
+  const extras = Object.entries(
+    (baseRequest?.[field] ?? {}) as Record<string, CatalogJson>
+  ).filter(([, value]) => value?.$ref !== 'request.taskId')
+  const place = field === 'pollBody' ? 'body' : 'query'
+  const name = poll.taskIdIn === place ? poll.taskIdName.trim() : ''
+  return Object.fromEntries([
+    ...extras,
+    ...(name ? [[name, REF('request.taskId')] as [string, unknown]] : []),
+  ])
 }
 
 function bodySchema(
@@ -1382,12 +1395,16 @@ export function buildContract(
   if (draft.workflow !== 'sync') {
     const previous =
       initial?.poll.taskIdIn === 'body' ? initial.poll.taskIdName : ''
+    const baseRequest = (baseProfile?.advanced as CatalogJson | undefined)
+      ?.request as CatalogJson | undefined
     put(
       draft.poll,
       operationId('poll', 'Poll'),
-      (old) => pollBodySchema(draft.poll, old, previous),
+      (old) => pollBodySchema(draft.poll, baseRequest, old, previous),
       initial?.poll,
-      initial ? (old) => pollBodySchema(initial.poll, old, previous) : null
+      initial
+        ? (old) => pollBodySchema(initial.poll, baseRequest, old, previous)
+        : null
     )
   }
   if (draft.workflow === 'asset-async') {
@@ -1475,6 +1492,23 @@ export function channelIssues(
         key: 'The query path needs a placeholder for the task ID, such as {taskId}',
       })
     }
+    // fetch cannot send a body with GET, so a query whose Profile sends pollBody would never reach the upstream.
+    const pollBody = pollTemplate(
+      draft.poll,
+      (baseProfile?.advanced as CatalogJson | undefined)?.request as
+        | CatalogJson
+        | undefined,
+      'pollBody'
+    )
+    if (
+      Object.keys(pollBody).length &&
+      draft.poll.method.toUpperCase() === 'GET'
+    ) {
+      issues.push({
+        path: 'poll.path',
+        key: 'A query that sends a body cannot use GET; choose POST',
+      })
+    }
     const place = draft.poll.taskIdIn
     if (place !== 'path') {
       const words = TASK_ID_PLACE_MESSAGES[place]
@@ -1483,13 +1517,6 @@ export function channelIssues(
           path: 'poll.path',
           key: words.placeholderInPath,
           values: { placeholder: idInPath[0] },
-        })
-      }
-      // fetch cannot send a body with GET, so the query would never reach the upstream.
-      if (place === 'body' && draft.poll.method.toUpperCase() === 'GET') {
-        issues.push({
-          path: 'poll.path',
-          key: 'A query that sends the task ID in its body cannot use GET; choose POST',
         })
       }
       const taskIdName = draft.poll.taskIdName.trim()

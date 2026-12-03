@@ -10460,7 +10460,7 @@
     "The task ID goes in the request body; remove {{placeholder}} from the path": "タスク ID はリクエストボディに入れます。パスから {{placeholder}} を削除してください",
     "Enter the body field that carries the task ID": "タスク ID を渡すボディのフィールドを入力してください",
     "Body field {{name}} is used for something else; choose another name": "ボディのフィールド {{name}} は別の用途で使われています。別の名前にしてください",
-    "A query that sends the task ID in its body cannot use GET; choose POST": "タスク ID をボディで送る照会は GET を使えません。POST を選んでください",
+    "A query that sends a body cannot use GET; choose POST": "ボディを送る照会は GET を使えません。POST を選んでください",
     "Saved when publishing; used by real calls": "公開時に保存し、実呼び出しで使います",
     "The default {{field}} is outside the parameter range": "既定の{{field}}がパラメーターの範囲外です",
     "The models set {{params}}; this Channel does not send it to the upstream.": "モデルは{{params}}を設定していますが、このインターフェースは上流に送信しません。",

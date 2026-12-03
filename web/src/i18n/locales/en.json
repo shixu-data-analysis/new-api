@@ -10460,7 +10460,7 @@
     "The task ID goes in the request body; remove {{placeholder}} from the path": "The task ID goes in the request body; remove {{placeholder}} from the path",
     "Enter the body field that carries the task ID": "Enter the body field that carries the task ID",
     "Body field {{name}} is used for something else; choose another name": "Body field {{name}} is used for something else; choose another name",
-    "A query that sends the task ID in its body cannot use GET; choose POST": "A query that sends the task ID in its body cannot use GET; choose POST",
+    "A query that sends a body cannot use GET; choose POST": "A query that sends a body cannot use GET; choose POST",
     "Saved when publishing; used by real calls": "Saved when publishing; used by real calls",
     "The default {{field}} is outside the parameter range": "The default {{field}} is outside the parameter range",
     "The models set {{params}}; this Channel does not send it to the upstream.": "The models set {{params}}; this Channel does not send it to the upstream.",

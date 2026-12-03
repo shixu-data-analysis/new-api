@@ -10460,7 +10460,7 @@
     "The task ID goes in the request body; remove {{placeholder}} from the path": "任务 ID 已放在请求体，请从路径里去掉 {{placeholder}}",
     "Enter the body field that carries the task ID": "请填写携带任务 ID 的请求体字段",
     "Body field {{name}} is used for something else; choose another name": "请求体字段 {{name}} 已用于其他内容，请换一个名字",
-    "A query that sends the task ID in its body cannot use GET; choose POST": "任务 ID 放在请求体时，查询不能用 GET，请改用 POST",
+    "A query that sends a body cannot use GET; choose POST": "查询发送请求体时不能用 GET，请改用 POST",
     "Saved when publishing; used by real calls": "发布时保存，真实调用时使用",
     "The default {{field}} is outside the parameter range": "默认{{field}}不在参数范围内",
     "The models set {{params}}; this Channel does not send it to the upstream.": "模型设置了{{params}}，这个接口不发送给上游。",
