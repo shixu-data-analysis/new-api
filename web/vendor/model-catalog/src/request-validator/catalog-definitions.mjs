@@ -184,7 +184,7 @@ function validateOpenApi(document, id, location) {
   if (!operations.size) fail(`${location} does not define a supported operation`);
   const credentialIssue = credentialBodyFieldIssue(document);
   if (credentialIssue) fail(`${location} ${credentialIssue}`);
-  return { id, version, operations, schemes, promptMinLength: promptMinLength(document) };
+  return { id, version, document, operations, schemes, promptMinLength: promptMinLength(document) };
 }
 
 function validateProfile(profile, location) {
@@ -676,7 +676,8 @@ function validateReferenceLimits(raw, location) {
  * or in the query body (`advanced.request.pollBody`, such as RunningHub's `{ "taskId": … }`, DEPTH-VIDEO-001).
  * Mirrors Cloud's bundle import check, so a path Cloud cannot fill is rejected here instead of after a customer submits.
  */
-function operationPathIssue(endpoint, role, taskIdOutsidePath = false) {
+/** Why an operation's path cannot serve its role, or null; the Catalog check, the Cloud import and the Executor share it. */
+export function operationPathIssue(endpoint, role, taskIdOutsidePath = false) {
   const names = [...endpoint.matchAll(/\{([^}]+)\}/g)].map((match) => match[1]).filter((name) => name !== "model");
   if (role === "poll" || role === "pollAsset") {
     if (names.length === 1 || (role === "poll" && taskIdOutsidePath && names.length === 0)) return null;
@@ -762,6 +763,22 @@ export function referenceLimitsIssue(value, location = "referenceLimits") {
   } catch (error) {
     return error instanceof Error ? error.message : String(error);
   }
+}
+
+/**
+ * Why the query operation cannot carry a Profile's pollBody, or undefined: it needs a method with a body and a JSON
+ * request body in its contract, or every query of an accepted task would fail before it is sent.
+ */
+export function pollBodyOperationIssue(document, operationId) {
+  for (const [endpoint, pathItem] of Object.entries(document?.paths ?? {})) {
+    for (const [method, operation] of Object.entries(pathItem ?? {})) {
+      if (!HTTP_METHODS.has(method.toLowerCase()) || operation?.operationId !== operationId) continue;
+      if (method.toLowerCase() === "get") return `query operation ${operationId} (${method.toUpperCase()} ${endpoint}) cannot send pollBody; use a method with a body`;
+      const requestBody = operation.requestBody && typeof operation.requestBody.$ref === "string" ? localReference(document, operation.requestBody.$ref) : operation.requestBody;
+      return requestBody?.content?.["application/json"] ? undefined : `query operation ${operationId} (${method.toUpperCase()} ${endpoint}) declares no application/json request body for pollBody`;
+    }
+  }
+  return undefined;
 }
 
 /**
@@ -885,6 +902,8 @@ export function validateCatalogDefinitions(read, options = {}) {
       const pathIssue = operationPathIssue(api.operations.get(operationId).endpoint, role, profile.advanced?.request?.pollQuery !== undefined || profile.advanced?.request?.pollBody !== undefined);
       if (pathIssue) fail(`${file} operation ${role} (${operationId}): ${pathIssue}`);
     }
+    const pollBodyOperation = profile.advanced?.request?.pollBody === undefined || profile.operations.poll === undefined ? undefined : pollBodyOperationIssue(api.document, profile.operations.poll);
+    if (pollBodyOperation) fail(`${file}: ${pollBodyOperation}`);
     if (profile.securityScheme && !Object.hasOwn(api.schemes, profile.securityScheme)) fail(`${file} references missing security scheme ${profile.securityScheme}`);
     const request = profile.advanced?.request ?? {};
     const idempotencyIssue = Object.hasOwn(request, "idempotencyHeader") ? idempotencyHeaderIssue(request.idempotencyHeader, profile.workflow, credentialHeaderName(api.schemes, profile.securityScheme)) : undefined;
