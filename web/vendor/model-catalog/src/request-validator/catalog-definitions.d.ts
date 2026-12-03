@@ -13,6 +13,10 @@ export declare function validateCatalogDefinitions(read: (file: string) => unkno
 /** The first problem of a model's `mediaConstraints` (named `location` in the message), or undefined when they are valid. */
 export declare function mediaConstraintsIssue(value: unknown, location?: string): string | undefined;
 export declare function referenceLimitsIssue(value: unknown, location?: string): string | undefined;
+/** The request body field a contract marks `x-canvas-credential: true`, or why the marking is invalid; `resolve` follows a local $ref. */
+export declare function credentialBodyField(schema: unknown, resolve?: (value: unknown) => unknown): { field?: string; issue?: string };
+/** The first invalid credential field marking of an OpenAPI document, or undefined. */
+export declare function credentialBodyFieldIssue(document: unknown): string | undefined;
 /** The first problem of a Profile's `advanced.response.businessCode`, or undefined when it is valid or absent. */
 export declare function businessCodeIssue(value: unknown, location?: string): string | undefined;
 /** The code by which an upstream answer refuses the request, or undefined when the answer has none or a success code. */

@@ -95,6 +95,48 @@ function promptMinLength(document) {
   return minimum;
 }
 
+const CREDENTIAL_MARK = "x-canvas-credential";
+
+/**
+ * The top-level request body field an operation's contract marks `x-canvas-credential: true`, for a Provider that takes
+ * its key in the body (RunningHub, DEPTH-VIDEO-001), or why the marking is invalid. The Cloud Executor fills the field
+ * with the credential after the contract check, so it must not be required, and one body has at most one. `resolve`
+ * follows a local `$ref`.
+ */
+export function credentialBodyField(schema, resolve = (value) => value) {
+  const resolved = resolve(schema);
+  const properties = resolve(resolved?.properties);
+  if (!properties || typeof properties !== "object") return {};
+  const fields = Object.entries(properties).filter(([, value]) => resolve(value)?.[CREDENTIAL_MARK] === true).map(([name]) => name);
+  if (fields.length > 1) return { issue: "request body marks more than one credential field" };
+  const [field] = fields;
+  if (field === undefined) return {};
+  if (Array.isArray(resolved.required) && resolved.required.includes(field)) return { issue: `credential field ${field} must not be required; the Executor adds it after the contract check` };
+  return { field };
+}
+
+/** The first invalid credential field marking of an OpenAPI document, or undefined; only a JSON body can carry the key. */
+export function credentialBodyFieldIssue(document) {
+  const resolve = (value) => (value && typeof value === "object" && typeof value.$ref === "string" ? localReference(document, value.$ref) : value);
+  for (const [endpoint, pathItem] of Object.entries(document?.paths ?? {})) {
+    for (const [method, operation] of Object.entries(pathItem ?? {})) {
+      if (!HTTP_METHODS.has(method.toLowerCase())) continue;
+      for (const [contentType, media] of Object.entries(resolve(operation?.requestBody)?.content ?? {})) {
+        const { field, issue } = credentialBodyField(media?.schema, resolve);
+        const where = `${method.toUpperCase()} ${endpoint}`;
+        if (issue) return `${where}: ${issue}`;
+        if (field !== undefined && contentType !== "application/json") return `${where}: only a JSON request body can carry the credential field ${field}`;
+      }
+    }
+  }
+  return undefined;
+}
+
+function localReference(document, reference) {
+  if (!reference.startsWith("#/")) return undefined;
+  return reference.slice(2).split("/").reduce((current, raw) => (current && typeof current === "object" ? current[raw.replace(/~1/g, "/").replace(/~0/g, "~")] : undefined), document);
+}
+
 function validateOpenApi(document, id, location) {
   if (typeof document.openapi !== "string" || !document.openapi.startsWith("3.1.")) fail(`${location} must use OpenAPI 3.1`);
   const info = object(document.info, `${location}.info`);
@@ -140,6 +182,8 @@ function validateOpenApi(document, id, location) {
     }
   }
   if (!operations.size) fail(`${location} does not define a supported operation`);
+  const credentialIssue = credentialBodyFieldIssue(document);
+  if (credentialIssue) fail(`${location} ${credentialIssue}`);
   return { id, version, operations, schemes, promptMinLength: promptMinLength(document) };
 }
 
@@ -175,6 +219,8 @@ function validateProfile(profile, location) {
   if (profile.advanced?.request !== undefined) validateRequestOptions(profile, object(profile.advanced.request, `${location}.advanced.request`), `${location}.advanced.request`);
   const codeIssue = profile.advanced?.response === undefined ? undefined : businessCodeIssue(object(profile.advanced.response, `${location}.advanced.response`).businessCode, `${location}.advanced.response.businessCode`);
   if (codeIssue) fail(codeIssue);
+  // A streamed answer is read event by event, never as one JSON answer, so a business code could not refuse it.
+  if (profile.advanced?.response?.streaming === true && profile.advanced.response.businessCode !== undefined) fail(`${location}.advanced.response.businessCode does not apply to a streamed answer`);
   const pollIntervalMs = profile.advanced?.status === undefined ? undefined : object(profile.advanced.status, `${location}.advanced.status`).pollIntervalMs;
   // The Cloud Executor applies the same range when it imports the Bundle and when it runs a frozen Profile.
   if (pollIntervalMs !== undefined && (!Number.isSafeInteger(pollIntervalMs) || pollIntervalMs < 1000 || pollIntervalMs > 3600000)) {
@@ -564,13 +610,16 @@ function validateVideoToolModel(productKey, capability, interaction, operation) 
   if (range.step !== undefined && range.step !== 1) fail(`${location}; durationRange.step must be 1, since it bills the source's own seconds`);
   // The seconds are the source's whatever the tier, so one range covers every tier.
   if (schema.durationRangeByQuality !== undefined) fail(`${location}; it must not set durationRangeByQuality`);
-  // The source's length is the billed duration, so durationRange is its only limit; a media length limit beside it would
-  // judge the same source by its exact length and refuse sources the panel offers.
+  // The source's length is the billed duration, so durationRange is its only limit; any length limit the request validator
+  // checks on the exact length of the one source video (single or total) would refuse sources the panel offers.
   const video = interaction.mediaConstraints?.video ?? {};
-  for (const field of ["minDurationMs", "maxDurationMs"]) {
+  for (const field of SOURCE_LENGTH_MEDIA_FIELDS) {
     if (video[field] !== undefined) fail(`${location}; it must not set mediaConstraints.video.${field}, since durationRange limits the source's length`);
   }
+  if (limits.maxTotalAudioVideoDurationMs !== undefined) fail(`${location}; it must not set referenceLimits.maxTotalAudioVideoDurationMs, since durationRange limits the source's length`);
 }
+
+const SOURCE_LENGTH_MEDIA_FIELDS = ["minDurationMs", "maxDurationMs", "maxTotalDurationMs", "totalDurationWithinOutput", "maxTotalDurationWithOutputMs"];
 
 function validateReferenceLimits(raw, location) {
   const limits = object(raw, location);
