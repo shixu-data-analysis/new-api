@@ -13,7 +13,10 @@ import { Button } from '@/components/ui/button'
 import { Collapsible, CollapsibleContent } from '@/components/ui/collapsible'
 import { Textarea } from '@/components/ui/textarea'
 
-import type { ChannelDraft } from '../../catalog-channel-draft'
+import {
+  TASK_ID_PLACE_MESSAGES,
+  type ChannelDraft,
+} from '../../catalog-channel-draft'
 import {
   assetRequest,
   pollRequest,
@@ -166,12 +169,9 @@ export function PollRequestCard(props: { draft: ChannelDraft; base: string }) {
   } else if (request.issue === 'placeholderInPath') {
     content = (
       <Problem>
-        {t(
-          request.taskIdIn === 'body'
-            ? 'The task ID goes in the request body; remove {{placeholder}} from the path'
-            : 'The task ID goes in a query parameter; remove {{placeholder}} from the path',
-          { placeholder: request.placeholder }
-        )}
+        {t(TASK_ID_PLACE_MESSAGES[request.taskIdIn].placeholderInPath, {
+          placeholder: request.placeholder,
+        })}
       </Problem>
     )
   } else if (request.issue === 'noPlaceholder') {
@@ -182,18 +182,19 @@ export function PollRequestCard(props: { draft: ChannelDraft; base: string }) {
     )
   } else {
     const interval = props.draft.pollIntervalMs.trim()
+    const name = request.taskIdName || t('parameter name')
     content = (
       <>
         <Target>
           {request.method} {props.base}
           {request.path}
-          {request.taskIdName !== undefined
-            ? `?${request.taskIdName || t('parameter name')}=${request.taskId}`
-            : ''}
+          {request.taskIdIn === 'query' ? `?${name}=${request.taskId}` : ''}
         </Target>
-        {request.body === undefined ? null : (
-          <pre className={CODE}>{request.body}</pre>
-        )}
+        {request.taskIdIn === 'body' ? (
+          <pre className={CODE}>
+            {JSON.stringify({ [name]: request.taskId }, null, 2)}
+          </pre>
+        ) : null}
         <Muted>
           <code className='font-mono'>{request.taskId}</code>
           {' ← '}

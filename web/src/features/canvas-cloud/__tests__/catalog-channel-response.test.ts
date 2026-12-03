@@ -229,8 +229,8 @@ describe('the upload request', () => {
     expect(pollRequest(draft)).toMatchObject({
       method: 'POST',
       path: '/v1/videos',
-      taskIdName: undefined,
-      body: JSON.stringify({ taskId: 'task_123' }, null, 2),
+      taskIdIn: 'body',
+      taskIdName: 'taskId',
     })
     expect(channelIssues(draft)).toEqual([])
     const request = (
@@ -282,12 +282,22 @@ describe('the upload request', () => {
       'A query that sends the task ID in its body cannot use GET; choose POST',
       'Body field {{name}} is used for something else; choose another name',
     ])
+    // A body field is one key of the JSON body: a dot is not a level there.
     draft.poll = {
       ...draft.poll,
       method: 'POST',
       path: '/v1/videos',
-      taskIdName: '',
+      taskIdName: 'data.taskId',
     }
+    expect(
+      channelIssues(draft).filter((issue) => issue.path.startsWith('poll.'))
+    ).toEqual([
+      {
+        path: 'poll.taskIdName',
+        key: 'Enter the body field that carries the task ID',
+      },
+    ])
+    draft.poll = { ...draft.poll, taskIdName: '' }
     expect(
       channelIssues(draft).filter((issue) => issue.path.startsWith('poll.'))
     ).toEqual([
@@ -321,6 +331,30 @@ describe('the refusal code', () => {
     })
     expect(codeIssues(draft)).toEqual([])
     expect(response(videoTask())).not.toHaveProperty('businessCode')
+  })
+
+  it('keeps the type the base gives a code, so an unchanged Channel saves the same', () => {
+    const base = profileOf({
+      ...videoTask(),
+      refusalCodePath: 'code',
+      successCodes: '1',
+    })
+    ;(
+      (base.advanced as { response: Record<string, unknown> }).response
+        .businessCode as { success: unknown[] }
+    ).success = ['0']
+    const draft = {
+      ...videoTask(),
+      refusalCodePath: 'code',
+      successCodes: '0, 2',
+    }
+    expect(
+      (
+        buildProfile(draft, base, 'x').advanced as {
+          response: Record<string, unknown>
+        }
+      ).response.businessCode
+    ).toEqual({ path: '/code', success: ['0', 2] })
   })
 
   it('keeps a code that is not a plain integer as text', () => {

@@ -556,19 +556,32 @@ interface BusinessCode {
 }
 
 /**
- * The form's refusal code as the Profile writes it. A code written as a plain integer is a number, as upstreams send it;
+ * The form's refusal code as the Profile writes it. A code the base already lists keeps the base's type, so a Channel
+ * opened and saved unchanged stays the same; a new code written as a plain integer is a number, as upstreams send it, and
  * any other text stays text, so "0000" keeps its zeros (codes compare as text).
  */
-function businessCodeOf(draft: ChannelDraft): BusinessCode | undefined {
+function businessCodeOf(
+  draft: ChannelDraft,
+  base?: CatalogJson | null
+): BusinessCode | undefined {
   const entered = draft.refusalCodePath.trim() || draft.successCodes.trim()
   if (!entered) return undefined
+  const baseCodes = (
+    (
+      (base?.advanced as CatalogJson | undefined)?.response as
+        | CatalogJson
+        | undefined
+    )?.businessCode as BusinessCode | undefined
+  )?.success
   return {
     path: pathToPointer(draft.refusalCodePath),
-    success: toList(draft.successCodes).map((code) =>
-      Number.isSafeInteger(Number(code)) && String(Number(code)) === code
+    success: toList(draft.successCodes).map((code) => {
+      const kept = baseCodes?.find((entry) => String(entry) === code)
+      if (kept !== undefined) return kept
+      return Number.isSafeInteger(Number(code)) && String(Number(code)) === code
         ? Number(code)
         : code
-    ),
+    }),
   }
 }
 
@@ -636,7 +649,8 @@ function taskIdField(template: unknown): string {
   )
 }
 
-const TASK_ID_PLACE_MESSAGES = {
+/** What the form and the poll preview say about each place of the task ID besides the path. */
+export const TASK_ID_PLACE_MESSAGES = {
   query: {
     placeholderInPath:
       'The task ID goes in a query parameter; remove {{placeholder}} from the path',
@@ -1132,7 +1146,7 @@ export function buildProfile(
   }
   paths('outputPaths', draft.outputPaths)
   paths('errorPaths', draft.errorPaths)
-  const businessCode = businessCodeOf(draft)
+  const businessCode = businessCodeOf(draft, base)
   if (businessCode) response.businessCode = businessCode
   else delete response.businessCode
   if (draft.usageProtocol) response.usageProtocol = draft.usageProtocol
@@ -1439,7 +1453,10 @@ export function channelIssues(
         (request?.[place === 'body' ? 'pollBody' : 'pollQuery'] ??
           {}) as Record<string, { $ref?: string } | undefined>
       )[taskIdName]
-      if (!/^[A-Za-z0-9_.-]+$/.test(taskIdName)) {
+      // A body field is one key of the JSON body, so unlike a path it has no levels.
+      const namePattern =
+        place === 'body' ? /^[A-Za-z0-9_-]+$/ : /^[A-Za-z0-9_.-]+$/
+      if (!namePattern.test(taskIdName)) {
         issues.push({ path: 'poll.taskIdName', key: words.missingName })
       } else if (used && used.$ref !== 'request.taskId') {
         issues.push({

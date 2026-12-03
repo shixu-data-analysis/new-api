@@ -385,10 +385,9 @@ export type PollRequest =
       issue?: undefined
       method: string
       path: string
-      /** The query parameter that carries the task ID; undefined when it is not in the query. */
-      taskIdName?: string
-      /** The body as sent, when the task ID is in a body field. */
-      body?: string
+      taskIdIn: ChannelDraft['poll']['taskIdIn']
+      /** The query parameter or body field that carries the task ID; empty while not entered, or for the path. */
+      taskIdName: string
       taskId: string
       submitIdPath?: string
     }
@@ -406,15 +405,11 @@ export function pollRequest(draft: ChannelDraft): PollRequest {
     }
   }
   if (place === 'path' && !placeholder) return { issue: 'noPlaceholder' }
-  const name = draft.poll.taskIdName.trim()
   return {
     method: draft.poll.method,
     path: place === 'path' ? path.replace(POLL_ID, SAMPLE_TASK_ID) : path,
-    taskIdName: place === 'query' ? name : undefined,
-    body:
-      place === 'body'
-        ? JSON.stringify({ [name || 'taskId']: SAMPLE_TASK_ID }, null, 2)
-        : undefined,
+    taskIdIn: place,
+    taskIdName: place === 'path' ? '' : draft.poll.taskIdName.trim(),
     taskId: SAMPLE_TASK_ID,
     submitIdPath: [
       ...toList(draft.submitTaskId),

@@ -68,4 +68,50 @@ describe('prompt and materials of a video form', () => {
       screen.getByRole('switch', { name: 'Receive the first frame' })
     ).toHaveAttribute('aria-checked', 'false')
   })
+
+  // Each body keeps its own send style; turning the prompt off clears it only where a field sends it (DEPTH-VIDEO-001).
+  it('clears the prompt field of a field body when the prompt is turned off from an expression body', async () => {
+    const user = userEvent.setup()
+    let latest = videoDraft()
+    function TwoBodies() {
+      const [draft, setDraft] = useState(() => {
+        const next = videoDraft()
+        next.images = {
+          method: 'POST',
+          path: '/v1/videos/images',
+          format: 'application/json',
+        }
+        next.imageRows = [
+          { field: 'model', source: 'upstreamId', transform: '' },
+          {
+            field: 'content',
+            source: 'expr',
+            expr: JSON.stringify({
+              $map: {
+                from: { $ref: 'media.images' },
+                as: 'item',
+                template: { $ref: 'item.url' },
+              },
+            }),
+            transform: '',
+          },
+        ]
+        return next
+      })
+      latest = draft
+      return (
+        <ChannelMaterialsSection
+          draft={draft}
+          body='imageRows'
+          onMode={() => {}}
+          onChange={setDraft}
+          errorOf={() => undefined}
+        />
+      )
+    }
+    render(<TwoBodies />)
+    await user.click(screen.getByRole('switch', { name: 'Do not send' }))
+    expect(latest.promptOmitted).toBe(true)
+    expect(latest.rows.some((row) => row.source === 'prompt')).toBe(false)
+  })
 })

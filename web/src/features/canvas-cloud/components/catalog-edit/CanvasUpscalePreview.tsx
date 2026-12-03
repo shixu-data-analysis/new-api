@@ -6,14 +6,13 @@ it under the terms of the GNU Affero General Public License as
 published by the Free Software Foundation, either version 3 of the
 License, or (at your option) any later version.
 */
-import './canvas-preview.css'
-import './canvas-upscale-preview.css'
 import { videoUpscalePanelRules } from '@pixmiao/model-catalog/display-rules'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import type { CatalogModelDefinition } from '../../catalog-edit-types'
 import { CanvasPreviewSegmented } from './CanvasPreviewSegmented'
+import { CanvasVideoToolPreview } from './CanvasVideoToolPreview'
 
 // Sources the preview can stand in for, portrait like most canvas videos, 10 seconds long.
 const UPSCALE_SOURCES: Array<[string, { width: number; height: number }]> = [
@@ -43,76 +42,54 @@ export function CanvasUpscalePreview(props: { model: CatalogModelDefinition }) {
   const highest = [...tiers].reverse().find((entry) => entry.block)
   const sameSize = offered.find((entry) => entry.sameSize)
   return (
-    <>
-      <div className='catalog-canvas catalog-canvas-upscale'>
-        <CanvasPreviewSegmented
-          title={t('Source video (preview)')}
-          options={UPSCALE_SOURCES.map(([name]) => [name, name])}
-          value={sourceName}
-          onPick={setSourceName}
-        />
-        <div className='catalog-canvas-upscale-header'>
-          <strong>{t('Upscale panel')}</strong>
-          <span>{t('Length {{length}}', { length: '0:10' })}</span>
-        </div>
-        <section>
-          <strong>{t('Model')}</strong>
-          <div className='catalog-canvas-upscale-select'>
-            {props.model.displayName || t('(unnamed model)')}
-          </div>
-        </section>
-        <CanvasPreviewSegmented
-          title={t('Quality tier')}
-          options={tiers.map((entry) => [entry.quality, entry.quality])}
-          value={tier?.quality ?? ''}
-          onPick={setPicked}
-          disabled={tiers
-            .filter((entry) => entry.block)
-            .map((entry) => entry.quality)}
-        />
-        {highest ? (
-          <p className='catalog-canvas-hint'>
-            {highest.block === 'SAME_AS_SOURCE'
-              ? t(
-                  '{{quality}} and below are not offered: this model only enlarges',
-                  { quality: highest.quality }
-                )
-              : t(
-                  '{{quality}} and below are under the source and not offered',
-                  {
-                    quality: highest.quality,
-                  }
-                )}
-          </p>
-        ) : null}
-        {sameSize ? (
-          <p className='catalog-canvas-hint'>
-            {t('{{quality}} rebuilds at the source size without enlarging', {
-              quality: sameSize.quality,
-            })}
-          </p>
-        ) : null}
-        <div className='catalog-canvas-upscale-row'>
-          <span>{t('Expected size')}</span>
-          <strong>
-            {tier?.outputSize
-              ? `${tier.outputSize.width} × ${tier.outputSize.height}`
-              : '—'}
-          </strong>
-        </div>
-        <div className='catalog-canvas-upscale-row'>
-          <span>{t('Points')}</span>
-          <strong>{t('Per second of the source, by the price')}</strong>
-        </div>
-        <div className='catalog-canvas-upscale-confirm'>
-          {t('Start upscale')}
-        </div>
+    <CanvasVideoToolPreview
+      model={props.model}
+      title={t('Upscale panel')}
+      sources={UPSCALE_SOURCES.map(([name]) => name)}
+      source={sourceName}
+      onPickSource={setSourceName}
+      length='0:10'
+      confirm={t('Start upscale')}
+      note={t(
+        'The video node toolbar offers this model under Upscale; it is not in the generation panel and sends no prompt.'
+      )}
+    >
+      <CanvasPreviewSegmented
+        title={t('Quality tier')}
+        options={tiers.map((entry) => [entry.quality, entry.quality])}
+        value={tier?.quality ?? ''}
+        onPick={setPicked}
+        disabled={tiers
+          .filter((entry) => entry.block)
+          .map((entry) => entry.quality)}
+      />
+      {highest ? (
+        <p className='catalog-canvas-hint'>
+          {highest.block === 'SAME_AS_SOURCE'
+            ? t(
+                '{{quality}} and below are not offered: this model only enlarges',
+                { quality: highest.quality }
+              )
+            : t('{{quality}} and below are under the source and not offered', {
+                quality: highest.quality,
+              })}
+        </p>
+      ) : null}
+      {sameSize ? (
+        <p className='catalog-canvas-hint'>
+          {t('{{quality}} rebuilds at the source size without enlarging', {
+            quality: sameSize.quality,
+          })}
+        </p>
+      ) : null}
+      <div className='catalog-canvas-video-tool-row'>
+        <span>{t('Expected size')}</span>
+        <strong>
+          {tier?.outputSize
+            ? `${tier.outputSize.width} × ${tier.outputSize.height}`
+            : '—'}
+        </strong>
       </div>
-      <p className='catalog-canvas-note'>
-        {t(
-          'The video node toolbar offers this model under Upscale; it is not in the generation panel and sends no prompt.'
-        )}
-      </p>
-    </>
+    </CanvasVideoToolPreview>
   )
 }
