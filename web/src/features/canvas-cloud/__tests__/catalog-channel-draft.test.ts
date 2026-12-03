@@ -144,6 +144,58 @@ describe('Channel form', () => {
     ).toBe(64)
   })
 
+  it('keeps the model field definition when the submit request moves', () => {
+    const model = { type: 'string', minLength: 1 }
+    const contract = {
+      openapi: '3.1.0',
+      info: { title: 'x', version: '1.0.0' },
+      paths: {
+        '/v1/videos': {
+          post: {
+            operationId: 'submit',
+            requestBody: {
+              required: true,
+              content: {
+                'application/json': {
+                  schema: {
+                    type: 'object',
+                    properties: { model, prompt: { type: 'string' } },
+                  },
+                },
+              },
+            },
+            responses: { 200: { description: 'OK' } },
+          },
+        },
+      },
+    }
+    const profile = {
+      id: 'x.y',
+      kind: 'chat.generate',
+      workflow: 'sync',
+      operations: { submit: 'submit' },
+      advanced: {
+        request: {
+          body: {
+            model: { $ref: 'model.upstreamId' },
+            prompt: { $ref: 'request.prompt' },
+          },
+        },
+      },
+    }
+    const draft = channelDraftFrom(profile, contract)
+    draft.submit.path = '/v2/videos'
+    const built = buildContract(draft, contract, profile, 'x', 'x') as {
+      paths: Record<string, Record<string, Record<string, unknown>>>
+    }
+    const body = built.paths['/v2/videos'].post.requestBody as {
+      content: Record<string, { schema: { properties: { model: unknown } } }>
+    }
+    expect(body.content['application/json'].schema.properties.model).toEqual(
+      model
+    )
+  })
+
   it('recognises a template whatever order its keys are stored in', () => {
     const stored = {
       $call: undefined,

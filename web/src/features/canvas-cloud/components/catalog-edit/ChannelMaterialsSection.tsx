@@ -231,13 +231,13 @@ export function ChannelMaterialsSection(props: {
           {() => (
             <SwitchField
               label={t('Do not send')}
-              checked={draft.promptOmitted}
+              checked={view.promptOmitted()}
               onChange={omitPrompt}
             />
           )}
         </EditField>
       ) : null}
-      {style === 'fields' && !draft.promptOmitted ? slotInput('prompt') : null}
+      {style === 'fields' && !view.promptOmitted() ? slotInput('prompt') : null}
       {style === 'list' && list ? (
         <EditField label={t('List field name')}>
           {(id, describedBy) => (

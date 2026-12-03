@@ -381,6 +381,8 @@ export function materialsOf(x: ChannelDraft, body: BodyName) {
     )
     return mediaExprRows().length && !slotFields ? 'expr' : 'fields'
   }
+  // A list sends the prompt among its items, so only fields and expressions can leave it out.
+  const promptOmitted = () => x.promptOmitted && mediaStyle() !== 'list'
   // A request sent only with images takes the image modes; the other request takes the rest.
   const bodyModes = (): MediaMode[] => {
     const all: MediaMode[] = imageView
@@ -1091,6 +1093,7 @@ export function materialsOf(x: ChannelDraft, body: BodyName) {
     slotExprRow,
     mediaExprRows,
     mediaStyle,
+    promptOmitted,
     bodyModes,
     supportedModes,
     allowedModes,
@@ -1427,8 +1430,7 @@ export function materialIssues(
       }
       return [JSON.stringify(built).toLowerCase().split(PROMPT_MARK).length - 1]
     })
-    // A list sends the prompt among its items, so only fields and expressions can leave it out.
-    const omitted = draft.promptOmitted && view.mediaStyle() !== 'list'
+    const omitted = view.promptOmitted()
     if (omitted && senders.length) {
       issues.push({
         path: `${body}.promptSent`,
@@ -1490,7 +1492,10 @@ export function materialIssues(
     }
   }
   if (anyExprIssue || !draft.submit.path.trim()) return issues
-  const prompted = draft.promptOmitted
+  // Models that need a prompt need it in every request.
+  const prompted = bodies.some((body) =>
+    materialsOf(draft, body).promptOmitted()
+  )
     ? models.filter(
         (model) => Number(model.limits?.minPromptCharacters ?? 0) > 0
       )

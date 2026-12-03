@@ -1227,13 +1227,12 @@ function bodySchema(
     parts.forEach((part, index) => {
       if (index === parts.length - 1) {
         level[part] ??= {}
-        if (row.source === 'option') {
-          level[part] = {
-            ...(level[part] as CatalogJson),
-            type: row.paramType ?? 'string',
-          }
+        // A field the form types keeps the rest of its definition, such as a minimum length.
+        const typed = (type: string) => {
+          level[part] = { ...(level[part] as CatalogJson), type }
         }
-        if (row.source === 'upstreamId') level[part] = { type: 'string' }
+        if (row.source === 'option') typed(row.paramType ?? 'string')
+        if (row.source === 'upstreamId') typed('string')
         return
       }
       const node = (level[part] ??= {

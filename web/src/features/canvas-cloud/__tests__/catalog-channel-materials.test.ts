@@ -214,6 +214,16 @@ describe('materials of a video form', () => {
       issue.key.startsWith('{{count}} models need a prompt')
     )
     expect(needing?.values).toEqual({ count: 1, models: 'a' })
+    // A list sends the prompt among its items, so the switch left on before choosing it no longer applies.
+    const listed = editMaterials(upscale(true), (next) =>
+      materialsOf(next, 'rows').setMediaStyle('list')
+    )
+    expect(listed.promptOmitted).toBe(true)
+    expect(
+      materialIssues(listed, models).map((issue) => issue.key)
+    ).not.toContain(
+      '{{count}} models need a prompt ({{models}}), but this interface sends none'
+    )
   })
 
   // RunningHub's depth workflow puts the source video in a node list built by an expression (DEPTH-VIDEO-001).
