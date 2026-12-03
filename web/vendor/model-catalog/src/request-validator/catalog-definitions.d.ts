@@ -26,7 +26,7 @@ export declare function credentialTemplateIssue(document: unknown, profile: unkn
 /** The first problem of a Profile's `advanced.request.pollBody`, or undefined when it is valid or absent. */
 export declare function pollBodyIssue(value: unknown, location?: string): string | undefined;
 /** The first problem of the `businessCode` of a Profile's `advanced.response`, streaming included, or undefined when it is valid or absent. */
-export declare function businessCodeIssue(response: { businessCode?: unknown; streaming?: unknown } | undefined, responseLocation?: string): string | undefined;
+export declare function businessCodeIssue(response: unknown, responseLocation?: string): string | undefined;
 /** The code by which an upstream answer refuses the request, or undefined when the answer has none or a success code. */
 export declare function refusedBusinessCode(answer: unknown, businessCode: { path: string; success: Array<string | number> } | undefined): string | undefined;
 /** The first structural problem of one model definition of models.json, or undefined when its structure is valid. */
