@@ -193,6 +193,8 @@ function validateRequestOptions(profile, request, location) {
   if (whitespaceIssue) fail(`${location}.${whitespaceIssue}`);
   const frameIssue = Object.hasOwn(request, "rewriteFramePromptReferences") ? rewriteFramePromptReferencesIssue(request.rewriteFramePromptReferences, profile.kind) : undefined;
   if (frameIssue) fail(`${location}.${frameIssue}`);
+  // A query body is a template like the submit body, so it must build a JSON object (DEPTH-VIDEO-001).
+  if (Object.hasOwn(request, "pollBody") && (!request.pollBody || typeof request.pollBody !== "object" || Array.isArray(request.pollBody))) fail(`${location}.pollBody must be a JSON object template`);
   // The credential header is checked once the Profile's OpenAPI security schemes are known.
   const issue = Object.hasOwn(request, "idempotencyHeader") ? idempotencyHeaderIssue(request.idempotencyHeader, profile.workflow) : undefined;
   if (issue) fail(`${location}.${issue}`);
@@ -613,15 +615,16 @@ function validateReferenceLimits(raw, location) {
 /**
  * Cloud fills `{model}` with the upstream model ID. A query operation (poll, pollAsset) has exactly one other placeholder,
  * whatever its name, which takes the ID the Provider returned; submit and prepare operations have none. A poll path may
- * instead have none when the Profile sends the task ID in the query string (`advanced.request.pollQuery`, such as `?id=`).
+ * instead have none when the Profile sends the task ID in the query string (`advanced.request.pollQuery`, such as `?id=`)
+ * or in the query body (`advanced.request.pollBody`, such as RunningHub's `{ "taskId": … }`, DEPTH-VIDEO-001).
  * Mirrors Cloud's bundle import check, so a path Cloud cannot fill is rejected here instead of after a customer submits.
  */
-function operationPathIssue(endpoint, role, pollQuery = false) {
+function operationPathIssue(endpoint, role, taskIdOutsidePath = false) {
   const names = [...endpoint.matchAll(/\{([^}]+)\}/g)].map((match) => match[1]).filter((name) => name !== "model");
   if (role === "poll" || role === "pollAsset") {
-    if (names.length === 1 || (role === "poll" && pollQuery && names.length === 0)) return null;
+    if (names.length === 1 || (role === "poll" && taskIdOutsidePath && names.length === 0)) return null;
     return role === "poll"
-      ? `poll path must have exactly one placeholder besides {model}, or none when the Profile sends the task ID in advanced.request.pollQuery; found ${names.length}: ${endpoint}`
+      ? `poll path must have exactly one placeholder besides {model}, or none when the Profile sends the task ID in advanced.request.pollQuery or pollBody; found ${names.length}: ${endpoint}`
       : `${role} path must have exactly one placeholder besides {model}, found ${names.length}: ${endpoint}`;
   }
   return names.length === 0 ? null : `${role} path must have no placeholder besides {model}, found {${names.join("}, {")}}: ${endpoint}`;
@@ -777,7 +780,7 @@ export function validateCatalogDefinitions(read, options = {}) {
     if (!api) fail(`${file} references missing OpenAPI ${profile.apiId}@${profile.apiVersion}`);
     for (const [role, operationId] of Object.entries(profile.operations)) {
       if (!api.operations.has(operationId)) fail(`${file} operation ${role} references missing operationId ${operationId}`);
-      const pathIssue = operationPathIssue(api.operations.get(operationId).endpoint, role, profile.advanced?.request?.pollQuery !== undefined);
+      const pathIssue = operationPathIssue(api.operations.get(operationId).endpoint, role, profile.advanced?.request?.pollQuery !== undefined || profile.advanced?.request?.pollBody !== undefined);
       if (pathIssue) fail(`${file} operation ${role} (${operationId}): ${pathIssue}`);
     }
     if (profile.securityScheme && !Object.hasOwn(api.schemes, profile.securityScheme)) fail(`${file} references missing security scheme ${profile.securityScheme}`);
