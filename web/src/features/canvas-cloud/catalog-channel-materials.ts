@@ -1427,7 +1427,8 @@ export function materialIssues(
       }
       return [JSON.stringify(built).toLowerCase().split(PROMPT_MARK).length - 1]
     })
-    const omitted = draft.promptOmitted && view.mediaStyle() === 'fields'
+    // A list sends the prompt among its items, so only fields and expressions can leave it out.
+    const omitted = draft.promptOmitted && view.mediaStyle() !== 'list'
     if (omitted && senders.length) {
       issues.push({
         path: `${body}.promptSent`,

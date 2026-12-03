@@ -183,11 +183,11 @@ export function ChannelMaterialsSection(props: {
     </EditField>
   )
 
-  // Turning the prompt off also clears where it went, so nothing sends it by accident.
+  // Turning the prompt off also clears its field, so nothing sends it by accident; an expression is checked instead.
   const omitPrompt = (next: boolean) =>
     props.onChange({
       ...editMaterials(draft, (copy) => {
-        if (!next) return
+        if (!next || style !== 'fields') return
         for (const name of ['rows', 'imageRows'] as const) {
           if (copy[name].length) materialsOf(copy, name).setSlot('prompt', '')
         }
@@ -222,7 +222,7 @@ export function ChannelMaterialsSection(props: {
           </NativeSelect>
         )}
       </EditField>
-      {style === 'fields' ? (
+      {style !== 'list' ? (
         <EditField label={t('Prompt text')}>
           {() => (
             <SwitchField
