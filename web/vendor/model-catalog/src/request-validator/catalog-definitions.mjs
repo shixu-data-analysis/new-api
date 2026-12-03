@@ -787,21 +787,42 @@ function operationById(document, operationId) {
   return undefined;
 }
 
-const BODY_TEMPLATES = { submit: "body", submitWithImages: "bodyWithImages", poll: "pollBody" };
+/**
+ * Every template of a Profile, with the operation role whose request it builds and whether it is that request's body. The
+ * Cloud template checks and profileCredentialIssue read this one list.
+ */
+export function profileTemplateLocations(profile) {
+  const request = profile?.advanced?.request ?? {};
+  const media = profile?.advanced?.media ?? {};
+  return [
+    { template: request.body, path: "/advanced/request/body", role: "submit", body: true },
+    { template: request.bodyWithImages, path: "/advanced/request/bodyWithImages", role: "submitWithImages", body: true },
+    { template: request.query, path: "/advanced/request/query", role: "submit", body: false },
+    { template: request.pollQuery, path: "/advanced/request/pollQuery", role: "poll", body: false },
+    { template: request.pollBody, path: "/advanced/request/pollBody", role: "poll", body: true },
+    ...["image", "video", "audio"].map((kind) => ({ template: media[kind]?.prepare?.body, path: `/advanced/media/${kind}/prepare/body`, role: "prepareAsset", body: true })),
+  ].filter((location) => location.template !== undefined);
+}
 
 /**
- * Why a Profile's body template writes the field its operation's contract marks for the credential, or undefined. The
- * Executor adds the key to that field, so such a template would fail every task after its Quote. A body built by a
- * template expression names no fields here; the Executor refuses it before sending, as the request preview does.
+ * Why a Profile cannot send the key its contract takes in a request body field, or undefined. The Executor fills the field
+ * from the Profile's security scheme, so the Profile needs one, and a body template that writes the field would fail every
+ * task after its Quote. A body built by a template expression names no fields here; the Executor refuses it before
+ * sending, as the request preview does.
  */
-export function credentialTemplateIssue(document, profile) {
+export function profileCredentialIssue(document, profile) {
   const resolve = (value) => (value && typeof value === "object" && typeof value.$ref === "string" ? localReference(document, value.$ref) : value);
-  for (const [role, name] of Object.entries(BODY_TEMPLATES)) {
+  const fieldOf = (role) => {
     const operationId = profile?.operations?.[role];
-    const template = profile?.advanced?.request?.[name];
-    if (operationId === undefined || !template || typeof template !== "object") continue;
-    const { field } = credentialBodyField(operationById(document, operationId)?.requestBody?.content?.["application/json"]?.schema, resolve);
-    if (field !== undefined && Object.hasOwn(template, field)) return `advanced.request.${name} writes the credential field ${field} of operation ${operationId}; the Executor fills it`;
+    return operationId === undefined ? undefined : credentialBodyField(operationById(document, operationId)?.requestBody?.content?.["application/json"]?.schema, resolve).field;
+  };
+  for (const role of Object.keys(profile?.operations ?? {})) {
+    const field = fieldOf(role);
+    if (field !== undefined && !profile.securityScheme) return `operation ${profile.operations[role]} takes the key in body field ${field}, so the Profile needs a securityScheme`;
+  }
+  for (const { template, path, role, body } of profileTemplateLocations(profile)) {
+    const field = body && template && typeof template === "object" ? fieldOf(role) : undefined;
+    if (field !== undefined && Object.hasOwn(template, field)) return `${path.slice(1).replaceAll("/", ".")} writes the credential field ${field} of operation ${profile.operations[role]}; the Executor fills it`;
   }
   return undefined;
 }
@@ -934,8 +955,8 @@ export function validateCatalogDefinitions(read, options = {}) {
     }
     const pollBodyOperation = profile.advanced?.request?.pollBody === undefined || profile.operations.poll === undefined ? undefined : pollBodyOperationIssue(api.document, profile.operations.poll);
     if (pollBodyOperation) fail(`${file}: ${pollBodyOperation}`);
-    const credentialTemplate = credentialTemplateIssue(api.document, profile);
-    if (credentialTemplate) fail(`${file}.${credentialTemplate}`);
+    const credentialProblem = profileCredentialIssue(api.document, profile);
+    if (credentialProblem) fail(`${file}: ${credentialProblem}`);
     if (profile.securityScheme && !Object.hasOwn(api.schemes, profile.securityScheme)) fail(`${file} references missing security scheme ${profile.securityScheme}`);
     const request = profile.advanced?.request ?? {};
     const idempotencyIssue = Object.hasOwn(request, "idempotencyHeader") ? idempotencyHeaderIssue(request.idempotencyHeader, profile.workflow, credentialHeaderName(api.schemes, profile.securityScheme)) : undefined;
