@@ -13,5 +13,9 @@ export declare function validateCatalogDefinitions(read: (file: string) => unkno
 /** The first problem of a model's `mediaConstraints` (named `location` in the message), or undefined when they are valid. */
 export declare function mediaConstraintsIssue(value: unknown, location?: string): string | undefined;
 export declare function referenceLimitsIssue(value: unknown, location?: string): string | undefined;
+/** The first problem of a Profile's `advanced.response.businessCode`, or undefined when it is valid or absent. */
+export declare function businessCodeIssue(value: unknown, location?: string): string | undefined;
+/** The code by which an upstream answer refuses the request, or undefined when the answer has none or a success code. */
+export declare function refusedBusinessCode(answer: unknown, businessCode: { path: string; success: Array<string | number> } | undefined): string | undefined;
 /** The first structural problem of one model definition of models.json, or undefined when its structure is valid. */
 export declare function modelDefinitionIssue(model: unknown): string | undefined;

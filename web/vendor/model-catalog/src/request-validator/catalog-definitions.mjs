@@ -173,6 +173,8 @@ function validateProfile(profile, location) {
   if (statesIssue) fail(`${location}.${statesIssue}`);
   if (profile.advanced !== undefined) exactKeys(object(profile.advanced, `${location}.advanced`), ["request", "media", "status", "response"], `${location}.advanced`);
   if (profile.advanced?.request !== undefined) validateRequestOptions(profile, object(profile.advanced.request, `${location}.advanced.request`), `${location}.advanced.request`);
+  const codeIssue = profile.advanced?.response === undefined ? undefined : businessCodeIssue(object(profile.advanced.response, `${location}.advanced.response`).businessCode, `${location}.advanced.response.businessCode`);
+  if (codeIssue) fail(codeIssue);
   const pollIntervalMs = profile.advanced?.status === undefined ? undefined : object(profile.advanced.status, `${location}.advanced.status`).pollIntervalMs;
   // The Cloud Executor applies the same range when it imports the Bundle and when it runs a frozen Profile.
   if (pollIntervalMs !== undefined && (!Number.isSafeInteger(pollIntervalMs) || pollIntervalMs < 1000 || pollIntervalMs > 3600000)) {
@@ -705,6 +707,38 @@ export function referenceLimitsIssue(value, location = "referenceLimits") {
   } catch (error) {
     return error instanceof Error ? error.message : String(error);
   }
+}
+
+const MAX_BUSINESS_SUCCESS_CODES = 20;
+
+/**
+ * The first problem of a Profile's `advanced.response.businessCode`, or undefined (also when it is absent). Some upstreams
+ * answer a refused request with HTTP 200 and a code in the body, such as RunningHub's `{"code":301,"data":null}`
+ * (DEPTH-VIDEO-001): `path` is the JSON Pointer of that code and `success` lists the codes of an accepted request.
+ */
+export function businessCodeIssue(value, location = "advanced.response.businessCode") {
+  if (value === undefined) return undefined;
+  if (!value || typeof value !== "object" || Array.isArray(value)) return `${location} must be an object with path and success`;
+  const extra = Object.keys(value).filter((key) => key !== "path" && key !== "success");
+  if (extra.length) return `${location} has unsupported fields: ${extra.join(", ")}`;
+  if (typeof value.path !== "string" || !/^\/\S{1,240}$/.test(value.path)) return `${location}.path must be a JSON Pointer such as /code`;
+  const codes = value.success;
+  if (!Array.isArray(codes) || codes.length < 1 || codes.length > MAX_BUSINESS_SUCCESS_CODES) return `${location}.success must list 1-${MAX_BUSINESS_SUCCESS_CODES} codes`;
+  if (codes.some((code) => !(Number.isSafeInteger(code) || (typeof code === "string" && /^\S{1,64}$/.test(code))))) return `${location}.success codes must be integers or strings of 1-64 characters without spaces`;
+  if (new Set(codes.map(String)).size !== codes.length) return `${location}.success lists a code twice`;
+  return undefined;
+}
+
+/**
+ * The code by which an upstream answer refuses the request, or undefined when it has no code at `businessCode.path` or the
+ * code is a success code. Codes compare as text, so 0 and "0" are the same code.
+ */
+export function refusedBusinessCode(answer, businessCode) {
+  if (!businessCode || typeof businessCode !== "object") return undefined;
+  const value = String(businessCode.path).slice(1).split("/").reduce((current, part) => (current && typeof current === "object" ? current[part.replace(/~1/g, "/").replace(/~0/g, "~")] : undefined), answer);
+  if (value === undefined || value === null) return undefined;
+  if (typeof value !== "string" && typeof value !== "number") return undefined;
+  return businessCode.success.map(String).includes(String(value)) ? undefined : String(value);
 }
 
 /** The first structural problem of one model definition of models.json, or undefined; see validateModelShape. */
