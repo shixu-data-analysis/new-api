@@ -602,7 +602,7 @@ function businessCodeIssues(draft: ChannelDraft): ChannelIssue[] {
     ]
   }
   // The shared check decides; the form only says which field to fix.
-  const issue = businessCodeIssue(businessCode)
+  const issue = businessCodeIssue({ businessCode })
   if (!issue) return []
   if (issue.includes('.path')) {
     return [{ path: 'refusalCodePath', key: 'Enter a path such as code' }]
