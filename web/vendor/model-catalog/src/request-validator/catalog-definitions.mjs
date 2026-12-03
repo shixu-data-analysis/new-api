@@ -217,10 +217,8 @@ function validateProfile(profile, location) {
   if (statesIssue) fail(`${location}.${statesIssue}`);
   if (profile.advanced !== undefined) exactKeys(object(profile.advanced, `${location}.advanced`), ["request", "media", "status", "response"], `${location}.advanced`);
   if (profile.advanced?.request !== undefined) validateRequestOptions(profile, object(profile.advanced.request, `${location}.advanced.request`), `${location}.advanced.request`);
-  const codeIssue = profile.advanced?.response === undefined ? undefined : businessCodeIssue(object(profile.advanced.response, `${location}.advanced.response`).businessCode, `${location}.advanced.response.businessCode`);
+  const codeIssue = profile.advanced?.response === undefined ? undefined : businessCodeIssue(object(profile.advanced.response, `${location}.advanced.response`), `${location}.advanced.response`);
   if (codeIssue) fail(codeIssue);
-  // A streamed answer is read event by event, never as one JSON answer, so a business code could not refuse it.
-  if (profile.advanced?.response?.streaming === true && profile.advanced.response.businessCode !== undefined) fail(`${location}.advanced.response.businessCode does not apply to a streamed answer`);
   const pollIntervalMs = profile.advanced?.status === undefined ? undefined : object(profile.advanced.status, `${location}.advanced.status`).pollIntervalMs;
   // The Cloud Executor applies the same range when it imports the Bundle and when it runs a frozen Profile.
   if (pollIntervalMs !== undefined && (!Number.isSafeInteger(pollIntervalMs) || pollIntervalMs < 1000 || pollIntervalMs > 3600000)) {
@@ -770,13 +768,40 @@ export function referenceLimitsIssue(value, location = "referenceLimits") {
  * request body in its contract, or every query of an accepted task would fail before it is sent.
  */
 export function pollBodyOperationIssue(document, operationId) {
+  const found = operationById(document, operationId);
+  if (!found) return undefined;
+  const where = `query operation ${operationId} (${found.method.toUpperCase()} ${found.endpoint})`;
+  if (found.method.toLowerCase() === "get") return `${where} cannot send pollBody; use a method with a body`;
+  return found.requestBody?.content?.["application/json"] ? undefined : `${where} declares no application/json request body for pollBody`;
+}
+
+/** An operation of an OpenAPI document by its operationId, with its request body's local $ref followed. */
+function operationById(document, operationId) {
   for (const [endpoint, pathItem] of Object.entries(document?.paths ?? {})) {
     for (const [method, operation] of Object.entries(pathItem ?? {})) {
       if (!HTTP_METHODS.has(method.toLowerCase()) || operation?.operationId !== operationId) continue;
-      if (method.toLowerCase() === "get") return `query operation ${operationId} (${method.toUpperCase()} ${endpoint}) cannot send pollBody; use a method with a body`;
       const requestBody = operation.requestBody && typeof operation.requestBody.$ref === "string" ? localReference(document, operation.requestBody.$ref) : operation.requestBody;
-      return requestBody?.content?.["application/json"] ? undefined : `query operation ${operationId} (${method.toUpperCase()} ${endpoint}) declares no application/json request body for pollBody`;
+      return { endpoint, method, requestBody };
     }
+  }
+  return undefined;
+}
+
+const BODY_TEMPLATES = { submit: "body", submitWithImages: "bodyWithImages", poll: "pollBody" };
+
+/**
+ * Why a Profile's body template writes the field its operation's contract marks for the credential, or undefined. The
+ * Executor adds the key to that field, so such a template would fail every task after its Quote. A body built by a
+ * template expression names no fields here; the Executor refuses it before sending, as the request preview does.
+ */
+export function credentialTemplateIssue(document, profile) {
+  const resolve = (value) => (value && typeof value === "object" && typeof value.$ref === "string" ? localReference(document, value.$ref) : value);
+  for (const [role, name] of Object.entries(BODY_TEMPLATES)) {
+    const operationId = profile?.operations?.[role];
+    const template = profile?.advanced?.request?.[name];
+    if (operationId === undefined || !template || typeof template !== "object") continue;
+    const { field } = credentialBodyField(operationById(document, operationId)?.requestBody?.content?.["application/json"]?.schema, resolve);
+    if (field !== undefined && Object.hasOwn(template, field)) return `advanced.request.${name} writes the credential field ${field} of operation ${operationId}; the Executor fills it`;
   }
   return undefined;
 }
@@ -796,12 +821,17 @@ export function pollBodyIssue(value, location = "advanced.request.pollBody") {
 const MAX_BUSINESS_SUCCESS_CODES = 20;
 
 /**
- * The first problem of a Profile's `advanced.response.businessCode`, or undefined (also when it is absent). Some upstreams
- * answer a refused request with HTTP 200 and a code in the body, such as RunningHub's `{"code":301,"data":null}`
- * (DEPTH-VIDEO-001): `path` is the JSON Pointer of that code and `success` lists the codes of an accepted request.
+ * The first problem of the `businessCode` of a Profile's `advanced.response` (named `location`), or undefined (also when it
+ * is absent). Some upstreams answer a refused request with HTTP 200 and a code in the body, such as RunningHub's
+ * `{"code":301,"data":null}` (DEPTH-VIDEO-001): `path` is the JSON Pointer of that code and `success` lists the codes of
+ * an accepted request.
  */
-export function businessCodeIssue(value, location = "advanced.response.businessCode") {
+export function businessCodeIssue(response, responseLocation = "advanced.response") {
+  const value = response?.businessCode;
+  const location = `${responseLocation}.businessCode`;
   if (value === undefined) return undefined;
+  // A streamed answer is read event by event, never as one JSON answer, so a business code could not refuse it.
+  if (response.streaming === true) return `${location} does not apply to a streamed answer`;
   if (!value || typeof value !== "object" || Array.isArray(value)) return `${location} must be an object with path and success`;
   const extra = Object.keys(value).filter((key) => key !== "path" && key !== "success");
   if (extra.length) return `${location} has unsupported fields: ${extra.join(", ")}`;
@@ -904,6 +934,8 @@ export function validateCatalogDefinitions(read, options = {}) {
     }
     const pollBodyOperation = profile.advanced?.request?.pollBody === undefined || profile.operations.poll === undefined ? undefined : pollBodyOperationIssue(api.document, profile.operations.poll);
     if (pollBodyOperation) fail(`${file}: ${pollBodyOperation}`);
+    const credentialTemplate = credentialTemplateIssue(api.document, profile);
+    if (credentialTemplate) fail(`${file}.${credentialTemplate}`);
     if (profile.securityScheme && !Object.hasOwn(api.schemes, profile.securityScheme)) fail(`${file} references missing security scheme ${profile.securityScheme}`);
     const request = profile.advanced?.request ?? {};
     const idempotencyIssue = Object.hasOwn(request, "idempotencyHeader") ? idempotencyHeaderIssue(request.idempotencyHeader, profile.workflow, credentialHeaderName(api.schemes, profile.securityScheme)) : undefined;

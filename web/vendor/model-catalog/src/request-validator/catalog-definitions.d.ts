@@ -21,10 +21,12 @@ export declare function credentialBodyFieldIssue(document: unknown): string | un
 export declare function operationPathIssue(endpoint: string, role: "submit" | "submitWithImages" | "poll" | "prepareAsset" | "pollAsset", taskIdOutsidePath?: boolean): string | null;
 /** Why the query operation cannot carry a Profile's pollBody (GET, or no JSON request body), or undefined. */
 export declare function pollBodyOperationIssue(document: unknown, operationId: string): string | undefined;
+/** Why a Profile's body template writes the field its operation's contract marks for the credential, or undefined. */
+export declare function credentialTemplateIssue(document: unknown, profile: unknown): string | undefined;
 /** The first problem of a Profile's `advanced.request.pollBody`, or undefined when it is valid or absent. */
 export declare function pollBodyIssue(value: unknown, location?: string): string | undefined;
-/** The first problem of a Profile's `advanced.response.businessCode`, or undefined when it is valid or absent. */
-export declare function businessCodeIssue(value: unknown, location?: string): string | undefined;
+/** The first problem of the `businessCode` of a Profile's `advanced.response`, streaming included, or undefined when it is valid or absent. */
+export declare function businessCodeIssue(response: { businessCode?: unknown; streaming?: unknown } | undefined, responseLocation?: string): string | undefined;
 /** The code by which an upstream answer refuses the request, or undefined when the answer has none or a success code. */
 export declare function refusedBusinessCode(answer: unknown, businessCode: { path: string; success: Array<string | number> } | undefined): string | undefined;
 /** The first structural problem of one model definition of models.json, or undefined when its structure is valid. */
