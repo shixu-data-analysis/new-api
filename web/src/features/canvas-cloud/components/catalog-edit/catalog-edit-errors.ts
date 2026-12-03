@@ -151,6 +151,17 @@ function catalogDefinitionMessage(message: string, t: TFunction): string {
         ),
     ],
     [
+      /declares videoOperations\.depth/,
+      () =>
+        t(
+          'A depth motion capture model takes exactly one reference video and no images, audio or prompt, keeps the other video modes off, makes one result, steps its duration by 1 second and lists no resolutions'
+        ),
+    ],
+    [
+      /videoOperations must declare only one operation/,
+      () => t('A model can serve only one video toolbar operation'),
+    ],
+    [
       /must declare imageOperations/,
       () =>
         t(

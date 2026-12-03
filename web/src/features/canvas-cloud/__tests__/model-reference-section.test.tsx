@@ -126,6 +126,50 @@ describe('a video model can be made an upscale model', () => {
   })
 })
 
+// DEPTH-VIDEO-001: a model serves one video toolbar operation, so its switches replace each other.
+describe('a video model can be made a depth motion capture model', () => {
+  it('turns depth motion capture on when the interface takes a video', async () => {
+    const calls: Array<[string[], unknown]> = []
+    renderSection(modelOf('video.generate'), { video: true }, (path, value) =>
+      calls.push([path, value])
+    )
+    const depth = screen.getByRole('switch', {
+      name: 'Depth motion capture only',
+    })
+    expect(depth).not.toHaveAttribute('aria-disabled', 'true')
+    await userEvent.click(depth)
+    expect(calls).toEqual([
+      [['referenceLimits', 'videoOperations'], { depth: {} }],
+    ])
+  })
+
+  it('replaces depth motion capture when upscale is turned on', async () => {
+    const calls: Array<[string[], unknown]> = []
+    renderSection(
+      modelOf('video.generate', { videoOperations: { depth: {} } }),
+      { video: true },
+      (path, value) => calls.push([path, value])
+    )
+    expect(
+      screen.getByRole('switch', { name: 'Depth motion capture only' })
+    ).toBeChecked()
+    await userEvent.click(screen.getByRole('switch', { name: 'Upscale only' }))
+    expect(calls).toEqual([
+      [
+        ['referenceLimits', 'videoOperations'],
+        { upscale: { sameResolution: false } },
+      ],
+    ])
+  })
+
+  it('cannot be turned on when the interface takes no video', () => {
+    renderSection(modelOf('video.generate'), { first: true })
+    expect(
+      screen.getByRole('switch', { name: 'Depth motion capture only' })
+    ).toHaveAttribute('aria-disabled', 'true')
+  })
+})
+
 // MEDIA-PIXEL-AV-LIMITS-001: reference video and audio capped together, typed in seconds and stored in milliseconds.
 describe('video and audio together', () => {
   it('shows the stored milliseconds as seconds and stores what is typed in milliseconds', () => {
