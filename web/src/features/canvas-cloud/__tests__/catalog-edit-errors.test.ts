@@ -42,7 +42,7 @@ describe('catalog check messages an administrator can cause', () => {
   it.each([
     [
       "Model rh.video.depth declares videoOperations.depth; it must not set paramSchema.qualities, since the result keeps the source's size",
-      'A depth motion capture model takes exactly one reference video and no images, audio or prompt, keeps the other video modes off, makes one result, steps its duration by 1 second and lists no resolutions',
+      'A depth motion capture model takes exactly one reference video and no images, audio or prompt, keeps the other video modes off, makes one result, limits the source length only by its duration range in steps of 1 second and lists no resolutions',
     ],
     [
       'Model rh.video.depth.referenceLimits.videoOperations must declare only one operation',

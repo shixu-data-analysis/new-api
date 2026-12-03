@@ -147,14 +147,14 @@ function catalogDefinitionMessage(message: string, t: TFunction): string {
       /declares videoOperations\.upscale/,
       () =>
         t(
-          'A video upscale model takes exactly one reference video and no images, audio or prompt, keeps the other video modes off, makes one result, steps its duration by 1 second and uses resolutions such as 720P, 2K or 4K'
+          'A video upscale model takes exactly one reference video and no images, audio or prompt, keeps the other video modes off, makes one result, limits the source length only by its duration range in steps of 1 second and uses resolutions such as 720P, 2K or 4K'
         ),
     ],
     [
       /declares videoOperations\.depth/,
       () =>
         t(
-          'A depth motion capture model takes exactly one reference video and no images, audio or prompt, keeps the other video modes off, makes one result, steps its duration by 1 second and lists no resolutions'
+          'A depth motion capture model takes exactly one reference video and no images, audio or prompt, keeps the other video modes off, makes one result, limits the source length only by its duration range in steps of 1 second and lists no resolutions'
         ),
     ],
     [
