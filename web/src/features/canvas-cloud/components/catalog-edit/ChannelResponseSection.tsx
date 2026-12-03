@@ -336,6 +336,28 @@ export function ChannelResponseSection(props: {
         value={draft.errorPaths}
         onChange={(value) => set({ errorPaths: value })}
       />
+      <PathInput
+        label={t('Refusal code path')}
+        help={t(
+          'Only for an upstream that refuses a request with HTTP 200 and a code in the body, such as code; leave empty otherwise.'
+        )}
+        error={errorOf('refusalCodePath')}
+        placeholder='code'
+        value={draft.refusalCodePath}
+        onChange={(value) => set({ refusalCodePath: value })}
+      />
+      {draft.refusalCodePath.trim() || draft.successCodes.trim() ? (
+        <PathInput
+          label={t('Success codes')}
+          help={t(
+            'The codes of an accepted request, such as 0; separate several with commas. Any other code fails the request.'
+          )}
+          error={errorOf('successCodes')}
+          placeholder='0'
+          value={draft.successCodes}
+          onChange={(value) => set({ successCodes: value })}
+        />
+      ) : null}
       <SubHead
         title={t('Usage')}
         note={t('Needed only when billing by Token.')}

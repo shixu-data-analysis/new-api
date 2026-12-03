@@ -298,3 +298,52 @@ describe('the upload request', () => {
     ])
   })
 })
+
+// RunningHub refuses a submission with HTTP 200 and {"code":301,"data":null} (DEPTH-VIDEO-001).
+describe('the refusal code', () => {
+  const response = (draft: ChannelDraft) =>
+    (profileOf(draft).advanced as { response: Record<string, unknown> })
+      .response
+  const codeIssues = (draft: ChannelDraft) =>
+    channelIssues(draft).filter((issue) =>
+      ['refusalCodePath', 'successCodes'].includes(issue.path)
+    )
+
+  it('writes advanced.response.businessCode with numeric codes as numbers', () => {
+    const draft = {
+      ...videoTask(),
+      refusalCodePath: 'code',
+      successCodes: '0, OK',
+    }
+    expect(response(draft).businessCode).toEqual({
+      path: '/code',
+      success: [0, 'OK'],
+    })
+    expect(codeIssues(draft)).toEqual([])
+    expect(response(videoTask())).not.toHaveProperty('businessCode')
+  })
+
+  it('asks for both halves and refuses a code listed twice', () => {
+    expect(codeIssues({ ...videoTask(), refusalCodePath: 'code' })).toEqual([
+      { path: 'successCodes', key: 'Enter the codes of an accepted request' },
+    ])
+    expect(codeIssues({ ...videoTask(), successCodes: '0' })).toEqual([
+      {
+        path: 'refusalCodePath',
+        key: 'Enter where the upstream puts the code',
+      },
+    ])
+    expect(
+      codeIssues({
+        ...videoTask(),
+        refusalCodePath: 'code',
+        successCodes: '0, 0',
+      })
+    ).toEqual([
+      {
+        path: 'successCodes',
+        key: 'List each code once, as integers or words without spaces',
+      },
+    ])
+  })
+})

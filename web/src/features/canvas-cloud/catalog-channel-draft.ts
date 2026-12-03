@@ -6,6 +6,8 @@ it under the terms of the GNU Affero General Public License as
 published by the Free Software Foundation, either version 3 of the
 License, or (at your option) any later version.
 */
+import { businessCodeIssue } from '@pixmiao/model-catalog/catalog-definitions'
+
 import {
   compileParts,
   contentTemplate,
@@ -414,6 +416,10 @@ export interface ChannelDraft {
   statusPath: string
   outputPaths: string
   errorPaths: string
+  /** Where an upstream that refuses with HTTP 200 puts its code (advanced.response.businessCode), dotted; empty when none. */
+  refusalCodePath: string
+  /** The codes of an accepted request, comma separated. */
+  successCodes: string
   states: Record<'pending' | 'running' | 'succeeded' | 'failed', string>
   usageProtocol: string
   streaming: boolean
@@ -542,6 +548,54 @@ export function pointerToPath(pointer: string): string {
     .replace(/^\//, '')
     .replaceAll(/\/(\d+)(?=\/|$)/g, '[$1]')
     .replaceAll('/', '.')
+}
+
+interface BusinessCode {
+  path: string
+  success: Array<string | number>
+}
+
+/** The form's refusal code as the Profile writes it; a code of digits is a number, as upstreams send it. */
+function businessCodeOf(draft: ChannelDraft): BusinessCode | undefined {
+  const entered = draft.refusalCodePath.trim() || draft.successCodes.trim()
+  if (!entered) return undefined
+  return {
+    path: pathToPointer(draft.refusalCodePath),
+    success: toList(draft.successCodes).map((code) =>
+      /^-?\d+$/.test(code) && Number.isSafeInteger(Number(code))
+        ? Number(code)
+        : code
+    ),
+  }
+}
+
+function businessCodeIssues(draft: ChannelDraft): ChannelIssue[] {
+  const businessCode = businessCodeOf(draft)
+  if (!businessCode) return []
+  if (!draft.refusalCodePath.trim()) {
+    return [
+      {
+        path: 'refusalCodePath',
+        key: 'Enter where the upstream puts the code',
+      },
+    ]
+  }
+  if (!draft.successCodes.trim()) {
+    return [
+      { path: 'successCodes', key: 'Enter the codes of an accepted request' },
+    ]
+  }
+  // The shared check decides; the form only says which field to fix.
+  const issue = businessCodeIssue(businessCode)
+  if (!issue) return []
+  return issue.includes('.path')
+    ? [{ path: 'refusalCodePath', key: 'Enter a path such as code' }]
+    : [
+        {
+          path: 'successCodes',
+          key: 'List each code once, as integers or words without spaces',
+        },
+      ]
 }
 
 function pointersAsPaths(value: unknown): string {
@@ -718,6 +772,8 @@ export function blankChannelDraft(capability: string): ChannelDraft {
     statusPath: '',
     outputPaths: isChat ? STREAM_OUTPUT : '',
     errorPaths: isChat ? 'error.message' : '',
+    refusalCodePath: '',
+    successCodes: '',
     states: { pending: '', running: '', succeeded: '', failed: '' },
     usageProtocol: isChat ? 'OPENAI_CHAT' : '',
     streaming: isChat,
@@ -747,6 +803,9 @@ export function channelDraftFrom(
   >
   const response = (advanced.response ?? {}) as CatalogJson
   const operations = (profile.operations ?? {}) as CatalogJson
+  const businessCode = response.businessCode as unknown as
+    | BusinessCode
+    | undefined
   const map = (profile.map ?? {}) as Record<string, CatalogJson | undefined>
   const states = (profile.states ?? {}) as Record<string, string[] | undefined>
   const roleMap = (media.roleMap ?? {}) as unknown as RoleMap
@@ -820,6 +879,8 @@ export function channelDraftFrom(
     statusPath: pointersAsPaths(map.response?.status),
     outputPaths: ((response.outputPaths ?? []) as string[]).join(', '),
     errorPaths: ((response.errorPaths ?? []) as string[]).join(', '),
+    refusalCodePath: businessCode ? pointerToPath(businessCode.path) : '',
+    successCodes: businessCode ? businessCode.success.join(', ') : '',
     states: {
       pending: (states.pending ?? []).join(', '),
       running: (states.running ?? []).join(', '),
@@ -1068,6 +1129,9 @@ export function buildProfile(
   }
   paths('outputPaths', draft.outputPaths)
   paths('errorPaths', draft.errorPaths)
+  const businessCode = businessCodeOf(draft)
+  if (businessCode) response.businessCode = businessCode
+  else delete response.businessCode
   if (draft.usageProtocol) response.usageProtocol = draft.usageProtocol
   else delete response.usageProtocol
   if (draft.capability === 'chat.generate') {
@@ -1336,6 +1400,7 @@ export function channelIssues(
   if (!/^\/\S*$/.test(draft.submit.path.trim())) {
     issues.push({ path: 'submit.path', key: 'Enter a path that starts with /' })
   }
+  issues.push(...businessCodeIssues(draft))
   if (draft.workflow !== 'sync') {
     if (!/^\/\S*$/.test(draft.poll.path.trim())) {
       issues.push({ path: 'poll.path', key: 'Enter a path that starts with /' })
@@ -1916,6 +1981,7 @@ const PROFILE_FIELDS_WITH_CONTROLS: KnownFields = {
       usageProtocol: true,
       outputPaths: true,
       errorPaths: true,
+      businessCode: true,
       streaming: true,
       imageEvents: true,
       layers: true,

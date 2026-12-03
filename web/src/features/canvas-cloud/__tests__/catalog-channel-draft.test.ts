@@ -256,9 +256,14 @@ describe('Channel form', () => {
           body: {},
           pollBody: { taskId: { $ref: 'request.taskId' } },
         },
+        response: { businessCode: { path: '/code', success: [0] } },
       },
     }
     expect(unsupportedProfileFields(profile)).toEqual([])
+    expect(channelDraftFrom(profile, contract)).toMatchObject({
+      refusalCodePath: 'code',
+      successCodes: '0',
+    })
     expect(channelDraftFrom(profile, contract).poll).toMatchObject({
       method: 'POST',
       path: '/query',

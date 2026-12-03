@@ -84,6 +84,15 @@ describe('submit response and polling', () => {
     expect(latest.poll.path).toBe('/v1/videos')
   })
 
+  it('asks for the success codes once a refusal code path is entered', async () => {
+    const user = userEvent.setup()
+    render(<Harness />)
+    expect(screen.queryByLabelText('Success codes')).not.toBeInTheDocument()
+    await user.type(screen.getByLabelText('Refusal code path'), 'code')
+    await user.type(screen.getByLabelText('Success codes'), '0')
+    expect(latest).toMatchObject({ refusalCodePath: 'code', successCodes: '0' })
+  })
+
   it('moves the placeholder into the body field name', async () => {
     const user = userEvent.setup()
     render(<Harness />)
