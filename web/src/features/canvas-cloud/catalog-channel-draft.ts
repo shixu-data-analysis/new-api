@@ -604,15 +604,24 @@ function businessCodeIssues(draft: ChannelDraft): ChannelIssue[] {
   // The shared check decides; the form only says which field to fix.
   const issue = businessCodeIssue(businessCode)
   if (!issue) return []
-  return issue.includes('.path')
-    ? [{ path: 'refusalCodePath', key: 'Enter a path such as code' }]
-    : [
-        {
-          path: 'successCodes',
-          key: 'List each code once, as integers or words without spaces',
-        },
-      ]
+  if (issue.includes('.path')) {
+    return [{ path: 'refusalCodePath', key: 'Enter a path such as code' }]
+  }
+  const key = SUCCESS_CODE_MESSAGES.find(([marker]) =>
+    issue.includes(marker)
+  )?.[1]
+  return [{ path: 'successCodes', key: key ?? issue }]
 }
+
+// The shared businessCodeIssue's success code rules, by the words of its message.
+const SUCCESS_CODE_MESSAGES: Array<[string, string]> = [
+  ['must list 1-', 'List 1 to 20 success codes'],
+  ['lists a code twice', 'List each code once'],
+  [
+    'must be integers or strings',
+    'Write each code as an integer or up to 64 characters without spaces',
+  ],
+]
 
 function pointersAsPaths(value: unknown): string {
   return [value ?? []]
@@ -712,6 +721,8 @@ export function withChatStreaming(
     streaming,
     rows: streaming ? [...rows, STREAM_OPTIONS] : rows,
     outputPaths: streaming ? STREAM_OUTPUT : '',
+    // A streamed answer is never read as one JSON answer, so a refusal code cannot apply (the shared check refuses it).
+    ...(streaming ? { refusalCodePath: '', successCodes: '' } : {}),
   }
 }
 
@@ -1158,6 +1169,31 @@ export function buildProfile(
   return profile
 }
 
+/**
+ * The query's JSON body when the task ID goes in a body field (pollBody): the base body's other fields, with the task ID
+ * field a required string; a field renamed from `previous` drops the old name. None when the task ID goes elsewhere.
+ */
+function pollBodySchema(
+  poll: PollDraft,
+  old: CatalogJson | undefined,
+  previous: string
+): CatalogJson | undefined {
+  const name = poll.taskIdName.trim()
+  if (poll.taskIdIn !== 'body' || !name) return undefined
+  const properties = structuredClone((old?.properties ?? {}) as CatalogJson)
+  if (previous && previous !== name) delete properties[previous]
+  properties[name] = { type: 'string', minLength: 1 }
+  const required = ((old?.required ?? []) as string[]).filter(
+    (field) => field !== previous && field !== name
+  )
+  return {
+    ...(old ?? { additionalProperties: false }),
+    type: 'object',
+    properties,
+    required: [...required, name],
+  }
+}
+
 function bodySchema(
   rows: RequestRow[],
   old: CatalogJson | undefined
@@ -1263,12 +1299,20 @@ export function buildContract(
       if (!Object.keys(methods).length) delete paths[path]
     }
   }
+  // An operation's request body as the form writes it, from the base's schema; null leaves the base's body as it is.
+  type BodyOf =
+    | ((old: CatalogJson | undefined) => CatalogJson | undefined)
+    | null
+  const rowsBody =
+    (rows: RequestRow[]): BodyOf =>
+    (old) =>
+      bodySchema(rows, old)
   const put = (
     operation: OperationDraft,
     id: string,
-    rows: RequestRow[] | null,
+    bodyOf: BodyOf,
     before: OperationDraft | null | undefined,
-    rowsBefore: RequestRow[]
+    bodyBefore: BodyOf
   ) => {
     const old = base ? findOperation(base, id)?.definition : undefined
     const format = operation.format ?? 'application/json'
@@ -1278,11 +1322,7 @@ export function buildContract(
       ? resolved(base, (content[format] ?? Object.values(content)[0])?.schema)
       : undefined
     const sameBody =
-      !rows ||
-      sameDocument(
-        bodySchema(rows, oldSchema),
-        bodySchema(rowsBefore, oldSchema)
-      )
+      !bodyOf || sameDocument(bodyOf(oldSchema), bodyBefore?.(oldSchema))
     if (old && before && sameRequestLine(operation, before) && sameBody) return
     remove(id)
     const oldParameters = (old?.parameters ?? []) as CatalogJson[]
@@ -1313,12 +1353,10 @@ export function buildContract(
     if (placeholders.length || otherParameters.length) {
       next.parameters = [...placeholders, ...otherParameters]
     } else delete next.parameters
-    if (rows) {
-      next.requestBody = {
-        required: true,
-        content: { [format]: { schema: bodySchema(rows, oldSchema) } },
-      }
-    }
+    const schema = bodyOf?.(oldSchema)
+    if (schema) {
+      next.requestBody = { required: true, content: { [format]: { schema } } }
+    } else if (bodyOf) delete next.requestBody
     ;((paths[operation.path || '/'] ??= {}) as CatalogJson)[
       operation.method.toLowerCase()
     ] = next
@@ -1326,31 +1364,39 @@ export function buildContract(
   put(
     draft.submit,
     operationId('submit', 'Submit'),
-    draft.rows,
+    rowsBody(draft.rows),
     initial?.submit,
-    initial?.rows ?? []
+    rowsBody(initial?.rows ?? [])
   )
   if (draft.images) {
     put(
       draft.images,
       operationId('submitWithImages', 'SubmitWithImages'),
-      draft.imageRows,
+      rowsBody(draft.imageRows),
       initial?.images,
-      initial?.imageRows ?? []
+      rowsBody(initial?.imageRows ?? [])
     )
   } else if (baseOperations.submitWithImages) {
     remove(baseOperations.submitWithImages)
   }
   if (draft.workflow !== 'sync') {
-    put(draft.poll, operationId('poll', 'Poll'), null, initial?.poll, [])
+    const previous =
+      initial?.poll.taskIdIn === 'body' ? initial.poll.taskIdName : ''
+    put(
+      draft.poll,
+      operationId('poll', 'Poll'),
+      (old) => pollBodySchema(draft.poll, old, previous),
+      initial?.poll,
+      initial ? (old) => pollBodySchema(initial.poll, old, previous) : null
+    )
   }
   if (draft.workflow === 'asset-async') {
     put(
       draft.prepareAsset,
       operationId('prepareAsset', 'PrepareAsset'),
-      [],
+      rowsBody([]),
       initial?.prepareAsset,
-      []
+      rowsBody([])
     )
     if (draft.pollAsset.path.trim()) {
       put(
@@ -1358,7 +1404,7 @@ export function buildContract(
         operationId('pollAsset', 'PollAsset'),
         null,
         initial?.pollAsset,
-        []
+        null
       )
     } else if (baseOperations.pollAsset) remove(baseOperations.pollAsset)
   } else {

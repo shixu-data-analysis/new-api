@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest'
 
 import {
   blankChannelDraft,
+  buildContract,
   buildProfile,
+  withChatStreaming,
   channelIssues,
   movePollTaskId,
   type ChannelDraft,
@@ -388,8 +390,116 @@ describe('the refusal code', () => {
     ).toEqual([
       {
         path: 'successCodes',
-        key: 'List each code once, as integers or words without spaces',
+        key: 'List each code once',
       },
     ])
+  })
+})
+
+// The query contract follows the place of the task ID, as the submit contract follows its rows (DEPTH-VIDEO-001).
+describe('the query contract', () => {
+  type Contract = {
+    paths: Record<
+      string,
+      Record<
+        string,
+        {
+          requestBody?: {
+            content: Record<string, { schema: Record<string, unknown> }>
+          }
+        }
+      >
+    >
+  }
+  const queryBody = (contract: unknown) =>
+    (contract as Contract).paths['/v1/videos/query']?.post?.requestBody
+      ?.content['application/json']?.schema
+  const bodyTask = (name: string) => {
+    const draft = videoTask()
+    draft.poll = {
+      method: 'POST',
+      path: '/v1/videos/query',
+      taskIdIn: 'body',
+      taskIdName: name,
+    }
+    return draft
+  }
+
+  it('writes the body field a new interface sends the task ID in', () => {
+    expect(
+      queryBody(buildContract(bodyTask('taskId'), null, null, 'x', 'x'))
+    ).toEqual({
+      additionalProperties: false,
+      type: 'object',
+      properties: { taskId: { type: 'string', minLength: 1 } },
+      required: ['taskId'],
+    })
+  })
+
+  it('renames the field, keeps the other body fields, and drops the body when the task ID leaves it', () => {
+    const before = bodyTask('taskId')
+    const profile = buildProfile(before, null, 'x')
+    const contract = buildContract(
+      before,
+      null,
+      null,
+      'x',
+      'x'
+    ) as unknown as Contract
+    const properties = queryBody(contract)?.properties as Record<
+      string,
+      unknown
+    >
+    properties.scope = { type: 'string' }
+    const renamed = queryBody(
+      buildContract(bodyTask('task_id'), contract as never, profile, 'x', 'x')
+    )
+    expect(renamed).toMatchObject({
+      properties: {
+        scope: { type: 'string' },
+        task_id: { type: 'string', minLength: 1 },
+      },
+      required: ['task_id'],
+    })
+    expect(renamed?.properties).not.toHaveProperty('taskId')
+    const query = {
+      ...before,
+      poll: { ...before.poll, taskIdIn: 'query' as const, taskIdName: 'id' },
+    }
+    expect(
+      queryBody(buildContract(query, contract as never, profile, 'x', 'x'))
+    ).toBeUndefined()
+  })
+})
+
+describe('the refusal code of a streamed chat answer', () => {
+  it('is cleared when streaming turns on, since a streamed answer is never read as one JSON answer', () => {
+    const draft = {
+      ...blankChannelDraft('chat.generate'),
+      refusalCodePath: 'code',
+      successCodes: '0',
+    }
+    expect(withChatStreaming(draft, true)).toMatchObject({
+      refusalCodePath: '',
+      successCodes: '',
+    })
+    expect(withChatStreaming(draft, false)).not.toHaveProperty(
+      'refusalCodePath'
+    )
+  })
+
+  it('says which success code rule failed', () => {
+    const many = {
+      ...videoTask(),
+      refusalCodePath: 'code',
+      successCodes: Array.from({ length: 21 }, (_, index) =>
+        String(index)
+      ).join(', '),
+    }
+    expect(
+      channelIssues(many)
+        .filter((issue) => issue.path === 'successCodes')
+        .map((issue) => issue.key)
+    ).toEqual(['List 1 to 20 success codes'])
   })
 })
