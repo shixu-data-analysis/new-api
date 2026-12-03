@@ -1,6 +1,6 @@
 /** Catalog-driven request validation shared by browser and server runtimes. */
-export const REQUEST_VALIDATOR_VERSION = "1.16.0";
-export const REQUEST_VALIDATOR_VECTORS_SHA256 = "36ef9c143cb4ca338754e9a2abc3e42778d60f26d59c5c2fc8774e09e665356b";
+export const REQUEST_VALIDATOR_VERSION = "1.17.0";
+export const REQUEST_VALIDATOR_VECTORS_SHA256 = "e02362617bdf67164d658f2ceb2c3d5d0e861b08cb3af38adcd15ba69529604d";
 
 export const CatalogRequestIssueCode = Object.freeze({
   PROMPT_TOO_LONG: "PROMPT_TOO_LONG",
@@ -345,6 +345,22 @@ export function videoUpscaleOperation(referenceLimits) {
   return has(operations, "upscale") ? object(operations.upscale) : undefined;
 }
 
+/** A model's depth video declaration ({}), or undefined when the model does not make depth videos (DEPTH-VIDEO-001). */
+export function videoDepthOperation(referenceLimits) {
+  const operations = object(object(referenceLimits).videoOperations);
+  return has(operations, "depth") ? object(operations.depth) : undefined;
+}
+
+/**
+ * The video node toolbar operation a model is for ("upscale" or "depth"), or undefined for a generation model. Such a model
+ * takes one source video and is billed for that video's own seconds; it is offered by the toolbar, not the generation panel.
+ */
+export function videoToolOperation(referenceLimits) {
+  if (videoUpscaleOperation(referenceLimits)) return "upscale";
+  if (videoDepthOperation(referenceLimits)) return "depth";
+  return undefined;
+}
+
 /** The short edge in pixels of a video resolution tier: "720P" is 720, "2K" 1440 and "4K" 2160; unknown text has none. */
 export function videoQualityShortEdge(quality) {
   if (typeof quality !== "string") return undefined;
@@ -354,10 +370,11 @@ export function videoQualityShortEdge(quality) {
 }
 
 /**
- * The seconds an upscale is billed and sent upstream for a source video: its measured duration to a tenth of a second,
- * rounded up to whole seconds, so a 10.01-second probe of a 10-second clip stays 10 while 10.2 seconds becomes 11.
+ * The seconds a video toolbar operation (upscale, depth) is billed and sent upstream for its source video: the measured
+ * duration to a tenth of a second, rounded up to whole seconds, so a 10.01-second probe of a 10-second clip stays 10 while
+ * 10.2 seconds becomes 11.
  */
-export function upscaleBilledSeconds(durationMs) {
+export function sourceVideoBilledSeconds(durationMs) {
   if (typeof durationMs !== "number" || !Number.isFinite(durationMs) || durationMs <= 0) return undefined;
   return Math.max(1, Math.ceil(Math.round(durationMs / 100) / 10));
 }
@@ -375,10 +392,10 @@ export function videoUpscaleTierBlock(upscale, quality, widthPx, heightPx) {
   return undefined;
 }
 
-// A video upscale takes one source video, is billed for that video's own length and offers only the tiers its size allows.
-function checkVideoUpscale(interaction, value, metadata, issues) {
-  const upscale = videoUpscaleOperation(interaction.referenceLimits);
-  if (!upscale) return;
+// A video toolbar operation takes one source video and is billed for that video's own length; an upscale also offers only
+// the tiers the source's size allows.
+function checkVideoToolOperation(interaction, value, metadata, issues) {
+  if (!videoToolOperation(interaction.referenceLimits)) return;
   const videos = metadata.filter((entry) => entry.mediaType === "VIDEO");
   if (videos.length === 0) {
     add(issues, CatalogRequestIssueCode.REFERENCE_COUNT_BELOW_MINIMUM, "inputAssetIds", { mediaKind: "video", actual: 0, minimum: 1 });
@@ -386,9 +403,11 @@ function checkVideoUpscale(interaction, value, metadata, issues) {
   }
   const source = videos[0];
   const details = { mediaKind: "video", ...(source.assetId ? { assetId: source.assetId } : { assetIndex: source.assetIndex }) };
-  const seconds = upscaleBilledSeconds(source.durationMs);
+  const seconds = sourceVideoBilledSeconds(source.durationMs);
   if (seconds === undefined) addMissingMetadata(issues, "durationMs", details);
   else if (value.durationSeconds !== seconds) add(issues, CatalogRequestIssueCode.PARAMETER_VALUE_UNSUPPORTED, "durationSeconds", { actual: issueValue(value.durationSeconds), allowed: [seconds] });
+  const upscale = videoUpscaleOperation(interaction.referenceLimits);
+  if (!upscale) return;
   const block = videoUpscaleTierBlock(upscale, value.quality, source.widthPx, source.heightPx);
   if (block) add(issues, CatalogRequestIssueCode.PARAMETER_VALUE_UNSUPPORTED, "quality", { ...details, actual: value.quality, reason: block, sourceShortEdgePx: Math.min(source.widthPx, source.heightPx) });
 }
@@ -419,7 +438,7 @@ export function validateCatalogRequest({ model, interaction, request = {} } = {}
   const metadata = metadataFromRequest(value, issues);
   checkMedia(capability, metadata, issues, value.mode, value.durationSeconds ?? object(capability.defaultParams).durationSeconds);
   checkImageCombinations(capability, value, metadata, issues);
-  checkVideoUpscale(capability, value, metadata, issues);
+  checkVideoToolOperation(capability, value, metadata, issues);
   return { ok: issues.length === 0, issues, validatorVersion: REQUEST_VALIDATOR_VERSION };
 }
 

@@ -1,5 +1,5 @@
 /** Catalog definition rules shared by the repository check and Cloud. */
-import { collapsePromptWhitespaceIssue, rewriteFramePromptReferencesIssue, defaultParamsIssues, credentialHeaderName, idempotencyHeaderIssue, imageTokenEstimateIssue, isAspectRatio, isPromptReferenceFormat, profileStatesIssue, videoTokenEstimateIssue, VIDEO_ESTIMATE_METHODS, IMAGE_OUTPUT_ESTIMATE_METHODS, IMAGE_REFERENCE_ESTIMATE_METHODS, PROMPT_REFERENCE_FORMAT_KINDS, PROMPT_TOKENIZERS, REQUEST_VALIDATOR_DURATION_FIELDS, REQUEST_VALIDATOR_MEDIA_CONSTRAINT_FIELDS, REQUEST_VALIDATOR_OPTION_FIELDS, REQUEST_VALIDATOR_OPTION_TYPES, REQUEST_VALIDATOR_OPTION_VALUE_FIELDS, REQUEST_VALIDATOR_PARAM_SCHEMA_FIELDS, REQUEST_VALIDATOR_REFERENCE_LIMIT_FIELDS, TOKEN_USAGE_CATEGORIES, videoQualityShortEdge, videoUpscaleOperation } from "./index.mjs";
+import { collapsePromptWhitespaceIssue, rewriteFramePromptReferencesIssue, defaultParamsIssues, credentialHeaderName, idempotencyHeaderIssue, imageTokenEstimateIssue, isAspectRatio, isPromptReferenceFormat, profileStatesIssue, videoTokenEstimateIssue, VIDEO_ESTIMATE_METHODS, IMAGE_OUTPUT_ESTIMATE_METHODS, IMAGE_REFERENCE_ESTIMATE_METHODS, PROMPT_REFERENCE_FORMAT_KINDS, PROMPT_TOKENIZERS, REQUEST_VALIDATOR_DURATION_FIELDS, REQUEST_VALIDATOR_MEDIA_CONSTRAINT_FIELDS, REQUEST_VALIDATOR_OPTION_FIELDS, REQUEST_VALIDATOR_OPTION_TYPES, REQUEST_VALIDATOR_OPTION_VALUE_FIELDS, REQUEST_VALIDATOR_PARAM_SCHEMA_FIELDS, REQUEST_VALIDATOR_REFERENCE_LIMIT_FIELDS, TOKEN_USAGE_CATEGORIES, videoQualityShortEdge, videoToolOperation } from "./index.mjs";
 
 const ID = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
 const PROFILE_ID = /^[a-z0-9]+(?:[.-][a-z0-9]+)*$/;
@@ -230,7 +230,7 @@ const IMAGE_OPERATION_FIELDS = ["camera-angle", "relight", "region-edit"];
 // The compiler decides how the boxes reach the model, so an unknown one could not be compiled on the canvas.
 const REGION_EDIT_COMPILERS = ["canvas.semantic.region-edit.bbox.v1", "canvas.semantic.region-edit.marked-image.v1"];
 const IMAGE_OPERATION_MODES = new Set(["prompt", "native"]);
-const VIDEO_OPERATION_FIELDS = ["upscale"];
+const VIDEO_OPERATION_FIELDS = ["upscale", "depth"];
 
 function finiteNumber(value, location, integer = false) {
   if (typeof value !== "number" || !Number.isFinite(value) || (integer && !Number.isSafeInteger(value)) || value < 0) {
@@ -532,12 +532,13 @@ function validateMediaConstraints(raw, location) {
   return constraints;
 }
 
-// An upscale model only upscales: one source video in, no prompt, one result billed for the source's own seconds, and a
-// target resolution it can compare with the source's short edge.
-function validateVideoUpscaleModel(productKey, capability, interaction) {
+// A video toolbar model (upscale, depth) does only that: one source video in, no prompt, one result billed for the source's
+// own seconds. An upscale also lists target resolutions it can compare with the source's short edge; a depth video keeps
+// the source's size, so it lists none.
+function validateVideoToolModel(productKey, capability, interaction, operation) {
   const limits = interaction.referenceLimits;
   const schema = interaction.paramSchema;
-  const location = `Model ${productKey} declares videoOperations.upscale`;
+  const location = `Model ${productKey} declares videoOperations.${operation}`;
   if (capability !== "video.generate") fail(`${location} but is not a video model`);
   if (limits.supportsVideoReference !== true || limits.maxVideoReferences !== 1) fail(`${location}; it must accept exactly one reference video`);
   for (const field of ["supportsTextToVideo", "supportsImageToVideo", "supportsStartEndFrames", "supportsImageReference", "supportsAudioReference"]) {
@@ -547,9 +548,14 @@ function validateVideoUpscaleModel(productKey, capability, interaction) {
     if (limits[field] !== undefined && limits[field] !== 0) fail(`${location}; ${field} must be 0`);
   }
   if (schema.maxBatchSize !== 1) fail(`${location}; paramSchema.maxBatchSize must be 1`);
-  const qualities = array(schema.qualities, `${location}: paramSchema.qualities`, 1);
-  const unknown = qualities.filter((quality) => videoQualityShortEdge(quality) === undefined);
-  if (unknown.length) fail(`${location}; qualities ${unknown.join(", ")} have no resolution to compare with the source`);
+  if (operation === "upscale") {
+    const qualities = array(schema.qualities, `${location}: paramSchema.qualities`, 1);
+    const unknown = qualities.filter((quality) => videoQualityShortEdge(quality) === undefined);
+    if (unknown.length) fail(`${location}; qualities ${unknown.join(", ")} have no resolution to compare with the source`);
+  } else if (schema.qualities !== undefined) {
+    fail(`${location}; it must not set paramSchema.qualities, since the result keeps the source's size`);
+  }
+  // The range's maximum is the longest source the model takes; administrators change it as model configuration.
   const range = object(schema.durationRange, `${location}: paramSchema.durationRange`);
   if (range.step !== undefined && range.step !== 1) fail(`${location}; durationRange.step must be 1, since it bills the source's own seconds`);
   // The seconds are the source's whatever the tier, so one range covers every tier.
@@ -591,6 +597,9 @@ function validateReferenceLimits(raw, location) {
       exactKeys(upscale, ["sameResolution"], `${location}.videoOperations.upscale`);
       if (typeof upscale.sameResolution !== "boolean") fail(`${location}.videoOperations.upscale.sameResolution must be a boolean`);
     }
+    if (operations.depth !== undefined) exactKeys(object(operations.depth, `${location}.videoOperations.depth`), [], `${location}.videoOperations.depth`);
+    // The toolbar offers a model for one operation, and its result node shows which one ran.
+    if (Object.keys(operations).length > 1) fail(`${location}.videoOperations must declare only one operation`);
   }
   if (limits.minPromptCharacters !== undefined && limits.maxPromptCharacters !== undefined && limits.minPromptCharacters > limits.maxPromptCharacters) {
     fail(`${location}.minPromptCharacters must not exceed maxPromptCharacters`);
@@ -834,7 +843,8 @@ export function validateCatalogDefinitions(read, options = {}) {
     if (value.capability === "image.generate" && Number(referenceLimits.maxImageReferences ?? 0) >= 1 && referenceLimits.imageOperations === undefined) {
       fail(`Model ${productKey} must declare imageOperations; image models support camera-angle and relight by default and opt out with an explicit declaration`);
     }
-    if (videoUpscaleOperation(referenceLimits)) validateVideoUpscaleModel(productKey, value.capability, interaction);
+    const videoTool = videoToolOperation(referenceLimits);
+    if (videoTool) validateVideoToolModel(productKey, value.capability, interaction, videoTool);
     if (paramSchema.usageEstimate !== undefined) validateTokenBilledModel(productKey, value.capability, interaction, channel.profile);
     if (paramSchema.tokenUsageCategories?.includes("totalWithVideoInput") && !(Number(referenceLimits.maxVideoReferences ?? 0) >= 1)) fail(`Model ${productKey} prices a video input but accepts no reference video`);
     return value;
