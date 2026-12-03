@@ -98,6 +98,8 @@ const providerCall = {
   outputIndices: [0],
   callType: 'SUBMIT',
   attemptCount: 1,
+  retryNumber: null,
+  retried: false,
   chainState: 'RESPONDED',
   providerName: 'HFSY',
   channelCode: 'Image',

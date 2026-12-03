@@ -11341,6 +11341,25 @@
     "Invite code created, but it could not be revealed": "招待コードを作成しましたが、表示できませんでした",
     "Admin version kept": "管理画面版を保持",
     "{{count}} admin versions kept": "管理画面版を保持 {{count}} 件",
-    "Admin versions kept, different from the Bundle": "保持する管理画面版（カタログパッケージと異なり、上書きしない）"
+    "Admin versions kept, different from the Bundle": "保持する管理画面版（カタログパッケージと異なり、上書きしない）",
+    "Retry a refused submission": "拒否された送信の再試行",
+    "Only a submission the upstream refuses outright is sent again; a timeout or an unknown outcome is never retried.": "アップストリームが明確に拒否した送信だけを再送します。タイムアウトや結果不明のものは再試行しません。",
+    "Retry count": "再試行回数",
+    "Do not retry": "再試行しない",
+    "Wait before each retry (seconds)": "再試行前の待機（秒）",
+    "Refusal codes to retry": "再試行する拒否コード",
+    "Retry any refusal code": "すべての拒否コードで再試行",
+    "Codes to retry": "再試行するコード",
+    "Separate several with commas, such as 421.": "複数ある場合はカンマで区切ります（例：421）。",
+    "HTTP statuses to retry": "再試行する HTTP ステータス",
+    "From 400 to 599, separated by commas, such as 429. A status whose outcome is unknown is never retried.": "400〜599 をカンマ区切りで入力します（例：429）。結果不明のステータスは再試行しません。",
+    "Enter 1 to 60 seconds": "1〜60 秒を入力してください",
+    "Enter the refusal code path to retry refusal codes": "拒否コードで再試行するには拒否コードのパスを入力してください",
+    "Choose which refusals are retried": "再試行する拒否を選択してください",
+    "List 1 to 20 codes": "コードを 1〜20 個入力してください",
+    "List 1 to 20 HTTP statuses from 400 to 599": "400〜599 の HTTP ステータスを 1〜20 個入力してください",
+    "List each status once": "各ステータスは 1 回だけ入力してください",
+    "Automatic retry {{count}}": "自動再試行 {{count}} 回目",
+    "Retried automatically": "自動で再試行済み"
   }
 }

@@ -11341,6 +11341,25 @@
     "Invite code created, but it could not be revealed": "Đã tạo mã mời nhưng không thể hiển thị",
     "Admin version kept": "Giữ phiên bản quản trị",
     "{{count}} admin versions kept": "{{count}} phiên bản quản trị được giữ",
-    "Admin versions kept, different from the Bundle": "Phiên bản quản trị được giữ (khác gói, không ghi đè)"
+    "Admin versions kept, different from the Bundle": "Phiên bản quản trị được giữ (khác gói, không ghi đè)",
+    "Retry a refused submission": "Gửi lại khi bị từ chối",
+    "Only a submission the upstream refuses outright is sent again; a timeout or an unknown outcome is never retried.": "Chỉ gửi lại yêu cầu bị phía trên từ chối rõ ràng; hết thời gian chờ hoặc kết quả không rõ thì không thử lại.",
+    "Retry count": "Số lần thử lại",
+    "Do not retry": "Không thử lại",
+    "Wait before each retry (seconds)": "Chờ trước mỗi lần thử lại (giây)",
+    "Refusal codes to retry": "Mã từ chối cần thử lại",
+    "Retry any refusal code": "Thử lại với mọi mã từ chối",
+    "Codes to retry": "Các mã cần thử lại",
+    "Separate several with commas, such as 421.": "Phân tách nhiều mã bằng dấu phẩy, ví dụ 421.",
+    "HTTP statuses to retry": "Mã trạng thái HTTP cần thử lại",
+    "From 400 to 599, separated by commas, such as 429. A status whose outcome is unknown is never retried.": "Từ 400 đến 599, phân tách bằng dấu phẩy, ví dụ 429. Mã có kết quả không rõ sẽ không được thử lại.",
+    "Enter 1 to 60 seconds": "Nhập từ 1 đến 60 giây",
+    "Enter the refusal code path to retry refusal codes": "Nhập đường dẫn mã từ chối để thử lại theo mã từ chối",
+    "Choose which refusals are retried": "Chọn các trường hợp từ chối cần thử lại",
+    "List 1 to 20 codes": "Liệt kê từ 1 đến 20 mã",
+    "List 1 to 20 HTTP statuses from 400 to 599": "Liệt kê từ 1 đến 20 mã trạng thái HTTP từ 400 đến 599",
+    "List each status once": "Mỗi mã trạng thái chỉ ghi một lần",
+    "Automatic retry {{count}}": "Tự động thử lại lần {{count}}",
+    "Retried automatically": "Đã tự động thử lại"
   }
 }

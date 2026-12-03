@@ -15,6 +15,7 @@ import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 
 import { movePollTaskId, type ChannelDraft } from '../../catalog-channel-draft'
 import { OperationFields } from './ChannelFormParts'
+import { ChannelSubmitRetryFields } from './ChannelSubmitRetryFields'
 import { EditField, FoldTrigger, EditSection, SwitchField } from './EditFields'
 
 function SubHead(props: { title: string; note?: string }) {
@@ -355,6 +356,7 @@ export function ChannelResponseSection(props: {
           onChange={(value) => set({ successCodes: value })}
         />
       ) : null}
+      <ChannelSubmitRetryFields draft={draft} set={set} errorOf={errorOf} />
       <SubHead
         title={t('Usage')}
         note={t('Needed only when billing by Token.')}

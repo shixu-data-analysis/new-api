@@ -11341,6 +11341,25 @@
     "Invite code created, but it could not be revealed": "邀請碼已建立，但無法顯示",
     "Admin version kept": "保留管理端版本",
     "{{count}} admin versions kept": "{{count}} 個保留管理端版本",
-    "Admin versions kept, different from the Bundle": "保留管理端版本（與目錄包不同，未覆蓋）"
+    "Admin versions kept, different from the Bundle": "保留管理端版本（與目錄包不同，未覆蓋）",
+    "Retry a refused submission": "提交被拒後重試",
+    "Only a submission the upstream refuses outright is sent again; a timeout or an unknown outcome is never retried.": "只重發被上游明確拒絕的提交；逾時或結果不明的不重試。",
+    "Retry count": "重試次數",
+    "Do not retry": "不重試",
+    "Wait before each retry (seconds)": "每次重試前等待（秒）",
+    "Refusal codes to retry": "重試的拒絕碼",
+    "Retry any refusal code": "任何拒絕碼都重試",
+    "Codes to retry": "要重試的碼",
+    "Separate several with commas, such as 421.": "多個用逗號分隔，如 421。",
+    "HTTP statuses to retry": "要重試的 HTTP 狀態碼",
+    "From 400 to 599, separated by commas, such as 429. A status whose outcome is unknown is never retried.": "400–599，多個用逗號分隔，如 429。結果不明的狀態碼不會重試。",
+    "Enter 1 to 60 seconds": "請輸入 1–60 秒",
+    "Enter the refusal code path to retry refusal codes": "重試拒絕碼需要先填寫拒絕碼路徑",
+    "Choose which refusals are retried": "請選擇要重試的拒絕",
+    "List 1 to 20 codes": "列出 1–20 個碼",
+    "List 1 to 20 HTTP statuses from 400 to 599": "列出 1–20 個 400–599 的 HTTP 狀態碼",
+    "List each status once": "每個狀態碼只寫一次",
+    "Automatic retry {{count}}": "自動重試第 {{count}} 次",
+    "Retried automatically": "已自動重試"
   }
 }

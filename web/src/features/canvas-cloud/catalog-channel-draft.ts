@@ -6,7 +6,11 @@ it under the terms of the GNU Affero General Public License as
 published by the Free Software Foundation, either version 3 of the
 License, or (at your option) any later version.
 */
-import { businessCodeIssue } from '@pixmiao/model-catalog/catalog-definitions'
+import {
+  businessCodeIssue,
+  submitRetryIssue,
+  type SubmitRetry,
+} from '@pixmiao/model-catalog/catalog-definitions'
 
 import {
   compileParts,
@@ -420,6 +424,16 @@ export interface ChannelDraft {
   refusalCodePath: string
   /** The codes of an accepted request, comma separated. */
   successCodes: string
+  /** How many times a refused submission is sent again (advanced.request.submitRetry), 1-3; '' for never. */
+  retryTimes: string
+  /** Seconds to wait before each retry. */
+  retryDelaySeconds: string
+  /** Every refusing business code is retried. */
+  retryAnyCode: boolean
+  /** The business codes retried, comma separated. */
+  retryCodes: string
+  /** The HTTP statuses retried, comma separated. */
+  retryHttpStatuses: string
   states: Record<'pending' | 'running' | 'succeeded' | 'failed', string>
   usageProtocol: string
   streaming: boolean
@@ -575,14 +589,96 @@ function businessCodeOf(
   )?.success
   return {
     path: pathToPointer(draft.refusalCodePath),
-    success: toList(draft.successCodes).map((code) => {
-      const kept = baseCodes?.find((entry) => String(entry) === code)
-      if (kept !== undefined) return kept
-      return Number.isSafeInteger(Number(code)) && String(Number(code)) === code
-        ? Number(code)
-        : code
-    }),
+    success: typedCodes(draft.successCodes, baseCodes),
   }
+}
+
+/**
+ * Business codes as the Profile writes them: a code the base already lists keeps the base's type, a new code written as a
+ * plain integer is a number, and any other text stays text.
+ */
+function typedCodes(
+  text: string,
+  baseCodes: Array<string | number> | undefined
+): Array<string | number> {
+  return toList(text).map((code) => {
+    const kept = baseCodes?.find((entry) => String(entry) === code)
+    if (kept !== undefined) return kept
+    return Number.isSafeInteger(Number(code)) && String(Number(code)) === code
+      ? Number(code)
+      : code
+  })
+}
+
+/** The form's automatic retry of a refused submission as the Profile writes it, or undefined when it retries none. */
+function submitRetryOf(
+  draft: ChannelDraft,
+  base?: CatalogJson | null
+): SubmitRetry | undefined {
+  if (!draft.retryTimes) return undefined
+  const baseCodes = (
+    (
+      (base?.advanced as CatalogJson | undefined)?.request as
+        | CatalogJson
+        | undefined
+    )?.submitRetry as SubmitRetry | undefined
+  )?.when.businessCodes
+  const codes = draft.retryAnyCode ? '' : draft.retryCodes.trim()
+  const statuses = draft.retryHttpStatuses.trim()
+  return {
+    maxRetries: Number(draft.retryTimes),
+    delayMs: Math.round(Number(draft.retryDelaySeconds) * 1000),
+    when: {
+      ...(draft.retryAnyCode ? { anyBusinessCode: true as const } : {}),
+      ...(codes ? { businessCodes: typedCodes(codes, baseCodes) } : {}),
+      ...(statuses ? { httpStatuses: toList(statuses).map(Number) } : {}),
+    },
+  }
+}
+
+function submitRetryIssues(draft: ChannelDraft): ChannelIssue[] {
+  const retry = submitRetryOf(draft)
+  if (!retry) return []
+  // The shared check decides; the form only says which field to fix.
+  const issue = submitRetryIssue(retry, {
+    businessCode: businessCodeOf(draft),
+  })
+  if (!issue) return []
+  if (issue.includes('.delayMs')) {
+    return [{ path: 'retryDelaySeconds', key: 'Enter 1 to 60 seconds' }]
+  }
+  if (issue.includes('declares no businessCode')) {
+    return [
+      {
+        path: 'refusalCodePath',
+        key: 'Enter the refusal code path to retry refusal codes',
+      },
+    ]
+  }
+  if (issue.includes('.when.businessCodes')) {
+    return [
+      {
+        path: 'retryCodes',
+        key: codeListMessage(issue, 'List 1 to 20 codes') ?? issue,
+      },
+    ]
+  }
+  if (issue.includes('.when.httpStatuses')) {
+    return [
+      {
+        path: 'retryHttpStatuses',
+        key: issue.includes('lists a status twice')
+          ? 'List each status once'
+          : 'List 1 to 20 HTTP statuses from 400 to 599',
+      },
+    ]
+  }
+  return [
+    {
+      path: draft.refusalCodePath.trim() ? 'retryCodes' : 'retryHttpStatuses',
+      key: 'Choose which refusals are retried',
+    },
+  ]
 }
 
 function businessCodeIssues(draft: ChannelDraft): ChannelIssue[] {
@@ -607,21 +703,23 @@ function businessCodeIssues(draft: ChannelDraft): ChannelIssue[] {
   if (issue.includes('.path')) {
     return [{ path: 'refusalCodePath', key: 'Enter a path such as code' }]
   }
-  const key = SUCCESS_CODE_MESSAGES.find(([marker]) =>
-    issue.includes(marker)
-  )?.[1]
-  return [{ path: 'successCodes', key: key ?? issue }]
+  return [
+    {
+      path: 'successCodes',
+      key: codeListMessage(issue, 'List 1 to 20 success codes') ?? issue,
+    },
+  ]
 }
 
-// The shared businessCodeIssue's success code rules, by the words of its message.
-const SUCCESS_CODE_MESSAGES: Array<[string, string]> = [
-  ['must list 1-', 'List 1 to 20 success codes'],
-  ['lists a code twice', 'List each code once'],
-  [
-    'must be integers or strings',
-    'Write each code as an integer or up to 64 characters without spaces',
-  ],
-]
+// The shared code list rules (success codes and retried codes), by the words of their message.
+function codeListMessage(issue: string, countKey: string): string | undefined {
+  if (issue.includes('must list 1-')) return countKey
+  if (issue.includes('lists a code twice')) return 'List each code once'
+  if (issue.includes('must be integers or strings')) {
+    return 'Write each code as an integer or up to 64 characters without spaces'
+  }
+  return undefined
+}
 
 function pointersAsPaths(value: unknown): string {
   return [value ?? []]
@@ -721,8 +819,16 @@ export function withChatStreaming(
     streaming,
     rows: streaming ? [...rows, STREAM_OPTIONS] : rows,
     outputPaths: streaming ? STREAM_OUTPUT : '',
-    // A streamed answer is never read as one JSON answer, so a refusal code cannot apply (the shared check refuses it).
-    ...(streaming ? { refusalCodePath: '', successCodes: '' } : {}),
+    // A streamed answer is never read as one JSON answer, so a refusal code cannot apply (the shared check refuses it),
+    // nor can a retry of one.
+    ...(streaming
+      ? {
+          refusalCodePath: '',
+          successCodes: '',
+          retryAnyCode: false,
+          retryCodes: '',
+        }
+      : {}),
   }
 }
 
@@ -802,6 +908,11 @@ export function blankChannelDraft(capability: string): ChannelDraft {
     errorPaths: isChat ? 'error.message' : '',
     refusalCodePath: '',
     successCodes: '',
+    retryTimes: '',
+    retryDelaySeconds: '5',
+    retryAnyCode: false,
+    retryCodes: '',
+    retryHttpStatuses: '',
     states: { pending: '', running: '', succeeded: '', failed: '' },
     usageProtocol: isChat ? 'OPENAI_CHAT' : '',
     streaming: isChat,
@@ -834,6 +945,7 @@ export function channelDraftFrom(
   const businessCode = response.businessCode as unknown as
     | BusinessCode
     | undefined
+  const submitRetry = request.submitRetry as unknown as SubmitRetry | undefined
   const map = (profile.map ?? {}) as Record<string, CatalogJson | undefined>
   const states = (profile.states ?? {}) as Record<string, string[] | undefined>
   const roleMap = (media.roleMap ?? {}) as unknown as RoleMap
@@ -909,6 +1021,11 @@ export function channelDraftFrom(
     errorPaths: ((response.errorPaths ?? []) as string[]).join(', '),
     refusalCodePath: businessCode ? pointerToPath(businessCode.path) : '',
     successCodes: businessCode ? businessCode.success.join(', ') : '',
+    retryTimes: submitRetry ? String(submitRetry.maxRetries) : '',
+    retryDelaySeconds: submitRetry ? String(submitRetry.delayMs / 1000) : '5',
+    retryAnyCode: submitRetry?.when.anyBusinessCode === true,
+    retryCodes: (submitRetry?.when.businessCodes ?? []).join(', '),
+    retryHttpStatuses: (submitRetry?.when.httpStatuses ?? []).join(', '),
     states: {
       pending: (states.pending ?? []).join(', '),
       running: (states.running ?? []).join(', '),
@@ -1076,6 +1193,9 @@ export function buildProfile(
   if (draft.maxMultipartBytes.trim()) {
     request.maxMultipartBytes = Number(draft.maxMultipartBytes)
   } else delete request.maxMultipartBytes
+  const submitRetry = submitRetryOf(draft, base)
+  if (submitRetry) request.submitRetry = submitRetry
+  else delete request.submitRetry
   const anyFormat = [
     draft.promptImage,
     draft.promptVideo,
@@ -1479,7 +1599,7 @@ export function channelIssues(
   if (!/^\/\S*$/.test(draft.submit.path.trim())) {
     issues.push({ path: 'submit.path', key: 'Enter a path that starts with /' })
   }
-  issues.push(...businessCodeIssues(draft))
+  issues.push(...businessCodeIssues(draft), ...submitRetryIssues(draft))
   if (draft.workflow !== 'sync') {
     if (!/^\/\S*$/.test(draft.poll.path.trim())) {
       issues.push({ path: 'poll.path', key: 'Enter a path that starts with /' })
