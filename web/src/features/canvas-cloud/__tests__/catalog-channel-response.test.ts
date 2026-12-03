@@ -578,3 +578,27 @@ describe('the refusal code of a streamed chat answer', () => {
     ).toEqual(['List 1 to 20 success codes'])
   })
 })
+
+// The pasted-answer check reads a refusing business code first, as the Executor does (review round 5).
+describe('a pasted answer with a refusal code', () => {
+  const profile = () =>
+    profileOf({ ...videoTask(), refusalCodePath: 'code', successCodes: '0' })
+
+  it('reports the refusal instead of the task ID it would otherwise read', () => {
+    expect(
+      readResponseSample(
+        profile(),
+        '{"code":301,"msg":"busy","data":{"id":"x"}}',
+        'submit'
+      )
+    ).toEqual([
+      { what: 'refusal', found: ['301'], path: 'code', tried: [], bad: true },
+    ])
+  })
+
+  it('reads an accepted answer as before', () => {
+    expect(
+      readResponseSample(profile(), '{"code":0,"data":{"id":"x"}}', 'submit')
+    ).toMatchObject([{ what: 'taskId', found: ['x'], bad: false }])
+  })
+})

@@ -9,6 +9,8 @@ License, or (at your option) any later version.
 // What the preview of a Channel form shows after the example request: the
 // upload and poll requests, the answers the paths expect, and a pasted answer
 // read with those paths. Nothing here calls the upstream.
+import { refusedBusinessCode } from '@pixmiao/model-catalog/catalog-definitions'
+
 import {
   pointerToPath,
   POLL_ID,
@@ -244,7 +246,8 @@ export function sampleResponse(
 
 /** One value read from a pasted answer: the path that read it, or every path tried. */
 export interface ResponseReading {
-  what: 'taskId' | 'status' | 'result' | 'error'
+  /** `refusal`: the answer carries a business code that refuses the request, which the Executor reads first. */
+  what: 'refusal' | 'taskId' | 'status' | 'result' | 'error'
   found: unknown[]
   path?: string
   tried: string[]
@@ -281,6 +284,22 @@ export function readResponseSample(
   const response = (
     value && typeof value === 'object' && !Array.isArray(value) ? value : {}
   ) as CatalogJson
+  // As fetchJson does, a refusing business code decides before anything else is read.
+  const businessCode = dotted(profile, 'advanced.response.businessCode') as
+    | { path: string; success: Array<string | number> }
+    | undefined
+  const refused = refusedBusinessCode(response, businessCode)
+  if (businessCode && refused !== undefined) {
+    return [
+      {
+        what: 'refusal',
+        found: [refused],
+        path: shownPath(businessCode.path),
+        tried: [],
+        bad: true,
+      },
+    ]
+  }
   const byPointer = (
     what: 'taskId' | 'status',
     candidate: unknown,

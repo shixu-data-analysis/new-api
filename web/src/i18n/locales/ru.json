@@ -9919,6 +9919,8 @@
     "Enter the upstream model ID": "Введите ID вышестоящей модели",
     "Error paths": "Пути ошибок",
     "Refusal code path": "Путь к коду отказа",
+    "{{code}}: the upstream refused the request, so the task fails (from {{path}})": "{{code}}: апстрим отклонил запрос, задача завершается ошибкой (из {{path}})",
+    "{{code}}: the upstream refused the query, so the task queries again (from {{path}})": "{{code}}: апстрим отклонил запрос статуса, задача запросит снова (из {{path}})",
     "Only for an upstream that refuses a request with HTTP 200 and a code in the body, such as code; leave empty otherwise.": "Только для апстрима, который отклоняет запрос с HTTP 200 и кодом в теле, например code; иначе оставьте пустым.",
     "Success codes": "Коды успеха",
     "The codes of an accepted request, such as 0; separate several with commas. Any other code fails the request.": "Коды принятого запроса, например 0; несколько разделяйте запятыми. Любой другой код считается отказом.",

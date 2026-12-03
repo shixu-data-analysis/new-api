@@ -9919,6 +9919,8 @@
     "Enter the upstream model ID": "上流モデル ID を入力してください",
     "Error paths": "エラーパス",
     "Refusal code path": "拒否コードのパス",
+    "{{code}}: the upstream refused the request, so the task fails (from {{path}})": "{{code}}：上流がこの要求を拒否したため、タスクは失敗になります（{{path}} から読み取り）",
+    "{{code}}: the upstream refused the query, so the task queries again (from {{path}})": "{{code}}：上流がこの照会を拒否したため、タスクは照会を続けます（{{path}} から読み取り）",
     "Only for an upstream that refuses a request with HTTP 200 and a code in the body, such as code; leave empty otherwise.": "HTTP 200 とボディ内のコードで要求を拒否する上流にだけ使います（例：code）。それ以外は空欄にしてください。",
     "Success codes": "成功コード",
     "The codes of an accepted request, such as 0; separate several with commas. Any other code fails the request.": "要求が受け付けられたことを示すコード（例：0）。複数はカンマで区切ります。それ以外のコードでは要求を失敗として扱います。",

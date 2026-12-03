@@ -237,6 +237,7 @@ function ResponseCheck(props: {
     }
   }, [checked, props.profile, props.stage])
   const names = {
+    refusal: t('Refusal code path'),
     taskId: t('Task ID'),
     status: t('Status'),
     result: t('Result'),
@@ -251,6 +252,15 @@ function ResponseCheck(props: {
   const asText = (value: unknown) =>
     typeof value === 'object' ? JSON.stringify(value) : String(value)
   const valueOf = (reading: ResponseReading) => {
+    // A task fails on a refused submit and queries again after a refused query (resolveExecutionStatus in Cloud).
+    if (reading.what === 'refusal') {
+      return t(
+        props.stage === 'submit'
+          ? '{{code}}: the upstream refused the request, so the task fails (from {{path}})'
+          : '{{code}}: the upstream refused the query, so the task queries again (from {{path}})',
+        { code: String(reading.found[0]), path: reading.path }
+      )
+    }
     if (reading.refusedPath !== undefined) {
       return t('A real call cannot read this path: {{path}}', {
         path: reading.refusedPath,

@@ -9919,6 +9919,8 @@
     "Enter the upstream model ID": "請填寫上游模型 ID",
     "Error paths": "錯誤路徑",
     "Refusal code path": "拒絕碼路徑",
+    "{{code}}: the upstream refused the request, so the task fails (from {{path}})": "{{code}}：上游拒絕了這次請求，任務按失敗處理（讀自 {{path}}）",
+    "{{code}}: the upstream refused the query, so the task queries again (from {{path}})": "{{code}}：上游拒絕了這次查詢，任務會繼續查詢（讀自 {{path}}）",
     "Only for an upstream that refuses a request with HTTP 200 and a code in the body, such as code; leave empty otherwise.": "只用於以 HTTP 200 加回應主體裡的碼表示拒絕的上游，例如 code；其他上游留空。",
     "Success codes": "成功碼",
     "The codes of an accepted request, such as 0; separate several with commas. Any other code fails the request.": "表示請求被接受的碼，例如 0；多個用逗號分隔。出現其他碼時請求按失敗處理。",
