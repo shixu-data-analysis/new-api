@@ -17,6 +17,8 @@ export declare function referenceLimitsIssue(value: unknown, location?: string):
 export declare function credentialBodyField(schema: unknown, resolve?: (value: unknown) => unknown): { field?: string; issue?: string };
 /** The first invalid credential field marking of an OpenAPI document, or undefined. */
 export declare function credentialBodyFieldIssue(document: unknown): string | undefined;
+/** The first problem of a Profile's `advanced.request.pollBody`, or undefined when it is valid or absent. */
+export declare function pollBodyIssue(value: unknown, location?: string): string | undefined;
 /** The first problem of a Profile's `advanced.response.businessCode`, or undefined when it is valid or absent. */
 export declare function businessCodeIssue(value: unknown, location?: string): string | undefined;
 /** The code by which an upstream answer refuses the request, or undefined when the answer has none or a success code. */

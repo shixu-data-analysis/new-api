@@ -241,8 +241,8 @@ function validateRequestOptions(profile, request, location) {
   if (whitespaceIssue) fail(`${location}.${whitespaceIssue}`);
   const frameIssue = Object.hasOwn(request, "rewriteFramePromptReferences") ? rewriteFramePromptReferencesIssue(request.rewriteFramePromptReferences, profile.kind) : undefined;
   if (frameIssue) fail(`${location}.${frameIssue}`);
-  // A query body is a template like the submit body, so it must build a JSON object (DEPTH-VIDEO-001).
-  if (Object.hasOwn(request, "pollBody") && (!request.pollBody || typeof request.pollBody !== "object" || Array.isArray(request.pollBody))) fail(`${location}.pollBody must be a JSON object template`);
+  const pollBodyProblem = pollBodyIssue(request.pollBody, `${location}.pollBody`);
+  if (pollBodyProblem) fail(pollBodyProblem);
   // The credential header is checked once the Profile's OpenAPI security schemes are known.
   const issue = Object.hasOwn(request, "idempotencyHeader") ? idempotencyHeaderIssue(request.idempotencyHeader, profile.workflow) : undefined;
   if (issue) fail(`${location}.${issue}`);
@@ -762,6 +762,18 @@ export function referenceLimitsIssue(value, location = "referenceLimits") {
   } catch (error) {
     return error instanceof Error ? error.message : String(error);
   }
+}
+
+/**
+ * The first problem of a Profile's `advanced.request.pollBody` (DEPTH-VIDEO-001), or undefined (also when absent). The
+ * query body is a JSON object of body fields whose values are templates; a template expression at its top level ($ref,
+ * $call, $map …) could build something other than an object, so every top-level key names a field.
+ */
+export function pollBodyIssue(value, location = "advanced.request.pollBody") {
+  if (value === undefined) return undefined;
+  if (!value || typeof value !== "object" || Array.isArray(value)) return `${location} must be a JSON object of body fields`;
+  const expression = Object.keys(value).find((key) => key.startsWith("$"));
+  return expression ? `${location} must name body fields at its top level, not the template expression ${expression}` : undefined;
 }
 
 const MAX_BUSINESS_SUCCESS_CODES = 20;
