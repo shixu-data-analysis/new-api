@@ -16,6 +16,10 @@ export interface CanvasTaskCall {
   outputIndices: number[]
   callType: string
   attemptCount: number
+  /** This submission is the Nth automatic retry of a refused one (Profile submitRetry), or null. */
+  retryNumber: number | null
+  /** An automatic retry followed this refused submission. */
+  retried: boolean
   chainState: string
   providerName: string | null
   channelCode: string | null

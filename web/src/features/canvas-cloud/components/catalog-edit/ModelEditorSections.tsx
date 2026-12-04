@@ -9,6 +9,7 @@ License, or (at your option) any later version.
 import { PROMPT_GUIDE_MAX_CHARACTERS } from '@pixmiao/model-catalog/catalog-definitions'
 import {
   REQUEST_VALIDATOR_MEDIA_CONSTRAINT_FIELDS,
+  videoDepthOperation,
   videoUpscaleOperation,
 } from '@pixmiao/model-catalog/request-validator'
 import { useRef } from 'react'
@@ -1594,6 +1595,8 @@ export function ModelReferenceSection(
       ['referenceLimits', 'videoOperations'],
       next ? { upscale: next } : undefined
     )
+  // A model serves one toolbar operation: turning one on replaces the other (DEPTH-VIDEO-001).
+  const depth = Boolean(videoDepthOperation(limits))
   const setOperation = (operation: string, next: boolean) => {
     const value = { ...operations }
     if (next) {
@@ -1675,7 +1678,11 @@ export function ModelReferenceSection(
           <EditField
             label={t('Video upscale')}
             wide
-            error={fieldError(errors, ['referenceLimits', 'videoOperations'])}
+            error={
+              depth
+                ? undefined
+                : fieldError(errors, ['referenceLimits', 'videoOperations'])
+            }
             help={
               upscale
                 ? t(
@@ -1704,6 +1711,36 @@ export function ModelReferenceSection(
                   />
                 ) : null}
               </div>
+            )}
+          </EditField>
+          <EditField
+            label={t('Depth motion capture')}
+            wide
+            error={
+              depth
+                ? fieldError(errors, ['referenceLimits', 'videoOperations'])
+                : undefined
+            }
+            help={
+              depth
+                ? t(
+                    'A depth motion capture model takes one source video and no prompt, makes one result at the source size and bills the source length; turn the other video modes off and list no resolutions.'
+                  )
+                : undefined
+            }
+          >
+            {() => (
+              <SwitchField
+                label={t('Depth motion capture only')}
+                checked={depth}
+                disabled={!accepted.video && !depth}
+                onChange={(next) =>
+                  set(
+                    ['referenceLimits', 'videoOperations'],
+                    next ? { depth: {} } : undefined
+                  )
+                }
+              />
             )}
           </EditField>
           {notCarried.map((note) => (

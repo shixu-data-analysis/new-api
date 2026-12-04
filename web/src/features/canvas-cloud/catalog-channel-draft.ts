@@ -8,6 +8,12 @@ License, or (at your option) any later version.
 */
 // The Channel form's state: reads a Profile and contract into rows, and writes them back. Only what the form controls is
 // rewritten, so opening a Channel and changing nothing produces the same documents.
+import {
+  businessCodeIssue,
+  SUBMIT_RETRY_LIMITS,
+  submitRetryIssue,
+  type SubmitRetry,
+} from '@pixmiao/model-catalog/catalog-definitions'
 import { conversationProtocolOf } from '@pixmiao/model-catalog/request-validator'
 
 import {
@@ -399,7 +405,11 @@ export interface ChannelDraft {
   workflow: string
   submit: OperationDraft
   images: OperationDraft | null
-  poll: OperationDraft & { taskIdIn: 'path' | 'query'; queryName: string }
+  /** Where the query sends the task ID: a path placeholder, a query parameter (pollQuery) or a body field (pollBody). */
+  poll: OperationDraft & {
+    taskIdIn: 'path' | 'query' | 'body'
+    taskIdName: string
+  }
   prepareAsset: OperationDraft
   pollAsset: OperationDraft
   asset: Record<MediaKind, AssetPrepareDraft>
@@ -412,6 +422,20 @@ export interface ChannelDraft {
   statusPath: string
   outputPaths: string
   errorPaths: string
+  /** Where an upstream that refuses with HTTP 200 puts its code (advanced.response.businessCode), dotted; empty when none. */
+  refusalCodePath: string
+  /** The codes of an accepted request, comma separated. */
+  successCodes: string
+  /** How many times a refused submission is sent again (advanced.request.submitRetry), 1-3; '' for never. */
+  retryTimes: string
+  /** Seconds to wait before each retry. */
+  retryDelaySeconds: string
+  /** Every refusing business code is retried. */
+  retryAnyCode: boolean
+  /** The business codes retried, comma separated. */
+  retryCodes: string
+  /** The HTTP statuses retried, comma separated. */
+  retryHttpStatuses: string
   states: Record<'pending' | 'running' | 'succeeded' | 'failed', string>
   usageProtocol: string
   // The upstream fields of each reasoning level, as JSON text (advanced.request.reasoningLevels).
@@ -424,6 +448,9 @@ export interface ChannelDraft {
   promptImage: string
   promptVideo: string
   promptAudio: string
+  /** References bound to the first or last frame go out as the user wrote them (rewriteFramePromptReferences false), for
+   * an upstream that takes frames in their own fields and numbers only reference media; video only. */
+  frameReferencesAsWritten: boolean
   pollIntervalMs: string
   baseUrlMode: string
   /** The interface sends no prompt at all (an upscale takes only the source video), so none is asked for. */
@@ -444,21 +471,21 @@ export function movePollTaskId(
   taskIdIn: PollDraft['taskIdIn']
 ): PollDraft {
   const path = poll.path.trim()
-  if (taskIdIn === 'query') {
+  if (taskIdIn !== 'path') {
     const found = path.match(POLL_ID)
     if (!found) return { ...poll, taskIdIn }
     return {
       ...poll,
       taskIdIn,
       path: path.replace(`/${found[0]}`, '').replace(found[0], '') || '/',
-      queryName: found[1],
+      taskIdName: found[1],
     }
   }
   if (!path || POLL_ID.test(path)) return { ...poll, taskIdIn }
   return {
     ...poll,
     taskIdIn,
-    path: `${path.replace(/\/$/, '')}/{${poll.queryName.trim() || 'taskId'}}`,
+    path: `${path.replace(/\/$/, '')}/{${poll.taskIdName.trim() || 'taskId'}}`,
   }
 }
 
@@ -544,6 +571,167 @@ export function pointerToPath(pointer: string): string {
     .replaceAll('/', '.')
 }
 
+interface BusinessCode {
+  path: string
+  success: Array<string | number>
+}
+
+/**
+ * The form's refusal code as the Profile writes it. A code the base already lists keeps the base's type, so a Channel
+ * opened and saved unchanged stays the same; a new code written as a plain integer is a number, as upstreams send it, and
+ * any other text stays text, so "0000" keeps its zeros (codes compare as text).
+ */
+function businessCodeOf(
+  draft: ChannelDraft,
+  base?: CatalogJson | null
+): BusinessCode | undefined {
+  const entered = draft.refusalCodePath.trim() || draft.successCodes.trim()
+  if (!entered) return undefined
+  const baseCodes = (
+    (
+      (base?.advanced as CatalogJson | undefined)?.response as
+        | CatalogJson
+        | undefined
+    )?.businessCode as BusinessCode | undefined
+  )?.success
+  return {
+    path: pathToPointer(draft.refusalCodePath),
+    success: typedCodes(draft.successCodes, baseCodes),
+  }
+}
+
+/**
+ * Business codes as the Profile writes them: a code the base already lists keeps the base's type, a new code written as a
+ * plain integer is a number, and any other text stays text.
+ */
+function typedCodes(
+  text: string,
+  baseCodes: Array<string | number> | undefined
+): Array<string | number> {
+  return toList(text).map((code) => {
+    const kept = baseCodes?.find((entry) => String(entry) === code)
+    if (kept !== undefined) return kept
+    return Number.isSafeInteger(Number(code)) && String(Number(code)) === code
+      ? Number(code)
+      : code
+  })
+}
+
+/**
+ * The form's automatic retry of a refused submission as the Profile writes it, or undefined when it retries none. Refusal
+ * codes are read at the refusal code path, so the code conditions are written only with one, as the form shows them.
+ */
+function submitRetryOf(
+  draft: ChannelDraft,
+  base?: CatalogJson | null
+): SubmitRetry | undefined {
+  if (!draft.retryTimes) return undefined
+  const baseCodes = (
+    (
+      (base?.advanced as CatalogJson | undefined)?.request as
+        | CatalogJson
+        | undefined
+    )?.submitRetry as SubmitRetry | undefined
+  )?.when.businessCodes
+  const readsCodes = Boolean(draft.refusalCodePath.trim())
+  const anyCode = readsCodes && draft.retryAnyCode
+  const codes = readsCodes && !anyCode ? draft.retryCodes.trim() : ''
+  const statuses = draft.retryHttpStatuses.trim()
+  return {
+    maxRetries: Number(draft.retryTimes),
+    delayMs: Math.round(Number(draft.retryDelaySeconds) * 1000),
+    when: {
+      ...(anyCode ? { anyBusinessCode: true as const } : {}),
+      ...(codes ? { businessCodes: typedCodes(codes, baseCodes) } : {}),
+      ...(statuses ? { httpStatuses: toList(statuses).map(Number) } : {}),
+    },
+  }
+}
+
+function submitRetryIssues(draft: ChannelDraft): ChannelIssue[] {
+  const retry = submitRetryOf(draft)
+  if (!retry) return []
+  // The shared check decides; the form only says which field to fix.
+  const issue = submitRetryIssue(retry, {
+    businessCode: businessCodeOf(draft),
+  })
+  if (!issue) return []
+  if (issue.includes('.delayMs')) {
+    const [min, max] = SUBMIT_RETRY_LIMITS.delayMs.map((ms) => ms / 1000)
+    return [
+      {
+        path: 'retryDelaySeconds',
+        key: 'Enter {{min}} to {{max}} seconds',
+        values: { min, max },
+      },
+    ]
+  }
+  if (issue.includes('.when.businessCodes')) {
+    return [
+      {
+        path: 'retryCodes',
+        key: codeListMessage(issue, 'List 1 to 20 codes') ?? issue,
+      },
+    ]
+  }
+  if (issue.includes('.when.httpStatuses')) {
+    return [
+      {
+        path: 'retryHttpStatuses',
+        key: issue.includes('lists a status twice')
+          ? 'List each status once'
+          : 'List 1 to 20 HTTP statuses from 400 to 599',
+      },
+    ]
+  }
+  return [
+    {
+      path: draft.refusalCodePath.trim() ? 'retryCodes' : 'retryHttpStatuses',
+      key: 'Choose which refusals are retried',
+    },
+  ]
+}
+
+function businessCodeIssues(draft: ChannelDraft): ChannelIssue[] {
+  const businessCode = businessCodeOf(draft)
+  if (!businessCode) return []
+  if (!draft.refusalCodePath.trim()) {
+    return [
+      {
+        path: 'refusalCodePath',
+        key: 'Enter where the upstream puts the code',
+      },
+    ]
+  }
+  if (!draft.successCodes.trim()) {
+    return [
+      { path: 'successCodes', key: 'Enter the codes of an accepted request' },
+    ]
+  }
+  // The shared check decides; the form only says which field to fix.
+  const issue = businessCodeIssue({ businessCode })
+  if (!issue) return []
+  if (issue.includes('.path')) {
+    return [{ path: 'refusalCodePath', key: 'Enter a path such as code' }]
+  }
+  return [
+    {
+      path: 'successCodes',
+      key: codeListMessage(issue, 'List 1 to 20 success codes') ?? issue,
+    },
+  ]
+}
+
+// The shared code list rules (success codes and retried codes), by the words of their message.
+function codeListMessage(issue: string, countKey: string): string | undefined {
+  if (issue.includes('must list 1-')) return countKey
+  if (issue.includes('lists a code twice')) return 'List each code once'
+  if (issue.includes('must be integers or strings')) {
+    return 'Write each code as an integer or up to 64 characters without spaces'
+  }
+  return undefined
+}
+
 function pointersAsPaths(value: unknown): string {
   return [value ?? []]
     .flat()
@@ -568,6 +756,34 @@ export function findOperation(
   }
   return undefined
 }
+
+/** The entry of a pollQuery or pollBody template that carries the task ID, or ''. */
+function taskIdField(template: unknown): string {
+  const entries = (template ?? {}) as Record<string, CatalogJson | undefined>
+  return (
+    Object.keys(entries).find(
+      (name) => entries[name]?.$ref === 'request.taskId'
+    ) ?? ''
+  )
+}
+
+/** What the form and the poll preview say about each place of the task ID besides the path. */
+export const TASK_ID_PLACE_MESSAGES = {
+  query: {
+    placeholderInPath:
+      'The task ID goes in a query parameter; remove {{placeholder}} from the path',
+    missingName: 'Enter the query parameter that carries the task ID',
+    nameTaken:
+      'Query parameter {{name}} is used for something else; choose another name',
+  },
+  body: {
+    placeholderInPath:
+      'The task ID goes in the request body; remove {{placeholder}} from the path',
+    missingName: 'Enter the body field that carries the task ID',
+    nameTaken:
+      'Body field {{name}} is used for something else; choose another name',
+  },
+} as const
 
 function operationDraft(
   contract: CatalogJson,
@@ -614,6 +830,16 @@ export function withChatStreaming(
     streaming,
     rows: streaming ? [...rows, STREAM_OPTIONS] : rows,
     outputPaths: streaming ? STREAM_OUTPUT : '',
+    // A streamed answer is never read as one JSON answer, so a refusal code cannot apply (the shared check refuses it),
+    // nor can a retry of one.
+    ...(streaming
+      ? {
+          refusalCodePath: '',
+          successCodes: '',
+          retryAnyCode: false,
+          retryCodes: '',
+        }
+      : {}),
   }
 }
 
@@ -674,7 +900,7 @@ export function blankChannelDraft(capability: string): ChannelDraft {
     workflow: isChat || isImage ? 'sync' : 'async',
     submit: { method: 'POST', path: '', format: 'application/json' },
     images: null,
-    poll: { method: 'GET', path: '', taskIdIn: 'path', queryName: '' },
+    poll: { method: 'GET', path: '', taskIdIn: 'path', taskIdName: '' },
     prepareAsset: { method: 'POST', path: '', format: 'application/json' },
     pollAsset: { method: 'GET', path: '' },
     asset: {
@@ -691,6 +917,13 @@ export function blankChannelDraft(capability: string): ChannelDraft {
     statusPath: '',
     outputPaths: isChat ? STREAM_OUTPUT : '',
     errorPaths: isChat ? 'error.message' : '',
+    refusalCodePath: '',
+    successCodes: '',
+    retryTimes: '',
+    retryDelaySeconds: '5',
+    retryAnyCode: false,
+    retryCodes: '',
+    retryHttpStatuses: '',
     states: { pending: '', running: '', succeeded: '', failed: '' },
     usageProtocol: isChat ? 'OPENAI_CHAT' : '',
     reasoningLevels: '',
@@ -702,6 +935,7 @@ export function blankChannelDraft(capability: string): ChannelDraft {
     promptImage: '',
     promptVideo: '',
     promptAudio: '',
+    frameReferencesAsWritten: false,
     pollIntervalMs: '',
     baseUrlMode: '',
     promptOmitted: false,
@@ -721,14 +955,18 @@ export function channelDraftFrom(
   >
   const response = (advanced.response ?? {}) as CatalogJson
   const operations = (profile.operations ?? {}) as CatalogJson
+  const businessCode = response.businessCode as unknown as
+    | BusinessCode
+    | undefined
+  const submitRetry = request.submitRetry as unknown as SubmitRetry | undefined
   const map = (profile.map ?? {}) as Record<string, CatalogJson | undefined>
   const states = (profile.states ?? {}) as Record<string, string[] | undefined>
   const roleMap = (media.roleMap ?? {}) as unknown as RoleMap
-  const pollQuery = (request.pollQuery ?? {}) as Record<string, CatalogJson>
-  const queryName =
-    Object.keys(pollQuery).find(
-      (name) => pollQuery[name]?.$ref === 'request.taskId'
-    ) ?? ''
+  const queryName = taskIdField(request.pollQuery)
+  const bodyName = taskIdField(request.pollBody)
+  let taskIdIn: PollDraft['taskIdIn'] = 'path'
+  if (queryName) taskIdIn = 'query'
+  if (bodyName) taskIdIn = 'body'
   // Video and image forms edit materials by mode, which reads send content and lists from the templates.
   const shapes =
     profile.kind === 'video.generate' || profile.kind === 'image.generate'
@@ -765,8 +1003,8 @@ export function channelDraftFrom(
             path: '',
           })
         : { method: 'GET', path: '' }),
-      taskIdIn: queryName ? 'query' : 'path',
-      queryName,
+      taskIdIn,
+      taskIdName: bodyName || queryName,
     },
     prepareAsset: (operations.prepareAsset
       ? operationDraft(contract, operations.prepareAsset)
@@ -794,6 +1032,13 @@ export function channelDraftFrom(
     statusPath: pointersAsPaths(map.response?.status),
     outputPaths: ((response.outputPaths ?? []) as string[]).join(', '),
     errorPaths: ((response.errorPaths ?? []) as string[]).join(', '),
+    refusalCodePath: businessCode ? pointerToPath(businessCode.path) : '',
+    successCodes: businessCode ? businessCode.success.join(', ') : '',
+    retryTimes: submitRetry ? String(submitRetry.maxRetries) : '',
+    retryDelaySeconds: submitRetry ? String(submitRetry.delayMs / 1000) : '5',
+    retryAnyCode: submitRetry?.when.anyBusinessCode === true,
+    retryCodes: (submitRetry?.when.businessCodes ?? []).join(', '),
+    retryHttpStatuses: (submitRetry?.when.httpStatuses ?? []).join(', '),
     states: {
       pending: (states.pending ?? []).join(', '),
       running: (states.running ?? []).join(', '),
@@ -812,6 +1057,7 @@ export function channelDraftFrom(
     promptImage: format.image ?? '',
     promptVideo: format.video ?? '',
     promptAudio: format.audio ?? '',
+    frameReferencesAsWritten: request.rewriteFramePromptReferences === false,
     pollIntervalMs: String(status.pollIntervalMs ?? ''),
     baseUrlMode: String(policy.baseUrlMode ?? ''),
     promptOmitted:
@@ -935,24 +1181,14 @@ export function buildProfile(
       draft.roleMap
     )
   } else delete request.bodyWithImages
-  const basePollQuery = (
-    (base?.advanced as CatalogJson | undefined)?.request as
-      | CatalogJson
-      | undefined
-  )?.pollQuery as Record<string, CatalogJson> | undefined
-  const extras = Object.entries(basePollQuery ?? {}).filter(
-    ([, value]) => value?.$ref !== 'request.taskId'
-  )
-  const queryName =
-    draft.poll.taskIdIn === 'query' ? draft.poll.queryName.trim() : ''
-  const nextQuery = Object.fromEntries([
-    ...extras,
-    ...(queryName
-      ? [[queryName, REF('request.taskId')] as [string, unknown]]
-      : []),
-  ])
-  if (pollsTask && Object.keys(nextQuery).length) request.pollQuery = nextQuery
-  else delete request.pollQuery
+  const baseRequest = (base?.advanced as CatalogJson | undefined)?.request as
+    | CatalogJson
+    | undefined
+  for (const field of ['pollQuery', 'pollBody'] as const) {
+    const next = pollTemplate(draft.poll, baseRequest, field)
+    if (pollsTask && Object.keys(next).length) request[field] = next
+    else delete request[field]
+  }
   const policy = { ...((request.parameterPolicy ?? {}) as CatalogJson) }
   for (const key of Object.values(POLICY_KEYS)) delete policy[key]
   delete policy.rawDefaults
@@ -974,6 +1210,9 @@ export function buildProfile(
   if (draft.maxMultipartBytes.trim()) {
     request.maxMultipartBytes = Number(draft.maxMultipartBytes)
   } else delete request.maxMultipartBytes
+  const submitRetry = submitRetryOf(draft, base)
+  if (submitRetry) request.submitRetry = submitRetry
+  else delete request.submitRetry
   const anyFormat = [
     draft.promptImage,
     draft.promptVideo,
@@ -987,6 +1226,10 @@ export function buildProfile(
       audio: draft.promptAudio.trim() || '@音频{n}',
     }
   } else delete request.promptReferenceFormat
+  // Only a video form has frame references; left out, they are rewritten like the other references.
+  if (draft.frameReferencesAsWritten && draft.capability === 'video.generate') {
+    request.rewriteFramePromptReferences = false
+  } else delete request.rewriteFramePromptReferences
   if (draft.pollIntervalMs.trim() && pollsTask) {
     advanced.status = {
       ...((advanced.status ?? {}) as CatalogJson),
@@ -1043,6 +1286,9 @@ export function buildProfile(
   }
   paths('outputPaths', draft.outputPaths)
   paths('errorPaths', draft.errorPaths)
+  const businessCode = businessCodeOf(draft, base)
+  if (businessCode) response.businessCode = businessCode
+  else delete response.businessCode
   if (draft.usageProtocol) response.usageProtocol = draft.usageProtocol
   else delete response.usageProtocol
   if (draft.capability === 'chat.generate') {
@@ -1131,6 +1377,56 @@ export function reasoningLevelsIssue(
   return null
 }
 
+/**
+ * The query's JSON body when the task ID goes in a body field (pollBody): the base body's other fields, with the task ID
+ * field a required string; a field renamed from `previous` drops the old name. None when the task ID goes elsewhere.
+ */
+function pollBodySchema(
+  poll: PollDraft,
+  baseRequest: CatalogJson | undefined,
+  old: CatalogJson | undefined,
+  previous: string
+): CatalogJson | undefined {
+  const fields = Object.keys(pollTemplate(poll, baseRequest, 'pollBody'))
+  if (!fields.length) return undefined
+  const name = poll.taskIdIn === 'body' ? poll.taskIdName.trim() : ''
+  const properties = structuredClone((old?.properties ?? {}) as CatalogJson)
+  // The field that carried the task ID before and is no longer sent leaves the body; a kept field keeps its definition.
+  if (previous && !fields.includes(previous)) delete properties[previous]
+  for (const field of fields) {
+    properties[field] ??= field === name ? { type: 'string', minLength: 1 } : {}
+  }
+  const required = ((old?.required ?? []) as string[]).filter(
+    (field) => fields.includes(field) && field !== name
+  )
+  return {
+    ...(old ?? { additionalProperties: false }),
+    type: 'object',
+    properties,
+    required: name ? [...required, name] : required,
+  }
+}
+
+/**
+ * The pollQuery or pollBody template the Profile writes: the base's entries other than the task ID, and the task ID
+ * entry where the form puts it. The query contract's body follows the same pollBody.
+ */
+function pollTemplate(
+  poll: PollDraft,
+  baseRequest: CatalogJson | undefined,
+  field: 'pollQuery' | 'pollBody'
+): Record<string, unknown> {
+  const extras = Object.entries(
+    (baseRequest?.[field] ?? {}) as Record<string, CatalogJson>
+  ).filter(([, value]) => value?.$ref !== 'request.taskId')
+  const place = field === 'pollBody' ? 'body' : 'query'
+  const name = poll.taskIdIn === place ? poll.taskIdName.trim() : ''
+  return Object.fromEntries([
+    ...extras,
+    ...(name ? [[name, REF('request.taskId')] as [string, unknown]] : []),
+  ])
+}
+
 function bodySchema(
   rows: RequestRow[],
   old: CatalogJson | undefined
@@ -1151,13 +1447,12 @@ function bodySchema(
     parts.forEach((part, index) => {
       if (index === parts.length - 1) {
         level[part] ??= {}
-        if (row.source === 'option') {
-          level[part] = {
-            ...(level[part] as CatalogJson),
-            type: row.paramType ?? 'string',
-          }
+        // A field the form types keeps the rest of its definition, such as a minimum length.
+        const typed = (type: string) => {
+          level[part] = { ...(level[part] as CatalogJson), type }
         }
-        if (row.source === 'upstreamId') level[part] = { type: 'string' }
+        if (row.source === 'option') typed(row.paramType ?? 'string')
+        if (row.source === 'upstreamId') typed('string')
         return
       }
       const node = (level[part] ??= {
@@ -1236,12 +1531,20 @@ export function buildContract(
       if (!Object.keys(methods).length) delete paths[path]
     }
   }
+  // An operation's request body as the form writes it, from the base's schema; null leaves the base's body as it is.
+  type BodyOf =
+    | ((old: CatalogJson | undefined) => CatalogJson | undefined)
+    | null
+  const rowsBody =
+    (rows: RequestRow[]): BodyOf =>
+    (old) =>
+      bodySchema(rows, old)
   const put = (
     operation: OperationDraft,
     id: string,
-    rows: RequestRow[] | null,
+    bodyOf: BodyOf,
     before: OperationDraft | null | undefined,
-    rowsBefore: RequestRow[]
+    bodyBefore: BodyOf
   ) => {
     const old = base ? findOperation(base, id)?.definition : undefined
     const format = operation.format ?? 'application/json'
@@ -1251,11 +1554,7 @@ export function buildContract(
       ? resolved(base, (content[format] ?? Object.values(content)[0])?.schema)
       : undefined
     const sameBody =
-      !rows ||
-      sameDocument(
-        bodySchema(rows, oldSchema),
-        bodySchema(rowsBefore, oldSchema)
-      )
+      !bodyOf || sameDocument(bodyOf(oldSchema), bodyBefore?.(oldSchema))
     if (old && before && sameRequestLine(operation, before) && sameBody) return
     remove(id)
     const oldParameters = (old?.parameters ?? []) as CatalogJson[]
@@ -1286,12 +1585,10 @@ export function buildContract(
     if (placeholders.length || otherParameters.length) {
       next.parameters = [...placeholders, ...otherParameters]
     } else delete next.parameters
-    if (rows) {
-      next.requestBody = {
-        required: true,
-        content: { [format]: { schema: bodySchema(rows, oldSchema) } },
-      }
-    }
+    const schema = bodyOf?.(oldSchema)
+    if (schema) {
+      next.requestBody = { required: true, content: { [format]: { schema } } }
+    } else if (bodyOf) delete next.requestBody
     ;((paths[operation.path || '/'] ??= {}) as CatalogJson)[
       operation.method.toLowerCase()
     ] = next
@@ -1299,31 +1596,43 @@ export function buildContract(
   put(
     draft.submit,
     operationId('submit', 'Submit'),
-    draft.rows,
+    rowsBody(draft.rows),
     initial?.submit,
-    initial?.rows ?? []
+    rowsBody(initial?.rows ?? [])
   )
   if (draft.images) {
     put(
       draft.images,
       operationId('submitWithImages', 'SubmitWithImages'),
-      draft.imageRows,
+      rowsBody(draft.imageRows),
       initial?.images,
-      initial?.imageRows ?? []
+      rowsBody(initial?.imageRows ?? [])
     )
   } else if (baseOperations.submitWithImages) {
     remove(baseOperations.submitWithImages)
   }
   if (draft.workflow !== 'sync') {
-    put(draft.poll, operationId('poll', 'Poll'), null, initial?.poll, [])
+    const previous =
+      initial?.poll.taskIdIn === 'body' ? initial.poll.taskIdName : ''
+    const baseRequest = (baseProfile?.advanced as CatalogJson | undefined)
+      ?.request as CatalogJson | undefined
+    put(
+      draft.poll,
+      operationId('poll', 'Poll'),
+      (old) => pollBodySchema(draft.poll, baseRequest, old, previous),
+      initial?.poll,
+      initial
+        ? (old) => pollBodySchema(initial.poll, baseRequest, old, previous)
+        : null
+    )
   }
   if (draft.workflow === 'asset-async') {
     put(
       draft.prepareAsset,
       operationId('prepareAsset', 'PrepareAsset'),
-      [],
+      rowsBody([]),
       initial?.prepareAsset,
-      []
+      rowsBody([])
     )
     if (draft.pollAsset.path.trim()) {
       put(
@@ -1331,7 +1640,7 @@ export function buildContract(
         operationId('pollAsset', 'PollAsset'),
         null,
         initial?.pollAsset,
-        []
+        null
       )
     } else if (baseOperations.pollAsset) remove(baseOperations.pollAsset)
   } else {
@@ -1394,6 +1703,7 @@ export function channelIssues(
     ? reasoningLevelsIssue(draft)
     : null
   if (levelsIssue) issues.push({ path: 'reasoningLevels', ...levelsIssue })
+  issues.push(...businessCodeIssues(draft), ...submitRetryIssues(draft))
   if (draft.workflow !== 'sync') {
     if (!/^\/\S*$/.test(draft.poll.path.trim())) {
       issues.push({ path: 'poll.path', key: 'Enter a path that starts with /' })
@@ -1405,37 +1715,52 @@ export function channelIssues(
         key: 'The query path needs a placeholder for the task ID, such as {taskId}',
       })
     }
-    if (draft.poll.taskIdIn === 'query' && idInPath) {
+    // fetch cannot send a body with GET, so a query whose Profile sends pollBody would never reach the upstream.
+    const pollBody = pollTemplate(
+      draft.poll,
+      (baseProfile?.advanced as CatalogJson | undefined)?.request as
+        | CatalogJson
+        | undefined,
+      'pollBody'
+    )
+    if (
+      Object.keys(pollBody).length &&
+      draft.poll.method.toUpperCase() === 'GET'
+    ) {
       issues.push({
         path: 'poll.path',
-        key: 'The task ID goes in a query parameter; remove {{placeholder}} from the path',
-        values: { placeholder: idInPath[0] },
+        key: 'A query that sends a body cannot use GET; choose POST',
       })
     }
-    const queryName = draft.poll.queryName.trim()
-    const usedQuery = ((
-      baseProfile?.advanced as
-        | { request?: { pollQuery?: Record<string, { $ref?: string }> } }
-        | undefined
-    )?.request?.pollQuery ?? {})[queryName]
-    if (
-      draft.poll.taskIdIn === 'query' &&
-      !/^[A-Za-z0-9_.-]+$/.test(queryName)
-    ) {
-      issues.push({
-        path: 'poll.queryName',
-        key: 'Enter the query parameter that carries the task ID',
-      })
-    } else if (
-      draft.poll.taskIdIn === 'query' &&
-      usedQuery &&
-      usedQuery.$ref !== 'request.taskId'
-    ) {
-      issues.push({
-        path: 'poll.queryName',
-        key: 'Query parameter {{name}} is used for something else; choose another name',
-        values: { name: queryName },
-      })
+    const place = draft.poll.taskIdIn
+    if (place !== 'path') {
+      const words = TASK_ID_PLACE_MESSAGES[place]
+      if (idInPath) {
+        issues.push({
+          path: 'poll.path',
+          key: words.placeholderInPath,
+          values: { placeholder: idInPath[0] },
+        })
+      }
+      const taskIdName = draft.poll.taskIdName.trim()
+      const request = (baseProfile?.advanced as CatalogJson | undefined)
+        ?.request as CatalogJson | undefined
+      const used = (
+        (request?.[place === 'body' ? 'pollBody' : 'pollQuery'] ??
+          {}) as Record<string, { $ref?: string } | undefined>
+      )[taskIdName]
+      // A body field is one key of the JSON body, so unlike a path it has no levels.
+      const namePattern =
+        place === 'body' ? /^[A-Za-z0-9_-]+$/ : /^[A-Za-z0-9_.-]+$/
+      if (!namePattern.test(taskIdName)) {
+        issues.push({ path: 'poll.taskIdName', key: words.missingName })
+      } else if (used && used.$ref !== 'request.taskId') {
+        issues.push({
+          path: 'poll.taskIdName',
+          key: words.nameTaken,
+          values: { name: taskIdName },
+        })
+      }
     }
     if (!toList(draft.taskIdPath).length) {
       issues.push({ path: 'taskIdPath', key: 'Enter the task ID path' })
@@ -1972,6 +2297,7 @@ const PROFILE_FIELDS_WITH_CONTROLS: KnownFields = {
       usageProtocol: true,
       outputPaths: true,
       errorPaths: true,
+      businessCode: true,
       streaming: true,
       imageEvents: true,
       layers: true,
@@ -1981,10 +2307,13 @@ const PROFILE_FIELDS_WITH_CONTROLS: KnownFields = {
       body: true,
       bodyWithImages: true,
       pollQuery: true,
+      pollBody: true,
+      submitRetry: true,
       idempotencyHeader: true,
       maxMultipartBytes: true,
       parameterPolicy: true,
       promptReferenceFormat: true,
+      rewriteFramePromptReferences: true,
     },
     media: {
       image: { delivery: true, prepare: true },

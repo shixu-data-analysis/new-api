@@ -21,6 +21,7 @@ import {
   type ChannelDraft,
 } from '../../catalog-channel-draft'
 import { OperationFields } from './ChannelFormParts'
+import { ChannelSubmitRetryFields } from './ChannelSubmitRetryFields'
 import { EditField, FoldTrigger, EditSection, SwitchField } from './EditFields'
 
 function SubHead(props: { title: string; note?: string }) {
@@ -207,7 +208,7 @@ export function ChannelResponseSection(props: {
                   set({
                     poll: movePollTaskId(
                       draft.poll,
-                      event.target.value as 'path' | 'query'
+                      event.target.value as ChannelDraft['poll']['taskIdIn']
                     ),
                   })
                 }
@@ -218,23 +219,34 @@ export function ChannelResponseSection(props: {
                 <NativeSelectOption value='query'>
                   {t('A query parameter')}
                 </NativeSelectOption>
+                <NativeSelectOption value='body'>
+                  {t('A request body field')}
+                </NativeSelectOption>
               </NativeSelect>
             )}
           </EditField>
-          {draft.poll.taskIdIn === 'query' ? (
+          {draft.poll.taskIdIn === 'path' ? null : (
             <PathInput
-              label={t('Query parameter')}
-              help={t(
-                'For example id; the request is /v1/tasks?id=the task ID'
-              )}
-              error={errorOf('poll.queryName')}
-              placeholder='id'
-              value={draft.poll.queryName}
+              label={
+                draft.poll.taskIdIn === 'body'
+                  ? t('Body field')
+                  : t('Query parameter')
+              }
+              help={
+                draft.poll.taskIdIn === 'body'
+                  ? t(
+                      'For example taskId; the query sends {"taskId": "the task ID"} with POST'
+                    )
+                  : t('For example id; the request is /v1/tasks?id=the task ID')
+              }
+              error={errorOf('poll.taskIdName')}
+              placeholder={draft.poll.taskIdIn === 'body' ? 'taskId' : 'id'}
+              value={draft.poll.taskIdName}
               onChange={(value) =>
-                set({ poll: { ...draft.poll, queryName: value } })
+                set({ poll: { ...draft.poll, taskIdName: value } })
               }
             />
-          ) : null}
+          )}
           <EditField
             error={errorOf('pollIntervalMs')}
             label={t('Poll interval (ms)')}
@@ -325,6 +337,32 @@ export function ChannelResponseSection(props: {
         value={draft.errorPaths}
         onChange={(value) => set({ errorPaths: value })}
       />
+      {isChat && draft.streaming ? null : (
+        <PathInput
+          label={t('Refusal code path')}
+          help={t(
+            'Only for an upstream that refuses a request with HTTP 200 and a code in the body, such as code; leave empty otherwise.'
+          )}
+          error={errorOf('refusalCodePath')}
+          placeholder='code'
+          value={draft.refusalCodePath}
+          onChange={(value) => set({ refusalCodePath: value })}
+        />
+      )}
+      {!(isChat && draft.streaming) &&
+      (draft.refusalCodePath.trim() || draft.successCodes.trim()) ? (
+        <PathInput
+          label={t('Success codes')}
+          help={t(
+            'The codes of an accepted request, such as 0; separate several with commas. Any other code fails the request.'
+          )}
+          error={errorOf('successCodes')}
+          placeholder='0'
+          value={draft.successCodes}
+          onChange={(value) => set({ successCodes: value })}
+        />
+      ) : null}
+      <ChannelSubmitRetryFields draft={draft} set={set} errorOf={errorOf} />
       <SubHead
         title={t('Usage')}
         note={t('Needed only when billing by Token.')}

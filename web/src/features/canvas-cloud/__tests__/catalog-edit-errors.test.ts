@@ -9,7 +9,10 @@ License, or (at your option) any later version.
 import type { TFunction } from 'i18next'
 import { describe, expect, it } from 'vitest'
 
-import { catalogEditErrorText } from '../components/catalog-edit/catalog-edit-errors'
+import {
+  catalogEditErrorText,
+  catalogErrorField,
+} from '../components/catalog-edit/catalog-edit-errors'
 
 const t = ((key: string) => key) as unknown as TFunction
 
@@ -34,4 +37,24 @@ describe('catalog check messages an administrator can cause', () => {
       )
     ).toBe('It must be a positive integer')
   })
+
+  // DEPTH-VIDEO-001: the shared validator's depth model messages.
+  it.each([
+    [
+      "Model rh.video.depth declares videoOperations.depth; it must not set paramSchema.qualities, since the result's size follows the source",
+      'A depth motion capture model takes exactly one reference video and no images, audio or prompt, keeps the other video modes off, makes one result, limits the source length only by its duration range in steps of 1 second and lists no resolutions',
+    ],
+    [
+      'Model rh.video.depth.referenceLimits.videoOperations must declare only one operation',
+      'A model can serve only one video toolbar operation',
+    ],
+  ])(
+    'explains a depth model refusal on the video operation field: %s',
+    (message, text) => {
+      expect(catalogEditErrorText({ message }, t)).toBe(text)
+      expect(catalogErrorField({ message })).toBe(
+        'referenceLimits.videoOperations'
+      )
+    }
+  )
 })

@@ -2080,6 +2080,24 @@ function LoadedChannelEditor(props: {
                             />
                           )}
                         </EditField>
+                        {draft.capability === 'video.generate' ? (
+                          <EditField
+                            label={t('First and last frame references')}
+                            help={t(
+                              'Turn it on only when the upstream takes the first and last frames in their own fields and numbers only reference media in the prompt: references bound to a frame then go out as the user wrote them.'
+                            )}
+                          >
+                            {() => (
+                              <SwitchField
+                                label={t('Send as written')}
+                                checked={draft.frameReferencesAsWritten}
+                                onChange={(next) =>
+                                  set({ frameReferencesAsWritten: next })
+                                }
+                              />
+                            )}
+                          </EditField>
+                        ) : null}
                       </>
                     )}
                     {polls ? (

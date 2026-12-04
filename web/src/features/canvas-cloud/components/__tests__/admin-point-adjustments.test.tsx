@@ -165,7 +165,8 @@ describe('ADMIN-REWORK-004 customer management', () => {
           remainingPoints: '3',
           reservedPoints: '0',
           availablePoints: '3',
-          expiresAt: '2026-12-01T00:00:00.000Z',
+          // Still valid whenever the test runs: an expired lot offers no deduction.
+          expiresAt: new Date(Date.now() + 30 * 86_400_000).toISOString(),
           issuedAt: '2026-09-01T00:05:00.000Z',
         },
       ],

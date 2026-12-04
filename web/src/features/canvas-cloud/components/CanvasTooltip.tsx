@@ -72,6 +72,10 @@ export function CanvasTooltipRows(props: {
   )
 }
 
-/** A small info icon that opens a CanvasTooltip; it only darkens on hover, without a button background. */
+/**
+ * A small info icon that opens a CanvasTooltip; it only darkens on hover, without a button background. It follows a name
+ * in running text, so it is one line high and sits at the top of that line: the icon centers on the line whatever the
+ * name's size, weight or script (middle alignment follows the Latin x-height and sat low beside Chinese names).
+ */
 export const canvasInfoTriggerClassName =
-  'text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 inline-flex size-5 shrink-0 cursor-help items-center justify-center rounded-sm align-middle focus-visible:ring-2 focus-visible:outline-none [&_svg]:size-4'
+  'text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 inline-flex h-[1lh] w-5 shrink-0 cursor-help items-center justify-center rounded-sm align-top focus-visible:ring-2 focus-visible:outline-none [&_svg]:size-4'

@@ -1,6 +1,6 @@
 /** Catalog-driven request validation shared by browser and server runtimes. */
-export const REQUEST_VALIDATOR_VERSION = "1.22.0";
-export const REQUEST_VALIDATOR_VECTORS_SHA256 = "2dbdf517eaf8ee64c97da6de19de2d2f65a0b9b8b9f41af3d9b7b106ae295a68";
+export const REQUEST_VALIDATOR_VERSION = "1.23.0";
+export const REQUEST_VALIDATOR_VECTORS_SHA256 = "d225799d281fbca4200ac1bd4568db02c448ff54b847423a28f327b3b3d3721f";
 
 export const CatalogRequestIssueCode = Object.freeze({
   PROMPT_TOO_LONG: "PROMPT_TOO_LONG",
@@ -193,10 +193,13 @@ function checkParameters(interaction, request, issues) {
     const tooSmall = hasMinBatch && (!positiveInteger(request.batchSize) || request.batchSize < schema.minBatchSize);
     if (tooLarge || tooSmall) add(issues, CatalogRequestIssueCode.PARAMETER_VALUE_UNSUPPORTED, "batchSize", { actual: request.batchSize, ...(hasMinBatch ? { minimum: schema.minBatchSize } : {}), ...(hasMaxBatch ? { maximum: schema.maxBatchSize } : {}) });
   }
+  // A video toolbar operation's seconds are its source's own length: checkVideoToolOperation holds them to the source and
+  // the source's measured length to the duration range, so a long source reads as a media problem, not a parameter.
+  const chosenSeconds = has(request, "durationSeconds") && !videoToolOperation(interaction.referenceLimits);
   const durations = declaredDurations(schema);
-  if (has(request, "durationSeconds") && durations.length) {
+  if (chosenSeconds && durations.length) {
     if (!durations.includes(request.durationSeconds)) add(issues, CatalogRequestIssueCode.PARAMETER_VALUE_UNSUPPORTED, "durationSeconds", { actual: request.durationSeconds, allowed: durations });
-  } else if (has(request, "durationSeconds")) {
+  } else if (chosenSeconds) {
     const range = durationRangeForQuality(schema, request.quality);
     const min = positiveInteger(range.min) ? range.min : undefined;
     const max = positiveInteger(range.max) ? range.max : undefined;
@@ -350,6 +353,22 @@ export function videoUpscaleOperation(referenceLimits) {
   return has(operations, "upscale") ? object(operations.upscale) : undefined;
 }
 
+/** A model's depth video declaration ({}), or undefined when the model does not make depth videos (DEPTH-VIDEO-001). */
+export function videoDepthOperation(referenceLimits) {
+  const operations = object(object(referenceLimits).videoOperations);
+  return has(operations, "depth") ? object(operations.depth) : undefined;
+}
+
+/**
+ * The video node toolbar operation a model is for ("upscale" or "depth"), or undefined for a generation model. Such a model
+ * takes one source video and is billed for that video's own seconds; it is offered by the toolbar, not the generation panel.
+ */
+export function videoToolOperation(referenceLimits) {
+  if (videoUpscaleOperation(referenceLimits)) return "upscale";
+  if (videoDepthOperation(referenceLimits)) return "depth";
+  return undefined;
+}
+
 /** The short edge in pixels of a video resolution tier: "720P" is 720, "2K" 1440 and "4K" 2160; unknown text has none. */
 export function videoQualityShortEdge(quality) {
   if (typeof quality !== "string") return undefined;
@@ -359,12 +378,35 @@ export function videoQualityShortEdge(quality) {
 }
 
 /**
- * The seconds an upscale is billed and sent upstream for a source video: its measured duration to a tenth of a second,
- * rounded up to whole seconds, so a 10.01-second probe of a 10-second clip stays 10 while 10.2 seconds becomes 11.
+ * A video toolbar operation's source length as the platform measures it: its duration to a tenth of a second, so a
+ * 10.01-second probe of a 10-second clip reads 10.0. The model's duration range limits this length.
  */
-export function upscaleBilledSeconds(durationMs) {
+export function sourceVideoMeasuredSeconds(durationMs) {
   if (typeof durationMs !== "number" || !Number.isFinite(durationMs) || durationMs <= 0) return undefined;
-  return Math.max(1, Math.ceil(Math.round(durationMs / 100) / 10));
+  return Math.round(durationMs / 100) / 10;
+}
+
+/**
+ * The seconds a video toolbar operation (upscale, depth) is billed and sent upstream for its source video: the measured
+ * length rounded up to whole seconds, at least 1, so 10.0 stays 10 while 10.2 becomes 11.
+ */
+export function sourceVideoBilledSeconds(durationMs) {
+  const measured = sourceVideoMeasuredSeconds(durationMs);
+  return measured === undefined ? undefined : Math.max(1, Math.ceil(measured));
+}
+
+/**
+ * Why a toolbar source cannot be used for its length, or undefined: unknown, or its measured length (not the billed,
+ * rounded-up seconds) outside the model's duration range, so a 0.3-second clip is too short for a 1-second minimum while
+ * a 30.04-second one (30.0) fits a 30-second maximum. The panel and the Quote read this one rule.
+ */
+export function sourceVideoLengthProblem(paramSchema, durationMs) {
+  const measured = sourceVideoMeasuredSeconds(durationMs);
+  if (measured === undefined) return { problem: "unknown" };
+  const range = object(object(paramSchema).durationRange);
+  if (typeof range.min === "number" && measured < range.min) return { problem: "too-short", limitSeconds: range.min };
+  if (typeof range.max === "number" && measured > range.max) return { problem: "too-long", limitSeconds: range.max };
+  return undefined;
 }
 
 /**
@@ -380,10 +422,10 @@ export function videoUpscaleTierBlock(upscale, quality, widthPx, heightPx) {
   return undefined;
 }
 
-// A video upscale takes one source video, is billed for that video's own length and offers only the tiers its size allows.
-function checkVideoUpscale(interaction, value, metadata, issues) {
-  const upscale = videoUpscaleOperation(interaction.referenceLimits);
-  if (!upscale) return;
+// A video toolbar operation takes one source video and is billed for that video's own length; an upscale also offers only
+// the tiers the source's size allows.
+function checkVideoToolOperation(interaction, value, metadata, issues) {
+  if (!videoToolOperation(interaction.referenceLimits)) return;
   const videos = metadata.filter((entry) => entry.mediaType === "VIDEO");
   if (videos.length === 0) {
     add(issues, CatalogRequestIssueCode.REFERENCE_COUNT_BELOW_MINIMUM, "inputAssetIds", { mediaKind: "video", actual: 0, minimum: 1 });
@@ -391,9 +433,13 @@ function checkVideoUpscale(interaction, value, metadata, issues) {
   }
   const source = videos[0];
   const details = { mediaKind: "video", ...(source.assetId ? { assetId: source.assetId } : { assetIndex: source.assetIndex }) };
-  const seconds = upscaleBilledSeconds(source.durationMs);
+  const seconds = sourceVideoBilledSeconds(source.durationMs);
   if (seconds === undefined) addMissingMetadata(issues, "durationMs", details);
   else if (value.durationSeconds !== seconds) add(issues, CatalogRequestIssueCode.PARAMETER_VALUE_UNSUPPORTED, "durationSeconds", { actual: issueValue(value.durationSeconds), allowed: [seconds] });
+  const length = seconds === undefined ? undefined : sourceVideoLengthProblem(interaction.paramSchema, source.durationMs);
+  if (length) add(issues, CatalogRequestIssueCode.MEDIA_DURATION_OUT_OF_RANGE, "durationMs", { ...details, actual: source.durationMs, [length.problem === "too-short" ? "minimum" : "maximum"]: length.limitSeconds * 1000 });
+  const upscale = videoUpscaleOperation(interaction.referenceLimits);
+  if (!upscale) return;
   const block = videoUpscaleTierBlock(upscale, value.quality, source.widthPx, source.heightPx);
   if (block) add(issues, CatalogRequestIssueCode.PARAMETER_VALUE_UNSUPPORTED, "quality", { ...details, actual: value.quality, reason: block, sourceShortEdgePx: Math.min(source.widthPx, source.heightPx) });
 }
@@ -424,7 +470,7 @@ export function validateCatalogRequest({ model, interaction, request = {} } = {}
   const metadata = metadataFromRequest(value, issues);
   checkMedia(capability, metadata, issues, value.mode, value.durationSeconds ?? object(capability.defaultParams).durationSeconds);
   checkImageCombinations(capability, value, metadata, issues);
-  checkVideoUpscale(capability, value, metadata, issues);
+  checkVideoToolOperation(capability, value, metadata, issues);
   return { ok: issues.length === 0, issues, validatorVersion: REQUEST_VALIDATOR_VERSION };
 }
 

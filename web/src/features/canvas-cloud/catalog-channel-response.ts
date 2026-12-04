@@ -10,6 +10,12 @@ License, or (at your option) any later version.
 // upload and poll requests, the answers the paths expect, and a pasted answer
 // read with those paths. Nothing here calls the upstream.
 import {
+  refusedBusinessCode,
+  submitRetryNamesRefusal,
+  type SubmitRetry,
+} from '@pixmiao/model-catalog/catalog-definitions'
+
+import {
   pointerToPath,
   POLL_ID,
   sampleUpload,
@@ -21,6 +27,7 @@ import type { CatalogJson } from './catalog-edit-types'
 import { dotted } from './executor-shared/providerRequestValues'
 import {
   errorMessageMatch,
+  firstPointer,
   operationTaskIdMapping,
   outputMatch,
   pointerMatch,
@@ -244,7 +251,8 @@ export function sampleResponse(
 
 /** One value read from a pasted answer: the path that read it, or every path tried. */
 export interface ResponseReading {
-  what: 'taskId' | 'status' | 'result' | 'error'
+  /** `refusal`: the answer carries a business code that refuses the request, which the Executor reads first. */
+  what: 'refusal' | 'taskId' | 'status' | 'result' | 'error'
   found: unknown[]
   path?: string
   tried: string[]
@@ -252,6 +260,10 @@ export interface ResponseReading {
   refusedPath?: string
   /** The task state a read status means; null when it matches no state value. */
   state?: TaskState | null
+  /** Where a refusal came: a submit answer (also the only answer of a sync interface) or a query answer. */
+  refusedAt?: ResponseStage
+  /** A refused submission the Profile's submitRetry sends again: how often and how long apart. */
+  retry?: { times: number; seconds: number }
   /** Nothing was read, or a status matched no state: a real task would go wrong here. */
   bad: boolean
 }
@@ -281,6 +293,50 @@ export function readResponseSample(
   const response = (
     value && typeof value === 'object' && !Array.isArray(value) ? value : {}
   ) as CatalogJson
+  // As fetchJson does, a refusing business code decides before anything else is read.
+  const businessCode = dotted(profile, 'advanced.response.businessCode') as
+    | { path: string; success: Array<string | number> }
+    | undefined
+  const refused = refusedBusinessCode(response, businessCode)
+  if (businessCode && refused !== undefined) {
+    // A refused submission may be sent again (submitRetry); the Executor decides by the same shared rule, with the task
+    // ID the Profile reads from a submit answer.
+    const retry = dotted(profile, 'advanced.request.submitRetry') as
+      | SubmitRetry
+      | undefined
+    const taskId = firstPointer(
+      response,
+      operationTaskIdMapping(profile, 'submit')
+    )
+    // A sync interface answers its submission once, so a refusal there is a refused submission.
+    const refusedAt: ResponseStage =
+      profile.workflow === 'sync' ? 'submit' : stage
+    const retried =
+      refusedAt === 'submit' &&
+      retry &&
+      submitRetryNamesRefusal(retry, {
+        refusedCode: refused,
+        upstreamTaskId: taskId === undefined ? undefined : String(taskId),
+      })
+    return [
+      {
+        what: 'refusal',
+        found: [refused],
+        path: shownPath(businessCode.path),
+        tried: [],
+        bad: true,
+        refusedAt,
+        ...(retried
+          ? {
+              retry: {
+                times: retry.maxRetries,
+                seconds: retry.delayMs / 1000,
+              },
+            }
+          : {}),
+      },
+    ]
+  }
   const byPointer = (
     what: 'taskId' | 'status',
     candidate: unknown,
@@ -372,16 +428,22 @@ function errorReading(
   }
 }
 
-/** The poll request as it goes out: the task ID from the submit answer, in the path or a query parameter. */
+/** The poll request as it goes out: the task ID from the submit answer, in the path, a query parameter or the body. */
 export type PollRequest =
   | { issue: 'empty' }
-  | { issue: 'placeholderInPath'; placeholder: string }
+  | {
+      issue: 'placeholderInPath'
+      placeholder: string
+      taskIdIn: 'query' | 'body'
+    }
   | { issue: 'noPlaceholder' }
   | {
       issue?: undefined
       method: string
       path: string
-      queryName?: string
+      taskIdIn: ChannelDraft['poll']['taskIdIn']
+      /** The query parameter or body field that carries the task ID; empty while not entered, or for the path. */
+      taskIdName: string
       taskId: string
       submitIdPath?: string
     }
@@ -390,15 +452,20 @@ export function pollRequest(draft: ChannelDraft): PollRequest {
   const path = draft.poll.path.trim()
   if (!path) return { issue: 'empty' }
   const placeholder = path.match(POLL_ID)
-  const query = draft.poll.taskIdIn === 'query'
-  if (query && placeholder) {
-    return { issue: 'placeholderInPath', placeholder: placeholder[0] }
+  const place = draft.poll.taskIdIn
+  if (place !== 'path' && placeholder) {
+    return {
+      issue: 'placeholderInPath',
+      placeholder: placeholder[0],
+      taskIdIn: place,
+    }
   }
-  if (!query && !placeholder) return { issue: 'noPlaceholder' }
+  if (place === 'path' && !placeholder) return { issue: 'noPlaceholder' }
   return {
     method: draft.poll.method,
-    path: query ? path : path.replace(POLL_ID, SAMPLE_TASK_ID),
-    queryName: query ? draft.poll.queryName.trim() : undefined,
+    path: place === 'path' ? path.replace(POLL_ID, SAMPLE_TASK_ID) : path,
+    taskIdIn: place,
+    taskIdName: place === 'path' ? '' : draft.poll.taskIdName.trim(),
     taskId: SAMPLE_TASK_ID,
     submitIdPath: [
       ...toList(draft.submitTaskId),

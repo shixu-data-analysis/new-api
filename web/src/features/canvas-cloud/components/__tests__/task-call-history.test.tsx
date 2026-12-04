@@ -33,6 +33,8 @@ const call: CanvasTaskCall = {
   outputIndices: [0, 2],
   callType: 'SUBMIT',
   attemptCount: 2,
+  retryNumber: null,
+  retried: false,
   chainState: 'RESPONDED',
   providerName: 'Mock provider',
   channelCode: 'mock-channel',
@@ -143,6 +145,22 @@ describe('TaskCallHistory', () => {
         expect.any(AbortSignal)
       )
     )
+  })
+
+  // A refused submission and its automatic retry are told apart in the call type (DEPTH-VIDEO-001).
+  it('marks a refused submission that was retried and the retry that followed it', async () => {
+    mocks.getCanvasTaskCalls.mockResolvedValue({
+      page: 1,
+      pageSize: 20,
+      total: 2,
+      items: [
+        { ...call, localCallId: 'refused', attemptCount: 1, retried: true },
+        { ...call, localCallId: 'retry', attemptCount: 2, retryNumber: 1 },
+      ],
+    })
+    mount()
+    expect(await screen.findByText(/Retried automatically/)).toBeVisible()
+    expect(screen.getByText(/Automatic retry 1/)).toBeVisible()
   })
 
   it('shows a retry action when the trace endpoint fails', async () => {

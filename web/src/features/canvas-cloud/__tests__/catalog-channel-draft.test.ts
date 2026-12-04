@@ -178,6 +178,58 @@ describe('Channel form', () => {
     ).toBe(64)
   })
 
+  it('keeps the model field definition when the submit request moves', () => {
+    const model = { type: 'string', minLength: 1 }
+    const contract = {
+      openapi: '3.1.0',
+      info: { title: 'x', version: '1.0.0' },
+      paths: {
+        '/v1/videos': {
+          post: {
+            operationId: 'submit',
+            requestBody: {
+              required: true,
+              content: {
+                'application/json': {
+                  schema: {
+                    type: 'object',
+                    properties: { model, prompt: { type: 'string' } },
+                  },
+                },
+              },
+            },
+            responses: { 200: { description: 'OK' } },
+          },
+        },
+      },
+    }
+    const profile = {
+      id: 'x.y',
+      kind: 'chat.generate',
+      workflow: 'sync',
+      operations: { submit: 'submit' },
+      advanced: {
+        request: {
+          body: {
+            model: { $ref: 'model.upstreamId' },
+            prompt: { $ref: 'request.prompt' },
+          },
+        },
+      },
+    }
+    const draft = channelDraftFrom(profile, contract)
+    draft.submit.path = '/v2/videos'
+    const built = buildContract(draft, contract, profile, 'x', 'x') as {
+      paths: Record<string, Record<string, Record<string, unknown>>>
+    }
+    const body = built.paths['/v2/videos'].post.requestBody as {
+      content: Record<string, { schema: { properties: { model: unknown } } }>
+    }
+    expect(body.content['application/json'].schema.properties.model).toEqual(
+      model
+    )
+  })
+
   it('recognises a template whatever order its keys are stored in', () => {
     const stored = {
       $call: undefined,
@@ -248,7 +300,7 @@ describe('Channel form', () => {
       ...draft.poll,
       path: '/v1/tasks',
       taskIdIn: 'query',
-      queryName: 'mode',
+      taskIdName: 'mode',
     }
     const base = { advanced: { request: { pollQuery: { mode: 'fast' } } } }
     expect(channelIssues(draft, base).map((issue) => issue.key)).toContain(
@@ -261,7 +313,15 @@ describe('Channel form', () => {
       unsupportedProfileFields({
         id: 'x',
         advanced: {
-          request: { body: {}, collapsePromptWhitespace: true },
+          request: {
+            body: {},
+            collapsePromptWhitespace: true,
+            submitRetry: {
+              maxRetries: 1,
+              delayMs: 5000,
+              when: { anyBusinessCode: true },
+            },
+          },
           media: { image: { delivery: 'url', maxFileSizeBytes: 1 } },
         },
       })
@@ -270,6 +330,40 @@ describe('Channel form', () => {
       'advanced.media.image.maxFileSizeBytes',
     ])
     expect(unsupportedProfileFields(null)).toEqual([])
+  })
+
+  it('reads a task ID in pollBody as the body place and edits it in the form', () => {
+    const contract = {
+      openapi: '3.1.0',
+      paths: {
+        '/submit': { post: { operationId: 'submit' } },
+        '/query': { post: { operationId: 'poll' } },
+      },
+    }
+    const profile = {
+      id: 'x.y',
+      kind: 'video.generate',
+      workflow: 'async',
+      operations: { submit: 'submit', poll: 'poll' },
+      advanced: {
+        request: {
+          body: {},
+          pollBody: { taskId: { $ref: 'request.taskId' } },
+        },
+        response: { businessCode: { path: '/code', success: [0] } },
+      },
+    }
+    expect(unsupportedProfileFields(profile)).toEqual([])
+    expect(channelDraftFrom(profile, contract)).toMatchObject({
+      refusalCodePath: 'code',
+      successCodes: '0',
+    })
+    expect(channelDraftFrom(profile, contract).poll).toMatchObject({
+      method: 'POST',
+      path: '/query',
+      taskIdIn: 'body',
+      taskIdName: 'taskId',
+    })
   })
 
   it('sends the count in a lower field, as the official group image request does', () => {
@@ -400,6 +494,35 @@ describe('Channel form', () => {
       expect(differences).toEqual([])
     }
   )
+
+  // An upstream that takes frames in their own fields and numbers only reference media, as MiliAPI Kling
+  // (TEMPLATE-MAP-INDEX-001), sets rewriteFramePromptReferences to false.
+  it('edits whether frame references go out as written', () => {
+    const { profile: video, contract } = catalogChannel('hfsyapi-video')
+    const advanced = video.advanced as { request: Record<string, unknown> }
+    const profile = {
+      ...video,
+      advanced: {
+        ...advanced,
+        request: { ...advanced.request, rewriteFramePromptReferences: false },
+      },
+    }
+    const request = () =>
+      (
+        buildProfile(draft, profile, 'x').advanced as {
+          request: Record<string, unknown>
+        }
+      ).request
+    let draft = channelDraftFrom(profile, contract)
+    expect(unsupportedProfileFields(profile)).toEqual([])
+    expect(draft.frameReferencesAsWritten).toBe(true)
+    expect(request().rewriteFramePromptReferences).toBe(false)
+    draft = { ...draft, frameReferencesAsWritten: false }
+    expect(request()).not.toHaveProperty('rewriteFramePromptReferences')
+    expect(channelDraftFrom(video, contract).frameReferencesAsWritten).toBe(
+      false
+    )
+  })
 
   // hfsyapi.video maps its result twice; the Executor reads the mapped pointer first.
   it('drops the mapped result pointer once the result paths change, so the paths on the page are the ones read', () => {

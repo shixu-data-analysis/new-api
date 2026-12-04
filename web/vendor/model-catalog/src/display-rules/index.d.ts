@@ -23,6 +23,8 @@ export type GenerationPanelRules = {
   defaultBatchSize?: number;
   /** Set for an upscale model, which the video node toolbar offers instead of the generation panel. */
   videoUpscale: { sameResolution: boolean } | null;
+  /** True for a depth video model, which the video node toolbar offers instead of the generation panel. */
+  videoDepth: boolean;
   videoModes: { textToVideo: boolean; imageToVideo: boolean; firstLastFrame: boolean; fullReference: boolean } | null;
   regionEdit: boolean;
 };
@@ -35,3 +37,4 @@ export type VideoUpscaleSource = { width?: number | null; height?: number | null
 export type VideoUpscaleTier = { quality: string; block?: "BELOW_SOURCE" | "SAME_AS_SOURCE"; outputSize: { width: number; height: number } | null; sameSize: boolean };
 export type VideoUpscaleDuration = { seconds: number } | { problem: "unknown" | "too-short" | "too-long"; limitSeconds?: number };
 export declare function videoUpscalePanelRules(input: { paramSchema?: unknown; referenceLimits?: unknown }, source: VideoUpscaleSource): { tiers: VideoUpscaleTier[]; duration: VideoUpscaleDuration };
+export declare function videoDepthPanelRules(input: { paramSchema?: unknown }, source: VideoUpscaleSource): { duration: VideoUpscaleDuration };

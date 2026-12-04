@@ -924,6 +924,10 @@
               "contentType": {
                 "type": ["string", "null"]
               },
+              "credentialField": {
+                "description": "The request body field a sender fills with the API key; the preview body never holds the key.",
+                "type": "string"
+              },
               "method": {
                 "type": "string"
               },
@@ -971,124 +975,6 @@
     }
   },
   "paths": {
-    "/internal/v1/model-catalog-imports/{importId}/publications": {
-      "post": {
-        "parameters": [
-          {
-            "in": "path",
-            "name": "importId",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          },
-          {
-            "$ref": "#/components/parameters/IdempotencyKey"
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ModelCatalogImportPublicationRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "201": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ModelCatalogPublication"
-                }
-              }
-            },
-            "description": "Frozen validated Bundle and immutable approval facts published in one transaction"
-          },
-          "401": {
-            "$ref": "#/components/responses/Unauthorized"
-          },
-          "403": {
-            "$ref": "#/components/responses/Forbidden"
-          },
-          "404": {
-            "$ref": "#/components/responses/NotFound"
-          },
-          "409": {
-            "$ref": "#/components/responses/IdempotencyConflict"
-          },
-          "422": {
-            "$ref": "#/components/responses/BusinessRuleViolation"
-          },
-          "503": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            },
-            "description": "Required publication audit service is unavailable"
-          }
-        }
-      }
-    },
-    "/internal/v1/model-catalog-imports/plan": {
-      "post": {
-        "parameters": [
-          {
-            "$ref": "#/components/parameters/IdempotencyKey"
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ModelCatalogImportSource"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ModelCatalogImportPlan"
-                }
-              }
-            },
-            "description": "Frozen raw-source import and dynamic publication plan"
-          },
-          "401": {
-            "$ref": "#/components/responses/Unauthorized"
-          },
-          "403": {
-            "$ref": "#/components/responses/Forbidden"
-          },
-          "409": {
-            "$ref": "#/components/responses/IdempotencyConflict"
-          },
-          "413": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            },
-            "description": "Catalog import source exceeds the route-specific encoded HTTP body limit"
-          },
-          "422": {
-            "$ref": "#/components/responses/BusinessRuleViolation"
-          }
-        }
-      }
-    },
     "/v1/web/admin/model-catalog-imports/{importId}/publications": {
       "post": {
         "parameters": [

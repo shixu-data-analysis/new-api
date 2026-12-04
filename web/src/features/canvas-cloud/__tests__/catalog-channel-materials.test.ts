@@ -203,7 +203,9 @@ describe('materials of a video form', () => {
     expect(promptKeys(materialIssues(upscale(true)))).toEqual([])
     expect(
       promptKeys(materialIssues(upscale(true, [row('prompt', 'prompt')])))
-    ).toEqual(['The prompt is set not to be sent, but {{fields}} still sends it'])
+    ).toEqual([
+      'The prompt is set not to be sent, but {{fields}} still sends it',
+    ])
     const models = [
       { key: 'a', limits: { minPromptCharacters: 1 } },
       { key: 'b', limits: { minPromptCharacters: 0 } },
@@ -212,6 +214,61 @@ describe('materials of a video form', () => {
       issue.key.startsWith('{{count}} models need a prompt')
     )
     expect(needing?.values).toEqual({ count: 1, models: 'a' })
+    // A list sends the prompt among its items, so the switch left on before choosing it no longer applies.
+    const listed = editMaterials(upscale(true), (next) =>
+      materialsOf(next, 'rows').setMediaStyle('list')
+    )
+    expect(listed.promptOmitted).toBe(true)
+    expect(
+      materialIssues(listed, models).map((issue) => issue.key)
+    ).not.toContain(
+      '{{count}} models need a prompt ({{models}}), but this interface sends none'
+    )
+  })
+
+  // RunningHub's depth workflow puts the source video in a node list built by an expression (DEPTH-VIDEO-001).
+  it('lets an expression interface send no prompt, and refuses an expression that still sends it', () => {
+    const workflow = (template: unknown) => {
+      const draft = blankChannelDraft('video.generate')
+      draft.submit.path = '/task/openapi/create'
+      draft.rows = [
+        row('workflowId', 'upstreamId'),
+        {
+          field: 'nodeInfoList',
+          source: 'expr',
+          expr: JSON.stringify(template),
+          transform: '',
+        },
+      ]
+      draft.roleMap = { 'video-reference': 'reference_video' }
+      draft.promptOmitted = true
+      return draft
+    }
+    const node = (fieldValue: unknown) => ({
+      $map: {
+        from: { $ref: 'media.videos' },
+        as: 'item',
+        template: { nodeId: '87', fieldName: 'file', fieldValue },
+      },
+    })
+    const promptKeys = (draft: ChannelDraft) =>
+      materialIssues(draft)
+        .map((issue) => issue.key)
+        .filter((key) => /prompt/i.test(key))
+    expect(
+      materialsOf(workflow(node({ $ref: 'item.url' })), 'rows').mediaStyle()
+    ).toBe('expr')
+    expect(promptKeys(workflow(node({ $ref: 'item.url' })))).toEqual([])
+    expect(
+      promptKeys(
+        workflow([
+          node({ $ref: 'item.url' }),
+          { text: { $ref: 'request.prompt' } },
+        ])
+      )
+    ).toEqual([
+      'The prompt is set not to be sent, but {{fields}} still sends it',
+    ])
   })
 
   it('reads an interface whose bodies never send the prompt as sending none', () => {

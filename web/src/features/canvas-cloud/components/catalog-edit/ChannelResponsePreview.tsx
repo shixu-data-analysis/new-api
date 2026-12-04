@@ -13,7 +13,10 @@ import { Button } from '@/components/ui/button'
 import { Collapsible, CollapsibleContent } from '@/components/ui/collapsible'
 import { Textarea } from '@/components/ui/textarea'
 
-import type { ChannelDraft } from '../../catalog-channel-draft'
+import {
+  TASK_ID_PLACE_MESSAGES,
+  type ChannelDraft,
+} from '../../catalog-channel-draft'
 import {
   assetRequest,
   pollRequest,
@@ -156,7 +159,7 @@ export function AssetRequestCard(props: { draft: ChannelDraft; base: string }) {
   )
 }
 
-/** The poll request as it goes out: the task ID from the submit answer, in the path or a query parameter. */
+/** The poll request as it goes out: the task ID from the submit answer, in the path, a query parameter or the body. */
 export function PollRequestCard(props: { draft: ChannelDraft; base: string }) {
   const { t } = useTranslation()
   const request = pollRequest(props.draft)
@@ -166,10 +169,9 @@ export function PollRequestCard(props: { draft: ChannelDraft; base: string }) {
   } else if (request.issue === 'placeholderInPath') {
     content = (
       <Problem>
-        {t(
-          'The task ID goes in a query parameter; remove {{placeholder}} from the path',
-          { placeholder: request.placeholder }
-        )}
+        {t(TASK_ID_PLACE_MESSAGES[request.taskIdIn].placeholderInPath, {
+          placeholder: request.placeholder,
+        })}
       </Problem>
     )
   } else if (request.issue === 'noPlaceholder') {
@@ -180,15 +182,19 @@ export function PollRequestCard(props: { draft: ChannelDraft; base: string }) {
     )
   } else {
     const interval = props.draft.pollIntervalMs.trim()
+    const name = request.taskIdName || t('parameter name')
     content = (
       <>
         <Target>
           {request.method} {props.base}
           {request.path}
-          {request.queryName !== undefined
-            ? `?${request.queryName || t('parameter name')}=${request.taskId}`
-            : ''}
+          {request.taskIdIn === 'query' ? `?${name}=${request.taskId}` : ''}
         </Target>
+        {request.taskIdIn === 'body' ? (
+          <pre className={CODE}>
+            {JSON.stringify({ [name]: request.taskId }, null, 2)}
+          </pre>
+        ) : null}
         <Muted>
           <code className='font-mono'>{request.taskId}</code>
           {' ← '}
@@ -231,6 +237,7 @@ function ResponseCheck(props: {
     }
   }, [checked, props.profile, props.stage])
   const names = {
+    refusal: t('Refusal code path'),
     taskId: t('Task ID'),
     status: t('Status'),
     result: t('Result'),
@@ -245,6 +252,27 @@ function ResponseCheck(props: {
   const asText = (value: unknown) =>
     typeof value === 'object' ? JSON.stringify(value) : String(value)
   const valueOf = (reading: ResponseReading) => {
+    // A refused submit is sent again when the Profile's submitRetry says so, else the task fails; a refused query is
+    // queried again by a later claim (resolveExecutionStatus in Cloud).
+    if (reading.what === 'refusal' && reading.retry) {
+      return t(
+        '{{code}}: the upstream refused the request; the task sends it again after {{seconds}} s, up to {{times}} times, and fails if it is still refused (from {{path}})',
+        {
+          code: String(reading.found[0]),
+          path: reading.path,
+          seconds: reading.retry.seconds,
+          times: reading.retry.times,
+        }
+      )
+    }
+    if (reading.what === 'refusal') {
+      return t(
+        reading.refusedAt === 'submit'
+          ? '{{code}}: the upstream refused the request, so the task fails (from {{path}})'
+          : '{{code}}: the upstream refused the query, so the task queries again (from {{path}})',
+        { code: String(reading.found[0]), path: reading.path }
+      )
+    }
     if (reading.refusedPath !== undefined) {
       return t('A real call cannot read this path: {{path}}', {
         path: reading.refusedPath,

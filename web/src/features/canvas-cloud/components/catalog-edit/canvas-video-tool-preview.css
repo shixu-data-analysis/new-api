@@ -1,14 +1,14 @@
-/* Canvas Web VideoUpscaleControl inside the admin preview: header chip, model field, summary rows, full-width confirm. */
-.catalog-canvas-upscale-header {
+/* A Canvas Web video toolbar panel (VideoUpscaleControl, VideoDepthControl) inside the admin preview: header chip, model field, summary rows, full-width confirm. */
+.catalog-canvas-video-tool-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
 }
-.catalog-canvas-upscale-header strong {
+.catalog-canvas-video-tool-header strong {
   color: var(--text);
   font-size: 14px;
 }
-.catalog-canvas-upscale-header span {
+.catalog-canvas-video-tool-header span {
   border-radius: 999px;
   background: color-mix(in srgb, var(--accent) 16%, transparent);
   padding: 3px 8px;
@@ -16,7 +16,7 @@
   font-size: 11px;
   font-weight: 650;
 }
-.catalog-canvas-upscale-select {
+.catalog-canvas-video-tool-select {
   display: flex;
   height: 36px;
   align-items: center;
@@ -27,7 +27,7 @@
   font-size: 13px;
   font-weight: 600;
 }
-.catalog-canvas-upscale-row {
+.catalog-canvas-video-tool-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -37,12 +37,12 @@
   color: var(--text-muted);
   font-size: 11px;
 }
-.catalog-canvas-upscale-row strong {
+.catalog-canvas-video-tool-row strong {
   color: var(--text);
   font-size: 12px;
   font-variant-numeric: tabular-nums;
 }
-.catalog-canvas-upscale-confirm {
+.catalog-canvas-video-tool-confirm {
   display: grid;
   height: 36px;
   place-items: center;
@@ -52,8 +52,12 @@
   font-size: 13px;
   font-weight: 650;
 }
+.catalog-canvas-video-tool-confirm.is-unavailable {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
 /* A tier the source rules out stays visible but cannot be picked, as on the canvas. */
-.catalog-canvas-upscale .qualitySegmented button:disabled {
+.catalog-canvas-video-tool .qualitySegmented button:disabled {
   cursor: not-allowed;
   opacity: 0.45;
 }

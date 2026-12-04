@@ -703,6 +703,10 @@ export function TaskCallHistory({
           {row.original.attemptCount > 1
             ? ` · ${t('Attempt count', { count: row.original.attemptCount })}`
             : ''}
+          {row.original.retryNumber
+            ? ` · ${t('Automatic retry {{count}}', { count: row.original.retryNumber })}`
+            : ''}
+          {row.original.retried ? ` · ${t('Retried automatically')}` : ''}
         </>
       ),
     },

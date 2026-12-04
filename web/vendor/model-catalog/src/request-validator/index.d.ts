@@ -25,6 +25,10 @@ export type DurationCapSource =
 export type VideoUpscaleTierBlock = "BELOW_SOURCE" | "SAME_AS_SOURCE";
 /** referenceLimits.videoOperations.upscale: whether the model also rebuilds at the source's own resolution. */
 export type VideoUpscaleOperation = { sameResolution: boolean };
+/** referenceLimits.videoOperations.depth: no options; the depth video's size follows the source, at most 540 on the short edge (DEPTH-VIDEO-001). */
+export type VideoDepthOperation = Record<string, never>;
+/** The video node toolbar operation a model is for. */
+export type VideoToolOperation = "upscale" | "depth";
 export type CatalogRequestValidationResult = {
   ok: boolean;
   issues: CatalogRequestValidationIssue[];
@@ -66,8 +70,14 @@ export declare function defaultParamsIssues(interaction: unknown): CatalogReques
 export declare function validateCatalogRequest(input?: { model?: { release?: { publicInteraction?: CatalogInteraction } }; interaction?: CatalogInteraction; request?: Record<string, unknown> }): CatalogRequestValidationResult;
 export declare function isAspectRatio(value: unknown): boolean;
 export declare function videoUpscaleOperation(referenceLimits: unknown): VideoUpscaleOperation | undefined;
+export declare function videoDepthOperation(referenceLimits: unknown): VideoDepthOperation | undefined;
+export declare function videoToolOperation(referenceLimits: unknown): VideoToolOperation | undefined;
 export declare function videoQualityShortEdge(quality: unknown): number | undefined;
-export declare function upscaleBilledSeconds(durationMs: unknown): number | undefined;
+export declare function sourceVideoBilledSeconds(durationMs: unknown): number | undefined;
+/** A toolbar source's length as measured: its duration to a tenth of a second. */
+export declare function sourceVideoMeasuredSeconds(durationMs: unknown): number | undefined;
+/** Why a toolbar source cannot be used for its length (unknown, or its measured length outside the duration range), or undefined. */
+export declare function sourceVideoLengthProblem(paramSchema: unknown, durationMs: unknown): { problem: "unknown" } | { problem: "too-short" | "too-long"; limitSeconds: number } | undefined;
 export declare function videoUpscaleTierBlock(upscale: unknown, quality: unknown, widthPx: unknown, heightPx: unknown): VideoUpscaleTierBlock | undefined;
 export declare function profileStatesIssue(states: unknown): string | undefined;
 export type PromptReferenceFormat = Readonly<Record<CatalogMediaKind, string>>;

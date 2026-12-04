@@ -1,5 +1,5 @@
 /** Catalog definition rules shared by the repository check and Cloud. */
-import { collapsePromptWhitespaceIssue, rewriteFramePromptReferencesIssue, MAX_INPUT_TIERS, CONVERSATION_PROTOCOLS, conversationProtocolOf, defaultParamsIssues, credentialHeaderName, idempotencyHeaderIssue, imageTokenEstimateIssue, isAspectRatio, isPromptReferenceFormat, profileStatesIssue, videoTokenEstimateIssue, VIDEO_ESTIMATE_METHODS, IMAGE_OUTPUT_ESTIMATE_METHODS, IMAGE_REFERENCE_ESTIMATE_METHODS, PROMPT_REFERENCE_FORMAT_KINDS, PROMPT_TOKENIZERS, REQUEST_VALIDATOR_DURATION_FIELDS, REQUEST_VALIDATOR_MEDIA_CONSTRAINT_FIELDS, REQUEST_VALIDATOR_OPTION_FIELDS, REQUEST_VALIDATOR_OPTION_TYPES, REQUEST_VALIDATOR_OPTION_VALUE_FIELDS, REQUEST_VALIDATOR_PARAM_SCHEMA_FIELDS, REQUEST_VALIDATOR_REFERENCE_LIMIT_FIELDS, TOKEN_USAGE_CATEGORIES, videoQualityShortEdge, videoUpscaleOperation } from "./index.mjs";
+import { collapsePromptWhitespaceIssue, rewriteFramePromptReferencesIssue, MAX_INPUT_TIERS, CONVERSATION_PROTOCOLS, conversationProtocolOf, defaultParamsIssues, credentialHeaderName, idempotencyHeaderIssue, imageTokenEstimateIssue, isAspectRatio, isPromptReferenceFormat, profileStatesIssue, videoTokenEstimateIssue, VIDEO_ESTIMATE_METHODS, IMAGE_OUTPUT_ESTIMATE_METHODS, IMAGE_REFERENCE_ESTIMATE_METHODS, PROMPT_REFERENCE_FORMAT_KINDS, PROMPT_TOKENIZERS, REQUEST_VALIDATOR_DURATION_FIELDS, REQUEST_VALIDATOR_MEDIA_CONSTRAINT_FIELDS, REQUEST_VALIDATOR_OPTION_FIELDS, REQUEST_VALIDATOR_OPTION_TYPES, REQUEST_VALIDATOR_OPTION_VALUE_FIELDS, REQUEST_VALIDATOR_PARAM_SCHEMA_FIELDS, REQUEST_VALIDATOR_REFERENCE_LIMIT_FIELDS, TOKEN_USAGE_CATEGORIES, videoQualityShortEdge, videoToolOperation } from "./index.mjs";
 
 const ID = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
 const PROFILE_ID = /^[a-z0-9]+(?:[.-][a-z0-9]+)*$/;
@@ -95,6 +95,48 @@ function promptMinLength(document) {
   return minimum;
 }
 
+const CREDENTIAL_MARK = "x-canvas-credential";
+
+/**
+ * The top-level request body field an operation's contract marks `x-canvas-credential: true`, for a Provider that takes
+ * its key in the body (RunningHub, DEPTH-VIDEO-001), or why the marking is invalid. The Cloud Executor fills the field
+ * with the credential after the contract check, so it must not be required, and one body has at most one. `resolve`
+ * follows a local `$ref`.
+ */
+export function credentialBodyField(schema, resolve = (value) => value) {
+  const resolved = resolve(schema);
+  const properties = resolve(resolved?.properties);
+  if (!properties || typeof properties !== "object") return {};
+  const fields = Object.entries(properties).filter(([, value]) => resolve(value)?.[CREDENTIAL_MARK] === true).map(([name]) => name);
+  if (fields.length > 1) return { issue: "request body marks more than one credential field" };
+  const [field] = fields;
+  if (field === undefined) return {};
+  if (Array.isArray(resolved.required) && resolved.required.includes(field)) return { issue: `credential field ${field} must not be required; the Executor adds it after the contract check` };
+  return { field };
+}
+
+/** The first invalid credential field marking of an OpenAPI document, or undefined; only a JSON body can carry the key. */
+export function credentialBodyFieldIssue(document) {
+  const resolve = (value) => (value && typeof value === "object" && typeof value.$ref === "string" ? localReference(document, value.$ref) : value);
+  for (const [endpoint, pathItem] of Object.entries(document?.paths ?? {})) {
+    for (const [method, operation] of Object.entries(pathItem ?? {})) {
+      if (!HTTP_METHODS.has(method.toLowerCase())) continue;
+      for (const [contentType, media] of Object.entries(resolve(operation?.requestBody)?.content ?? {})) {
+        const { field, issue } = credentialBodyField(media?.schema, resolve);
+        const where = `${method.toUpperCase()} ${endpoint}`;
+        if (issue) return `${where}: ${issue}`;
+        if (field !== undefined && contentType !== "application/json") return `${where}: only a JSON request body can carry the credential field ${field}`;
+      }
+    }
+  }
+  return undefined;
+}
+
+function localReference(document, reference) {
+  if (!reference.startsWith("#/")) return undefined;
+  return reference.slice(2).split("/").reduce((current, raw) => (current && typeof current === "object" ? current[raw.replace(/~1/g, "/").replace(/~0/g, "~")] : undefined), document);
+}
+
 function validateOpenApi(document, id, location) {
   if (typeof document.openapi !== "string" || !document.openapi.startsWith("3.1.")) fail(`${location} must use OpenAPI 3.1`);
   const info = object(document.info, `${location}.info`);
@@ -140,7 +182,9 @@ function validateOpenApi(document, id, location) {
     }
   }
   if (!operations.size) fail(`${location} does not define a supported operation`);
-  return { id, version, operations, schemes, promptMinLength: promptMinLength(document) };
+  const credentialIssue = credentialBodyFieldIssue(document);
+  if (credentialIssue) fail(`${location} ${credentialIssue}`);
+  return { id, version, document, operations, schemes, promptMinLength: promptMinLength(document) };
 }
 
 function validateProfile(profile, location) {
@@ -173,6 +217,8 @@ function validateProfile(profile, location) {
   if (statesIssue) fail(`${location}.${statesIssue}`);
   if (profile.advanced !== undefined) exactKeys(object(profile.advanced, `${location}.advanced`), ["request", "media", "status", "response"], `${location}.advanced`);
   if (profile.advanced?.request !== undefined) validateRequestOptions(profile, object(profile.advanced.request, `${location}.advanced.request`), `${location}.advanced.request`);
+  const codeIssue = profile.advanced?.response === undefined ? undefined : businessCodeIssue(object(profile.advanced.response, `${location}.advanced.response`), `${location}.advanced.response`);
+  if (codeIssue) fail(codeIssue);
   const pollIntervalMs = profile.advanced?.status === undefined ? undefined : object(profile.advanced.status, `${location}.advanced.status`).pollIntervalMs;
   // The Cloud Executor applies the same range when it imports the Bundle and when it runs a frozen Profile.
   if (pollIntervalMs !== undefined && (!Number.isSafeInteger(pollIntervalMs) || pollIntervalMs < 1000 || pollIntervalMs > 3600000)) {
@@ -193,6 +239,10 @@ function validateRequestOptions(profile, request, location) {
   if (whitespaceIssue) fail(`${location}.${whitespaceIssue}`);
   const frameIssue = Object.hasOwn(request, "rewriteFramePromptReferences") ? rewriteFramePromptReferencesIssue(request.rewriteFramePromptReferences, profile.kind) : undefined;
   if (frameIssue) fail(`${location}.${frameIssue}`);
+  const pollBodyProblem = pollBodyIssue(request.pollBody, `${location}.pollBody`);
+  if (pollBodyProblem) fail(pollBodyProblem);
+  const retryProblem = submitRetryIssue(request.submitRetry, profile.advanced?.response, `${location}.submitRetry`);
+  if (retryProblem) fail(retryProblem);
   // The credential header is checked once the Profile's OpenAPI security schemes are known.
   const issue = Object.hasOwn(request, "idempotencyHeader") ? idempotencyHeaderIssue(request.idempotencyHeader, profile.workflow) : undefined;
   if (issue) fail(`${location}.${issue}`);
@@ -244,7 +294,7 @@ const IMAGE_OPERATION_FIELDS = ["camera-angle", "relight", "region-edit"];
 // The compiler decides how the boxes reach the model, so an unknown one could not be compiled on the canvas.
 const REGION_EDIT_COMPILERS = ["canvas.semantic.region-edit.bbox.v1", "canvas.semantic.region-edit.marked-image.v1"];
 const IMAGE_OPERATION_MODES = new Set(["prompt", "native"]);
-const VIDEO_OPERATION_FIELDS = ["upscale"];
+const VIDEO_OPERATION_FIELDS = ["upscale", "depth"];
 
 function finiteNumber(value, location, integer = false) {
   if (typeof value !== "number" || !Number.isFinite(value) || (integer && !Number.isSafeInteger(value)) || value < 0) {
@@ -587,12 +637,13 @@ function validateMediaConstraints(raw, location) {
   return constraints;
 }
 
-// An upscale model only upscales: one source video in, no prompt, one result billed for the source's own seconds, and a
-// target resolution it can compare with the source's short edge.
-function validateVideoUpscaleModel(productKey, capability, interaction) {
+// A video toolbar model (upscale, depth) does only that: one source video in, no prompt, one result billed for the source's
+// own seconds. An upscale also lists target resolutions it can compare with the source's short edge; a depth video keeps
+// the source's size, so it lists none.
+function validateVideoToolModel(productKey, capability, interaction, operation) {
   const limits = interaction.referenceLimits;
   const schema = interaction.paramSchema;
-  const location = `Model ${productKey} declares videoOperations.upscale`;
+  const location = `Model ${productKey} declares videoOperations.${operation}`;
   if (capability !== "video.generate") fail(`${location} but is not a video model`);
   if (limits.supportsVideoReference !== true || limits.maxVideoReferences !== 1) fail(`${location}; it must accept exactly one reference video`);
   for (const field of ["supportsTextToVideo", "supportsImageToVideo", "supportsStartEndFrames", "supportsImageReference", "supportsAudioReference"]) {
@@ -602,14 +653,28 @@ function validateVideoUpscaleModel(productKey, capability, interaction) {
     if (limits[field] !== undefined && limits[field] !== 0) fail(`${location}; ${field} must be 0`);
   }
   if (schema.maxBatchSize !== 1) fail(`${location}; paramSchema.maxBatchSize must be 1`);
-  const qualities = array(schema.qualities, `${location}: paramSchema.qualities`, 1);
-  const unknown = qualities.filter((quality) => videoQualityShortEdge(quality) === undefined);
-  if (unknown.length) fail(`${location}; qualities ${unknown.join(", ")} have no resolution to compare with the source`);
+  if (operation === "upscale") {
+    const qualities = array(schema.qualities, `${location}: paramSchema.qualities`, 1);
+    const unknown = qualities.filter((quality) => videoQualityShortEdge(quality) === undefined);
+    if (unknown.length) fail(`${location}; qualities ${unknown.join(", ")} have no resolution to compare with the source`);
+  } else if (schema.qualities !== undefined) {
+    fail(`${location}; it must not set paramSchema.qualities, since the result's size follows the source`);
+  }
+  // The range's maximum is the longest source the model takes; administrators change it as model configuration.
   const range = object(schema.durationRange, `${location}: paramSchema.durationRange`);
   if (range.step !== undefined && range.step !== 1) fail(`${location}; durationRange.step must be 1, since it bills the source's own seconds`);
   // The seconds are the source's whatever the tier, so one range covers every tier.
   if (schema.durationRangeByQuality !== undefined) fail(`${location}; it must not set durationRangeByQuality`);
+  // The source's length is the billed duration, so durationRange is its only limit; any length limit the request validator
+  // checks on the exact length of the one source video (single or total) would refuse sources the panel offers.
+  const video = interaction.mediaConstraints?.video ?? {};
+  for (const field of SOURCE_LENGTH_MEDIA_FIELDS) {
+    if (video[field] !== undefined) fail(`${location}; it must not set mediaConstraints.video.${field}, since durationRange limits the source's length`);
+  }
+  if (limits.maxTotalAudioVideoDurationMs !== undefined) fail(`${location}; it must not set referenceLimits.maxTotalAudioVideoDurationMs, since durationRange limits the source's length`);
 }
+
+const SOURCE_LENGTH_MEDIA_FIELDS = ["minDurationMs", "maxDurationMs", "maxTotalDurationMs", "totalDurationWithinOutput", "maxTotalDurationWithOutputMs"];
 
 function validateReferenceLimits(raw, location) {
   const limits = object(raw, location);
@@ -646,6 +711,9 @@ function validateReferenceLimits(raw, location) {
       exactKeys(upscale, ["sameResolution"], `${location}.videoOperations.upscale`);
       if (typeof upscale.sameResolution !== "boolean") fail(`${location}.videoOperations.upscale.sameResolution must be a boolean`);
     }
+    if (operations.depth !== undefined) exactKeys(object(operations.depth, `${location}.videoOperations.depth`), [], `${location}.videoOperations.depth`);
+    // The toolbar offers a model for one operation, and its result node shows which one ran.
+    if (Object.keys(operations).length > 1) fail(`${location}.videoOperations must declare only one operation`);
   }
   if (limits.minPromptCharacters !== undefined && limits.maxPromptCharacters !== undefined && limits.minPromptCharacters > limits.maxPromptCharacters) {
     fail(`${location}.minPromptCharacters must not exceed maxPromptCharacters`);
@@ -659,15 +727,17 @@ function validateReferenceLimits(raw, location) {
 /**
  * Cloud fills `{model}` with the upstream model ID. A query operation (poll, pollAsset) has exactly one other placeholder,
  * whatever its name, which takes the ID the Provider returned; submit and prepare operations have none. A poll path may
- * instead have none when the Profile sends the task ID in the query string (`advanced.request.pollQuery`, such as `?id=`).
+ * instead have none when the Profile sends the task ID in the query string (`advanced.request.pollQuery`, such as `?id=`)
+ * or in the query body (`advanced.request.pollBody`, such as RunningHub's `{ "taskId": … }`, DEPTH-VIDEO-001).
  * Mirrors Cloud's bundle import check, so a path Cloud cannot fill is rejected here instead of after a customer submits.
  */
-function operationPathIssue(endpoint, role, pollQuery = false) {
+/** Why an operation's path cannot serve its role, or null; the Catalog check, the Cloud import and the Executor share it. */
+export function operationPathIssue(endpoint, role, taskIdOutsidePath = false) {
   const names = [...endpoint.matchAll(/\{([^}]+)\}/g)].map((match) => match[1]).filter((name) => name !== "model");
   if (role === "poll" || role === "pollAsset") {
-    if (names.length === 1 || (role === "poll" && pollQuery && names.length === 0)) return null;
+    if (names.length === 1 || (role === "poll" && taskIdOutsidePath && names.length === 0)) return null;
     return role === "poll"
-      ? `poll path must have exactly one placeholder besides {model}, or none when the Profile sends the task ID in advanced.request.pollQuery; found ${names.length}: ${endpoint}`
+      ? `poll path must have exactly one placeholder besides {model}, or none when the Profile sends the task ID in advanced.request.pollQuery or pollBody; found ${names.length}: ${endpoint}`
       : `${role} path must have exactly one placeholder besides {model}, found ${names.length}: ${endpoint}`;
   }
   return names.length === 0 ? null : `${role} path must have no placeholder besides {model}, found {${names.join("}, {")}}: ${endpoint}`;
@@ -760,6 +830,172 @@ export function referenceLimitsIssue(value, location = "referenceLimits") {
   }
 }
 
+/**
+ * Why the query operation cannot carry a Profile's pollBody, or undefined: it needs a method with a body and a JSON
+ * request body in its contract, or every query of an accepted task would fail before it is sent.
+ */
+export function pollBodyOperationIssue(document, operationId) {
+  const found = operationById(document, operationId);
+  if (!found) return undefined;
+  const where = `query operation ${operationId} (${found.method.toUpperCase()} ${found.endpoint})`;
+  if (found.method.toLowerCase() === "get") return `${where} cannot send pollBody; use a method with a body`;
+  return found.requestBody?.content?.["application/json"] ? undefined : `${where} declares no application/json request body for pollBody`;
+}
+
+/** An operation of an OpenAPI document by its operationId, with its request body's local $ref followed. */
+function operationById(document, operationId) {
+  for (const [endpoint, pathItem] of Object.entries(document?.paths ?? {})) {
+    for (const [method, operation] of Object.entries(pathItem ?? {})) {
+      if (!HTTP_METHODS.has(method.toLowerCase()) || operation?.operationId !== operationId) continue;
+      const requestBody = operation.requestBody && typeof operation.requestBody.$ref === "string" ? localReference(document, operation.requestBody.$ref) : operation.requestBody;
+      return { endpoint, method, requestBody };
+    }
+  }
+  return undefined;
+}
+
+/**
+ * Every template of a Profile, with the operation role whose request it builds and whether it is that request's body. The
+ * Cloud template checks and profileCredentialIssue read this one list.
+ */
+export function profileTemplateLocations(profile) {
+  const request = profile?.advanced?.request ?? {};
+  const media = profile?.advanced?.media ?? {};
+  return [
+    { template: request.body, path: "/advanced/request/body", role: "submit", body: true },
+    { template: request.bodyWithImages, path: "/advanced/request/bodyWithImages", role: "submitWithImages", body: true },
+    { template: request.query, path: "/advanced/request/query", role: "submit", body: false },
+    { template: request.pollQuery, path: "/advanced/request/pollQuery", role: "poll", body: false },
+    { template: request.pollBody, path: "/advanced/request/pollBody", role: "poll", body: true },
+    ...["image", "video", "audio"].map((kind) => ({ template: media[kind]?.prepare?.body, path: `/advanced/media/${kind}/prepare/body`, role: "prepareAsset", body: true })),
+  ].filter((location) => location.template !== undefined);
+}
+
+/**
+ * Why a Profile cannot send the key its contract takes in a request body field, or undefined. The Executor fills the field
+ * from the Profile's security scheme, so the Profile needs one, and a body template that writes the field would fail every
+ * task after its Quote. A body built by a template expression names no fields here; the Executor refuses it before
+ * sending, as the request preview does.
+ */
+export function profileCredentialIssue(document, profile) {
+  const resolve = (value) => (value && typeof value === "object" && typeof value.$ref === "string" ? localReference(document, value.$ref) : value);
+  const fieldOf = (role) => {
+    const operationId = profile?.operations?.[role];
+    return operationId === undefined ? undefined : credentialBodyField(operationById(document, operationId)?.requestBody?.content?.["application/json"]?.schema, resolve).field;
+  };
+  for (const role of Object.keys(profile?.operations ?? {})) {
+    const field = fieldOf(role);
+    if (field !== undefined && !profile.securityScheme) return `operation ${profile.operations[role]} takes the key in body field ${field}, so the Profile needs a securityScheme`;
+  }
+  for (const { template, path, role, body } of profileTemplateLocations(profile)) {
+    const field = body && template && typeof template === "object" ? fieldOf(role) : undefined;
+    if (field !== undefined && Object.hasOwn(template, field)) return `${path.slice(1).replaceAll("/", ".")} writes the credential field ${field} of operation ${profile.operations[role]}; the Executor fills it`;
+  }
+  return undefined;
+}
+
+/**
+ * The first problem of a Profile's `advanced.request.pollBody` (DEPTH-VIDEO-001), or undefined (also when absent). The
+ * query body is a JSON object of body fields whose values are templates; a template expression at its top level ($ref,
+ * $call, $map …) could build something other than an object, so every top-level key names a field.
+ */
+export function pollBodyIssue(value, location = "advanced.request.pollBody") {
+  if (value === undefined) return undefined;
+  if (!value || typeof value !== "object" || Array.isArray(value)) return `${location} must be a JSON object of body fields`;
+  const expression = Object.keys(value).find((key) => key.startsWith("$"));
+  return expression ? `${location} must name body fields at its top level, not the template expression ${expression}` : undefined;
+}
+
+const MAX_BUSINESS_SUCCESS_CODES = 20;
+
+/**
+ * The first problem of the `businessCode` of a Profile's `advanced.response` (named `location`), or undefined (also when it
+ * is absent). Some upstreams answer a refused request with HTTP 200 and a code in the body, such as RunningHub's
+ * `{"code":301,"data":null}` (DEPTH-VIDEO-001): `path` is the JSON Pointer of that code and `success` lists the codes of
+ * an accepted request.
+ */
+export function businessCodeIssue(response, responseLocation = "advanced.response") {
+  const value = response?.businessCode;
+  const location = `${responseLocation}.businessCode`;
+  if (value === undefined) return undefined;
+  // A streamed answer is read event by event, never as one JSON answer, so a business code could not refuse it.
+  if (response.streaming === true) return `${location} does not apply to a streamed answer`;
+  if (!value || typeof value !== "object" || Array.isArray(value)) return `${location} must be an object with path and success`;
+  const extra = Object.keys(value).filter((key) => key !== "path" && key !== "success");
+  if (extra.length) return `${location} has unsupported fields: ${extra.join(", ")}`;
+  if (typeof value.path !== "string" || !/^\/\S{1,240}$/.test(value.path)) return `${location}.path must be a JSON Pointer such as /code`;
+  return businessCodeListIssue(value.success, `${location}.success`);
+}
+
+/** The first problem of a list of business codes, as `businessCode.success` and `submitRetry.when.businessCodes` hold. */
+function businessCodeListIssue(codes, location) {
+  if (!Array.isArray(codes) || codes.length < 1 || codes.length > MAX_BUSINESS_SUCCESS_CODES) return `${location} must list 1-${MAX_BUSINESS_SUCCESS_CODES} codes`;
+  // Commas separate codes where people edit the list, so a code cannot contain one.
+  if (codes.some((code) => !(Number.isSafeInteger(code) || (typeof code === "string" && /^[^\s,，]{1,64}$/.test(code))))) return `${location} codes must be integers or strings of 1-64 characters without spaces or commas`;
+  if (new Set(codes.map(String)).size !== codes.length) return `${location} lists a code twice`;
+  return undefined;
+}
+
+export const SUBMIT_RETRY_LIMITS = Object.freeze({ maxRetries: [1, 3], delayMs: [1000, 60000] });
+
+/**
+ * The first problem of a Profile's `advanced.request.submitRetry` (named `location`), or undefined (also when absent).
+ * A submission the upstream refuses outright, by a business code or an HTTP status, created nothing upstream, so the
+ * Executor may send it again: `maxRetries` times, `delayMs` apart, when `when` names the refusal. `anyBusinessCode`
+ * retries every refusing business code; `businessCodes` lists some; both need the Profile's `businessCode` (`response`).
+ */
+export function submitRetryIssue(value, response, location = "advanced.request.submitRetry") {
+  if (value === undefined) return undefined;
+  if (!value || typeof value !== "object" || Array.isArray(value)) return `${location} must be an object with maxRetries, delayMs and when`;
+  const extra = Object.keys(value).filter((key) => !["maxRetries", "delayMs", "when"].includes(key));
+  if (extra.length) return `${location} has unsupported fields: ${extra.join(", ")}`;
+  for (const [field, [minimum, maximum]] of Object.entries(SUBMIT_RETRY_LIMITS)) {
+    if (!Number.isSafeInteger(value[field]) || value[field] < minimum || value[field] > maximum) return `${location}.${field} must be an integer from ${minimum} to ${maximum}`;
+  }
+  const when = value.when;
+  if (!when || typeof when !== "object" || Array.isArray(when)) return `${location}.when must be an object`;
+  const unknown = Object.keys(when).filter((key) => !["anyBusinessCode", "businessCodes", "httpStatuses"].includes(key));
+  if (unknown.length) return `${location}.when has unsupported fields: ${unknown.join(", ")}`;
+  if (when.anyBusinessCode !== undefined && when.anyBusinessCode !== true) return `${location}.when.anyBusinessCode must be true when present`;
+  if (when.anyBusinessCode && when.businessCodes !== undefined) return `${location}.when lists businessCodes beside anyBusinessCode`;
+  if (when.businessCodes !== undefined) {
+    const codesIssue = businessCodeListIssue(when.businessCodes, `${location}.when.businessCodes`);
+    if (codesIssue) return codesIssue;
+  }
+  if ((when.anyBusinessCode || when.businessCodes !== undefined) && response?.businessCode === undefined) return `${location}.when names business codes, but advanced.response declares no businessCode`;
+  if (when.httpStatuses !== undefined) {
+    const statuses = when.httpStatuses;
+    if (!Array.isArray(statuses) || statuses.length < 1 || statuses.length > 20 || statuses.some((status) => !Number.isSafeInteger(status) || status < 400 || status > 599)) return `${location}.when.httpStatuses must list 1-20 statuses from 400 to 599`;
+    if (new Set(statuses).size !== statuses.length) return `${location}.when.httpStatuses lists a status twice`;
+  }
+  if (!when.anyBusinessCode && when.businessCodes === undefined && when.httpStatuses === undefined) return `${location}.when must name business codes or HTTP statuses`;
+  return undefined;
+}
+
+/**
+ * Whether `submitRetry` sends a refused submission again: `when` names it by the code that refused it (`refusedCode`,
+ * compared as text) or by its HTTP status, and it names no upstream task (`upstreamTaskId`), since a refusal that does
+ * may have created one. The Executor asks only for a submission it judged confirmed failed.
+ */
+export function submitRetryNamesRefusal(submitRetry, { httpStatus, refusedCode, upstreamTaskId }) {
+  const when = submitRetry?.when;
+  if (!when || upstreamTaskId) return false;
+  if (refusedCode !== undefined && (when.anyBusinessCode === true || (when.businessCodes ?? []).map(String).includes(String(refusedCode)))) return true;
+  return httpStatus !== undefined && (when.httpStatuses ?? []).includes(httpStatus);
+}
+
+/**
+ * The code by which an upstream answer refuses the request, or undefined when it has no code at `businessCode.path` or the
+ * code is a success code. Codes compare as text, so 0 and "0" are the same code.
+ */
+export function refusedBusinessCode(answer, businessCode) {
+  if (!businessCode || typeof businessCode !== "object") return undefined;
+  const value = String(businessCode.path).slice(1).split("/").reduce((current, part) => (current && typeof current === "object" ? current[part.replace(/~1/g, "/").replace(/~0/g, "~")] : undefined), answer);
+  if (value === undefined || value === null) return undefined;
+  if (typeof value !== "string" && typeof value !== "number") return undefined;
+  return businessCode.success.map(String).includes(String(value)) ? undefined : String(value);
+}
+
 /** The first structural problem of one model definition of models.json, or undefined; see validateModelShape. */
 export function modelDefinitionIssue(model) {
   try {
@@ -833,9 +1069,13 @@ export function validateCatalogDefinitions(read, options = {}) {
     if (!api) fail(`${file} references missing OpenAPI ${profile.apiId}@${profile.apiVersion}`);
     for (const [role, operationId] of Object.entries(profile.operations)) {
       if (!api.operations.has(operationId)) fail(`${file} operation ${role} references missing operationId ${operationId}`);
-      const pathIssue = operationPathIssue(api.operations.get(operationId).endpoint, role, profile.advanced?.request?.pollQuery !== undefined);
+      const pathIssue = operationPathIssue(api.operations.get(operationId).endpoint, role, profile.advanced?.request?.pollQuery !== undefined || profile.advanced?.request?.pollBody !== undefined);
       if (pathIssue) fail(`${file} operation ${role} (${operationId}): ${pathIssue}`);
     }
+    const pollBodyOperation = profile.advanced?.request?.pollBody === undefined || profile.operations.poll === undefined ? undefined : pollBodyOperationIssue(api.document, profile.operations.poll);
+    if (pollBodyOperation) fail(`${file}: ${pollBodyOperation}`);
+    const credentialProblem = profileCredentialIssue(api.document, profile);
+    if (credentialProblem) fail(`${file}: ${credentialProblem}`);
     if (profile.securityScheme && !Object.hasOwn(api.schemes, profile.securityScheme)) fail(`${file} references missing security scheme ${profile.securityScheme}`);
     const request = profile.advanced?.request ?? {};
     const idempotencyIssue = Object.hasOwn(request, "idempotencyHeader") ? idempotencyHeaderIssue(request.idempotencyHeader, profile.workflow, credentialHeaderName(api.schemes, profile.securityScheme)) : undefined;
@@ -899,7 +1139,8 @@ export function validateCatalogDefinitions(read, options = {}) {
     if (value.capability === "image.generate" && Number(referenceLimits.maxImageReferences ?? 0) >= 1 && referenceLimits.imageOperations === undefined) {
       fail(`Model ${productKey} must declare imageOperations; image models support camera-angle and relight by default and opt out with an explicit declaration`);
     }
-    if (videoUpscaleOperation(referenceLimits)) validateVideoUpscaleModel(productKey, value.capability, interaction);
+    const videoTool = videoToolOperation(referenceLimits);
+    if (videoTool) validateVideoToolModel(productKey, value.capability, interaction, videoTool);
     if (paramSchema.usageEstimate !== undefined) validateTokenBilledModel(productKey, value.capability, interaction, channel.profile);
     // A text model takes images only when it says so, with how many and what one counts, so every image can be held.
     if (value.capability === "chat.generate" && (referenceLimits.supportsImageReference === true) !== (paramSchema.imageInputTokens !== undefined)) fail(`Model ${productKey} must declare supportsImageReference: true and imageInputTokens together`);

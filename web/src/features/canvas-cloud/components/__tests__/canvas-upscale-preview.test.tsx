@@ -62,6 +62,33 @@ describe('Canvas preview of a video upscale model', () => {
       screen.getByText('720P rebuilds at the source size without enlarging')
     ).toBeInTheDocument()
     expect(screen.getByText('720 × 1280')).toBeInTheDocument()
+    expect(screen.getByText('Start upscale')).not.toHaveAttribute(
+      'aria-disabled',
+      'true'
+    )
+  })
+
+  // A 1080P source on a model that only enlarges, up to 1080P: no tier is offered, so it cannot start, as on the canvas.
+  it('shows the confirm button unavailable when no tier is offered', () => {
+    const upTo1080 = structuredClone(upscaleModel(false)) as unknown as {
+      release: { publicInteraction: { paramSchema: { qualities: string[] } } }
+    }
+    upTo1080.release.publicInteraction.paramSchema.qualities = ['720P', '1080P']
+    render(
+      <CanvasPreview
+        model={upTo1080 as unknown as CatalogModelDefinition}
+        sent={sent}
+      />
+    )
+    fireEvent.click(
+      within(
+        screen.getByRole('group', { name: 'Source video (preview)' })
+      ).getByRole('button', { name: '1080P' })
+    )
+    expect(screen.getByText('Start upscale')).toHaveAttribute(
+      'aria-disabled',
+      'true'
+    )
   })
 
   it('disables the tiers the source rules out, as the canvas does', () => {
