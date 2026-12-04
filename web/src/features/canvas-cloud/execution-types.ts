@@ -36,6 +36,8 @@ export interface ChannelExecutionConfig {
   pollIntervalMs: number
   deadlineMs: number
   unknownReleaseMs: number
+  /** The upstream's processing time kept before the deadline: no submission starts later than deadline − this. */
+  submitReserveMs: number
   requestConcurrency: number
   asyncInFlightLimit: number
 }

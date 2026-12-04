@@ -11360,6 +11360,9 @@
     "Automatic retry {{count}}": "Автоповтор {{count}}",
     "Retried automatically": "Повторено автоматически",
     "Enter {{min}} to {{max}} seconds": "Введите от {{min}} до {{max}} секунд",
-    "{{code}}: the upstream refused the request; the task sends it again after {{seconds}} s, up to {{times}} times, and fails if it is still refused (from {{path}})": "{{code}}: вышестоящий сервис отклонил запрос; задача отправит его снова через {{seconds}} с, до {{times}} раз, и завершится ошибкой, если отказ повторится (из {{path}})"
+    "{{code}}: the upstream refused the request; the task sends it again after {{seconds}} s, up to {{times}} times, and fails if it is still refused (from {{path}})": "{{code}}: вышестоящий сервис отклонил запрос; задача отправит его снова через {{seconds}} с, до {{times}} раз, и завершится ошибкой, если отказ повторится (из {{path}})",
+    "Processing time kept before the deadline (milliseconds)": "Время на обработку до срока (миллисекунды)",
+    "No submission starts later than the execution deadline less this time, so the upstream can finish what it accepts. Empty follows the default; a synchronous interface then keeps its request timeout.": "Ни одна отправка не начинается позже срока выполнения минус это время, чтобы вышестоящий сервис успел обработать принятое. Пусто — значение по умолчанию; синхронный интерфейс тогда использует свой тайм-аут запроса.",
+    "Keep less time than the execution deadline": "Оставьте меньше времени, чем срок выполнения"
   }
 }

@@ -305,6 +305,7 @@ beforeEach(async () => {
         pollIntervalMs: 15000,
         deadlineMs: 14400000,
         unknownReleaseMs: 600000,
+        submitReserveMs: 600000,
         requestConcurrency: 16,
         asyncInFlightLimit: 30,
       },
@@ -2643,6 +2644,35 @@ describe('execution settings', () => {
           scopeKey: credentialGroupId,
           config: {},
         })
+      )
+    })
+
+    // No submission starts later than the deadline less this reserve (DEPTH-VIDEO-001, 2026-12-04 confirmed).
+    it('leaves the submit reserve empty to follow its default, refuses one as long as the deadline, and publishes a set one', async () => {
+      mount({ view: 'credentialGroup', credentialGroupId })
+      const reserve = await screen.findByLabelText(
+        'Processing time kept before the deadline (milliseconds)'
+      )
+      expect(reserve).toHaveValue(null)
+      expect(reserve).toHaveAttribute('placeholder', 'Default 600000')
+      fireEvent.change(reserve, { target: { value: '14400000' } })
+      fireEvent.click(
+        screen.getAllByRole('button', { name: 'Review publication' })[0]
+      )
+      expect(
+        await screen.findByText('Keep less time than the execution deadline')
+      ).toBeVisible()
+      fireEvent.change(reserve, { target: { value: '1800000' } })
+      fireEvent.click(
+        screen.getAllByRole('button', { name: 'Review publication' })[0]
+      )
+      const dialog = await screen.findByRole('alertdialog')
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Publish' }))
+      await waitFor(() =>
+        expect(
+          mocks.publishCanvasExecutionPolicy.mock.calls[0]?.[0].config
+            .submitReserveMs
+        ).toBe(1800000)
       )
     })
 

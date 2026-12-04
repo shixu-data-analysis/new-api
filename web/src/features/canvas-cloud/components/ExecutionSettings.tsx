@@ -104,16 +104,19 @@ import { ExecutorDrain } from './ExecutorDrain'
 import { ModelIdentityTooltip } from './ModelIdentityTooltip'
 import { PricingActionConfirmation } from './PricingActionConfirmation'
 
-// Cloud's defaults of an API Key group, shown in the form by "Restore defaults"; the poll interval is left empty.
-const credentialGroupDefaults: Omit<ChannelExecutionConfig, 'pollIntervalMs'> =
-  {
-    requestTimeoutMs: 120_000,
-    streamIdleTimeoutMs: 300_000,
-    deadlineMs: 14_400_000,
-    unknownReleaseMs: 600_000,
-    requestConcurrency: 16,
-    asyncInFlightLimit: 30,
-  }
+// Cloud's defaults of an API Key group, shown in the form by "Restore defaults"; the poll interval and the submit reserve
+// are left empty, so they follow their defaults (the reserve of a synchronous upstream is its request timeout).
+const credentialGroupDefaults: Omit<
+  ChannelExecutionConfig,
+  'pollIntervalMs' | 'submitReserveMs'
+> = {
+  requestTimeoutMs: 120_000,
+  streamIdleTimeoutMs: 300_000,
+  deadlineMs: 14_400_000,
+  unknownReleaseMs: 600_000,
+  requestConcurrency: 16,
+  asyncInFlightLimit: 30,
+}
 
 const executorModeLabelKeys: Record<string, string> = {
   MOCK: 'Mock mode',
@@ -139,16 +142,29 @@ const globalSchema = z
     (value) => value.queryReservedConcurrency <= value.instanceConcurrency,
     { path: ['queryReservedConcurrency'] }
   )
-const channelSchema = z.object({
-  requestTimeoutMs: integer(0, 604_800_000),
-  streamIdleTimeoutMs: integer(1_000, 604_800_000),
-  // Empty: the group follows the global default and the field is not saved.
-  pollIntervalMs: integer(1_000, 3_600_000).optional(),
-  deadlineMs: integer(1_000, 86_400_000),
-  unknownReleaseMs: integer(1_000, 86_400_000),
-  requestConcurrency: integer(1, 10_000),
-  asyncInFlightLimit: integer(1, 100_000),
-})
+const channelSchema = z
+  .object({
+    requestTimeoutMs: integer(0, 604_800_000),
+    streamIdleTimeoutMs: integer(1_000, 604_800_000),
+    // Empty: the group follows the global default and the field is not saved.
+    pollIntervalMs: integer(1_000, 3_600_000).optional(),
+    deadlineMs: integer(1_000, 86_400_000),
+    unknownReleaseMs: integer(1_000, 86_400_000),
+    // Empty: the group follows the default and the field is not saved.
+    submitReserveMs: integer(0, 86_400_000).optional(),
+    requestConcurrency: integer(1, 10_000),
+    asyncInFlightLimit: integer(1, 100_000),
+  })
+  // As Cloud checks: a reserve as long as the deadline would leave no moment to submit.
+  .refine(
+    (value) =>
+      value.submitReserveMs === undefined ||
+      value.submitReserveMs < value.deadlineMs,
+    {
+      path: ['submitReserveMs'],
+      message: 'Keep less time than the execution deadline',
+    }
+  )
 const errorConditionSchema = z.object({
   clientKey: z.string(),
   path: z
@@ -1287,6 +1303,7 @@ function CredentialGroupSection(props: {
   const initial: ChannelForm = {
     ...props.data,
     pollIntervalMs: props.configured.pollIntervalMs,
+    submitReserveMs: props.configured.submitReserveMs,
   }
   const form = useForm<ChannelForm>({
     resolver: zodResolver(channelSchema),
@@ -1297,7 +1314,7 @@ function CredentialGroupSection(props: {
   useEffect(() => setRestored(false), [props.version])
   const followsDefault = (name: keyof ChannelForm, value: unknown) =>
     restored &&
-    (name === 'pollIntervalMs'
+    (name === 'pollIntervalMs' || name === 'submitReserveMs'
       ? value === undefined
       : value === credentialGroupDefaults[name])
   useEffect(() => {
@@ -1404,10 +1421,44 @@ function CredentialGroupSection(props: {
             'pollIntervalMs',
             'deadlineMs',
             'unknownReleaseMs',
+            'submitReserveMs',
             'requestConcurrency',
             'asyncInFlightLimit',
           ] as const
         ).map((name) => {
+          if (name === 'submitReserveMs') {
+            return (
+              <NumberField
+                key={name}
+                id={`credential-group-${name}`}
+                label={t(
+                  'Processing time kept before the deadline (milliseconds)'
+                )}
+                registration={form.register(name, {
+                  setValueAs: (value: unknown) =>
+                    value === '' || value === null || value === undefined
+                      ? undefined
+                      : Number(value),
+                })}
+                placeholder={t('Default {{value}}', {
+                  value: props.data.submitReserveMs,
+                })}
+                error={
+                  form.formState.errors[name]?.message
+                    ? t(form.formState.errors[name]?.message ?? '')
+                    : undefined
+                }
+                help={withDuration(
+                  t(
+                    'No submission starts later than the execution deadline less this time, so the upstream can finish what it accepts. Empty follows the default; a synchronous interface then keeps its request timeout.'
+                  ),
+                  form.watch('submitReserveMs') ?? props.data.submitReserveMs,
+                  t,
+                  durationLocale
+                )}
+              />
+            )
+          }
           if (name === 'pollIntervalMs') {
             return (
               <NumberField
@@ -1573,10 +1624,12 @@ function CredentialGroupSection(props: {
                 shouldValidate: true,
               })
             }
-            form.setValue('pollIntervalMs', undefined, {
-              shouldDirty: true,
-              shouldValidate: true,
-            })
+            for (const name of ['pollIntervalMs', 'submitReserveMs'] as const) {
+              form.setValue(name, undefined, {
+                shouldDirty: true,
+                shouldValidate: true,
+              })
+            }
             setRestored(true)
           }}
         >

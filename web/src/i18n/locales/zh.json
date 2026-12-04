@@ -11360,6 +11360,9 @@
     "Automatic retry {{count}}": "自动重试第 {{count}} 次",
     "Retried automatically": "已自动重试",
     "Enter {{min}} to {{max}} seconds": "请输入 {{min}}–{{max}} 秒",
-    "{{code}}: the upstream refused the request; the task sends it again after {{seconds}} s, up to {{times}} times, and fails if it is still refused (from {{path}})": "{{code}}：上游拒绝了请求；任务会在 {{seconds}} 秒后重新提交，最多 {{times}} 次，仍被拒才失败（取自 {{path}}）"
+    "{{code}}: the upstream refused the request; the task sends it again after {{seconds}} s, up to {{times}} times, and fails if it is still refused (from {{path}})": "{{code}}：上游拒绝了请求；任务会在 {{seconds}} 秒后重新提交，最多 {{times}} 次，仍被拒才失败（取自 {{path}}）",
+    "Processing time kept before the deadline (milliseconds)": "截止前保留的处理时间（毫秒）",
+    "No submission starts later than the execution deadline less this time, so the upstream can finish what it accepts. Empty follows the default; a synchronous interface then keeps its request timeout.": "任何提交都不晚于执行期限减去这段时间，让服务商能处理完已接受的任务。留空跟随默认值；同步接口此时取其请求超时。",
+    "Keep less time than the execution deadline": "保留时间须短于执行期限"
   }
 }

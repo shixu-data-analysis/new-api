@@ -11360,6 +11360,9 @@
     "Automatic retry {{count}}": "Renvoi automatique {{count}}",
     "Retried automatically": "Renvoyée automatiquement",
     "Enter {{min}} to {{max}} seconds": "Saisissez de {{min}} à {{max}} secondes",
-    "{{code}}: the upstream refused the request; the task sends it again after {{seconds}} s, up to {{times}} times, and fails if it is still refused (from {{path}})": "{{code}} : l’amont a refusé la requête ; la tâche la renvoie après {{seconds}} s, jusqu’à {{times}} fois, et échoue si elle est encore refusée (depuis {{path}})"
+    "{{code}}: the upstream refused the request; the task sends it again after {{seconds}} s, up to {{times}} times, and fails if it is still refused (from {{path}})": "{{code}} : l’amont a refusé la requête ; la tâche la renvoie après {{seconds}} s, jusqu’à {{times}} fois, et échoue si elle est encore refusée (depuis {{path}})",
+    "Processing time kept before the deadline (milliseconds)": "Temps de traitement réservé avant l’échéance (millisecondes)",
+    "No submission starts later than the execution deadline less this time, so the upstream can finish what it accepts. Empty follows the default; a synchronous interface then keeps its request timeout.": "Aucune soumission ne commence après l’échéance d’exécution moins ce temps, afin que l’amont termine ce qu’il accepte. Vide suit la valeur par défaut ; une interface synchrone garde alors son délai de requête.",
+    "Keep less time than the execution deadline": "Réservez moins de temps que l’échéance d’exécution"
   }
 }

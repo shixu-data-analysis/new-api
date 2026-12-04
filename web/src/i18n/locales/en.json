@@ -11360,6 +11360,9 @@
     "Automatic retry {{count}}": "Automatic retry {{count}}",
     "Retried automatically": "Retried automatically",
     "Enter {{min}} to {{max}} seconds": "Enter {{min}} to {{max}} seconds",
-    "{{code}}: the upstream refused the request; the task sends it again after {{seconds}} s, up to {{times}} times, and fails if it is still refused (from {{path}})": "{{code}}: the upstream refused the request; the task sends it again after {{seconds}} s, up to {{times}} times, and fails if it is still refused (from {{path}})"
+    "{{code}}: the upstream refused the request; the task sends it again after {{seconds}} s, up to {{times}} times, and fails if it is still refused (from {{path}})": "{{code}}: the upstream refused the request; the task sends it again after {{seconds}} s, up to {{times}} times, and fails if it is still refused (from {{path}})",
+    "Processing time kept before the deadline (milliseconds)": "Processing time kept before the deadline (milliseconds)",
+    "No submission starts later than the execution deadline less this time, so the upstream can finish what it accepts. Empty follows the default; a synchronous interface then keeps its request timeout.": "No submission starts later than the execution deadline less this time, so the upstream can finish what it accepts. Empty follows the default; a synchronous interface then keeps its request timeout.",
+    "Keep less time than the execution deadline": "Keep less time than the execution deadline"
   }
 }
