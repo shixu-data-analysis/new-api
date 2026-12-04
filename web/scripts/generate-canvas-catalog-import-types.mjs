@@ -41,8 +41,6 @@ const formatterConfigPath = resolve(scriptDirectory, '../.oxfmtrc.json')
 const operations = [
   ['/v1/web/admin/model-catalog-imports/plan', 'post'],
   ['/v1/web/admin/model-catalog-imports/{importId}/publications', 'post'],
-  ['/internal/v1/model-catalog-imports/plan', 'post'],
-  ['/internal/v1/model-catalog-imports/{importId}/publications', 'post'],
 ]
 const sharedErrorReference = '#/components/schemas/Error'
 // The error codes the Catalog import page tells apart. They are emitted as CatalogImportErrorCode, which
