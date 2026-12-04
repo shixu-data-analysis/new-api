@@ -21,7 +21,7 @@ const DEPTH_SOURCES: Array<[string, number]> = [
 
 /**
  * The depth motion capture panel of the canvas video toolbar (DEPTH-VIDEO-001), where a depth model appears instead of
- * the generation panel. There is no resolution to choose, the result keeps the source's size. The seconds and the length
+ * the generation panel. There is no resolution to choose: the result's size follows the source, which the canvas sends at most 540 on the short edge. The seconds and the length
  * limit are the shared depth rules, as on the canvas.
  */
 export function CanvasDepthPreview(props: { model: CatalogModelDefinition }) {
