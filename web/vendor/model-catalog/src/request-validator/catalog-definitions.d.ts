@@ -34,8 +34,8 @@ export type SubmitRetry = { maxRetries: number; delayMs: number; when: { anyBusi
 export declare const SUBMIT_RETRY_LIMITS: Readonly<{ maxRetries: [number, number]; delayMs: [number, number] }>;
 /** The first problem of a Profile's `advanced.request.submitRetry` (`response` is its `advanced.response`), or undefined when it is valid or absent. */
 export declare function submitRetryIssue(value: unknown, response: unknown, location?: string): string | undefined;
-/** Whether `submitRetry.when` names a refused submission, by its refusing business code or its HTTP status. */
-export declare function submitRetryNamesRefusal(submitRetry: SubmitRetry | undefined, refusal: { httpStatus?: number | undefined; refusedCode?: string | undefined }): boolean;
+/** Whether `submitRetry` sends a refused submission again: `when` names its code or HTTP status, and it names no upstream task. */
+export declare function submitRetryNamesRefusal(submitRetry: SubmitRetry | undefined, refusal: { httpStatus?: number | undefined; refusedCode?: string | undefined; upstreamTaskId?: string | null | undefined }): boolean;
 /** The code by which an upstream answer refuses the request, or undefined when the answer has none or a success code. */
 export declare function refusedBusinessCode(answer: unknown, businessCode: { path: string; success: Array<string | number> } | undefined): string | undefined;
 /** The first structural problem of one model definition of models.json, or undefined when its structure is valid. */

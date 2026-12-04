@@ -908,12 +908,13 @@ export function submitRetryIssue(value, response, location = "advanced.request.s
 }
 
 /**
- * Whether `submitRetry.when` names a refused submission: by the code that refused it (`refusedCode`, compared as text)
- * or by its HTTP status. The Executor asks only for a submission it judged confirmed failed.
+ * Whether `submitRetry` sends a refused submission again: `when` names it by the code that refused it (`refusedCode`,
+ * compared as text) or by its HTTP status, and it names no upstream task (`upstreamTaskId`), since a refusal that does
+ * may have created one. The Executor asks only for a submission it judged confirmed failed.
  */
-export function submitRetryNamesRefusal(submitRetry, { httpStatus, refusedCode }) {
+export function submitRetryNamesRefusal(submitRetry, { httpStatus, refusedCode, upstreamTaskId }) {
   const when = submitRetry?.when;
-  if (!when) return false;
+  if (!when || upstreamTaskId) return false;
   if (refusedCode !== undefined && (when.anyBusinessCode === true || (when.businessCodes ?? []).map(String).includes(String(refusedCode)))) return true;
   return httpStatus !== undefined && (when.httpStatuses ?? []).includes(httpStatus);
 }
