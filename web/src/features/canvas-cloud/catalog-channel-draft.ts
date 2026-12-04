@@ -445,6 +445,9 @@ export interface ChannelDraft {
   promptImage: string
   promptVideo: string
   promptAudio: string
+  /** References bound to the first or last frame go out as the user wrote them (rewriteFramePromptReferences false), for
+   * an upstream that takes frames in their own fields and numbers only reference media; video only. */
+  frameReferencesAsWritten: boolean
   pollIntervalMs: string
   baseUrlMode: string
   /** The interface sends no prompt at all (an upscale takes only the source video), so none is asked for. */
@@ -928,6 +931,7 @@ export function blankChannelDraft(capability: string): ChannelDraft {
     promptImage: '',
     promptVideo: '',
     promptAudio: '',
+    frameReferencesAsWritten: false,
     pollIntervalMs: '',
     baseUrlMode: '',
     promptOmitted: false,
@@ -1046,6 +1050,7 @@ export function channelDraftFrom(
     promptImage: format.image ?? '',
     promptVideo: format.video ?? '',
     promptAudio: format.audio ?? '',
+    frameReferencesAsWritten: request.rewriteFramePromptReferences === false,
     pollIntervalMs: String(status.pollIntervalMs ?? ''),
     baseUrlMode: String(policy.baseUrlMode ?? ''),
     promptOmitted:
@@ -1214,6 +1219,10 @@ export function buildProfile(
       audio: draft.promptAudio.trim() || '@音频{n}',
     }
   } else delete request.promptReferenceFormat
+  // Only a video form has frame references; left out, they are rewritten like the other references.
+  if (draft.frameReferencesAsWritten && draft.capability === 'video.generate') {
+    request.rewriteFramePromptReferences = false
+  } else delete request.rewriteFramePromptReferences
   if (draft.pollIntervalMs.trim() && pollsTask) {
     advanced.status = {
       ...((advanced.status ?? {}) as CatalogJson),
@@ -2213,6 +2222,7 @@ const PROFILE_FIELDS_WITH_CONTROLS: KnownFields = {
       maxMultipartBytes: true,
       parameterPolicy: true,
       promptReferenceFormat: true,
+      rewriteFramePromptReferences: true,
     },
     media: {
       image: { delivery: true, prepare: true },

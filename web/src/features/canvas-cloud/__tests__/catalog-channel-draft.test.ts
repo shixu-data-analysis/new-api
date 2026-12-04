@@ -461,6 +461,35 @@ describe('Channel form', () => {
     }
   )
 
+  // An upstream that takes frames in their own fields and numbers only reference media, as MiliAPI Kling
+  // (TEMPLATE-MAP-INDEX-001), sets rewriteFramePromptReferences to false.
+  it('edits whether frame references go out as written', () => {
+    const { profile: video, contract } = catalogChannel('hfsyapi-video')
+    const advanced = video.advanced as { request: Record<string, unknown> }
+    const profile = {
+      ...video,
+      advanced: {
+        ...advanced,
+        request: { ...advanced.request, rewriteFramePromptReferences: false },
+      },
+    }
+    const request = () =>
+      (
+        buildProfile(draft, profile, 'x').advanced as {
+          request: Record<string, unknown>
+        }
+      ).request
+    let draft = channelDraftFrom(profile, contract)
+    expect(unsupportedProfileFields(profile)).toEqual([])
+    expect(draft.frameReferencesAsWritten).toBe(true)
+    expect(request().rewriteFramePromptReferences).toBe(false)
+    draft = { ...draft, frameReferencesAsWritten: false }
+    expect(request()).not.toHaveProperty('rewriteFramePromptReferences')
+    expect(channelDraftFrom(video, contract).frameReferencesAsWritten).toBe(
+      false
+    )
+  })
+
   // hfsyapi.video maps its result twice; the Executor reads the mapped pointer first.
   it('drops the mapped result pointer once the result paths change, so the paths on the page are the ones read', () => {
     const { profile, contract } = catalogChannel('hfsyapi-video')
