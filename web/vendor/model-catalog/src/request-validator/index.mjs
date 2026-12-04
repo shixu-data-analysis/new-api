@@ -1,6 +1,6 @@
 /** Catalog-driven request validation shared by browser and server runtimes. */
 export const REQUEST_VALIDATOR_VERSION = "1.19.0";
-export const REQUEST_VALIDATOR_VECTORS_SHA256 = "8385f5cb080aa988c090fd2c020e40f1e154afa0938c5de08d66f26d91878a86";
+export const REQUEST_VALIDATOR_VECTORS_SHA256 = "6cdd3b56dd844cefb9a2bfa43886afa8c62977ab75e35ce0afc4e2ea2d8cfaac";
 
 export const CatalogRequestIssueCode = Object.freeze({
   PROMPT_TOO_LONG: "PROMPT_TOO_LONG",
@@ -193,10 +193,13 @@ function checkParameters(interaction, request, issues) {
     const tooSmall = hasMinBatch && (!positiveInteger(request.batchSize) || request.batchSize < schema.minBatchSize);
     if (tooLarge || tooSmall) add(issues, CatalogRequestIssueCode.PARAMETER_VALUE_UNSUPPORTED, "batchSize", { actual: request.batchSize, ...(hasMinBatch ? { minimum: schema.minBatchSize } : {}), ...(hasMaxBatch ? { maximum: schema.maxBatchSize } : {}) });
   }
+  // A video toolbar operation's seconds are its source's own length: checkVideoToolOperation holds them to the source and
+  // the source's measured length to the duration range, so a long source reads as a media problem, not a parameter.
+  const chosenSeconds = has(request, "durationSeconds") && !videoToolOperation(interaction.referenceLimits);
   const durations = declaredDurations(schema);
-  if (has(request, "durationSeconds") && durations.length) {
+  if (chosenSeconds && durations.length) {
     if (!durations.includes(request.durationSeconds)) add(issues, CatalogRequestIssueCode.PARAMETER_VALUE_UNSUPPORTED, "durationSeconds", { actual: request.durationSeconds, allowed: durations });
-  } else if (has(request, "durationSeconds")) {
+  } else if (chosenSeconds) {
     const range = durationRangeForQuality(schema, request.quality);
     const min = positiveInteger(range.min) ? range.min : undefined;
     const max = positiveInteger(range.max) ? range.max : undefined;
