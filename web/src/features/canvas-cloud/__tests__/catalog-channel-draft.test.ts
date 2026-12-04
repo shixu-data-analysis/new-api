@@ -279,7 +279,15 @@ describe('Channel form', () => {
       unsupportedProfileFields({
         id: 'x',
         advanced: {
-          request: { body: {}, collapsePromptWhitespace: true },
+          request: {
+            body: {},
+            collapsePromptWhitespace: true,
+            submitRetry: {
+              maxRetries: 1,
+              delayMs: 5000,
+              when: { anyBusinessCode: true },
+            },
+          },
           media: { image: { delivery: 'url', maxFileSizeBytes: 1 } },
         },
       })

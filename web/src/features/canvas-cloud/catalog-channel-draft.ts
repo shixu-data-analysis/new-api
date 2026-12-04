@@ -2208,6 +2208,7 @@ const PROFILE_FIELDS_WITH_CONTROLS: KnownFields = {
       bodyWithImages: true,
       pollQuery: true,
       pollBody: true,
+      submitRetry: true,
       idempotencyHeader: true,
       maxMultipartBytes: true,
       parameterPolicy: true,
