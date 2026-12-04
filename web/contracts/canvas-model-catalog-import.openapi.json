@@ -918,6 +918,10 @@
               "contentType": {
                 "type": ["string", "null"]
               },
+              "credentialField": {
+                "description": "The request body field a sender fills with the API key; the preview body never holds the key.",
+                "type": "string"
+              },
               "method": {
                 "type": "string"
               },
