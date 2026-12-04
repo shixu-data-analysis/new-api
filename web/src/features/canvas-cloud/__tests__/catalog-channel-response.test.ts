@@ -632,5 +632,13 @@ describe('a pasted answer with a refusal code', () => {
     expect(
       readResponseSample(retrying('421'), refusal, 'query')[0]
     ).not.toHaveProperty('retry')
+    // A refusal that names the task at the Profile's task ID path may have created it, so it is not sent again.
+    expect(
+      readResponseSample(
+        retrying('421'),
+        '{"code":421,"data":{"id":"t-1"}}',
+        'submit'
+      )[0]
+    ).not.toHaveProperty('retry')
   })
 })

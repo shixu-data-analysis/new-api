@@ -252,7 +252,8 @@ function ResponseCheck(props: {
   const asText = (value: unknown) =>
     typeof value === 'object' ? JSON.stringify(value) : String(value)
   const valueOf = (reading: ResponseReading) => {
-    // A task fails on a refused submit and queries again after a refused query (resolveExecutionStatus in Cloud).
+    // A refused submit is sent again when the Profile's submitRetry says so, else the task fails; a refused query is
+    // queried again by a later claim (resolveExecutionStatus in Cloud).
     if (reading.what === 'refusal' && reading.retry) {
       return t(
         '{{code}}: the upstream refused the request; the task sends it again after {{seconds}} s, up to {{times}} times, and fails if it is still refused (from {{path}})',

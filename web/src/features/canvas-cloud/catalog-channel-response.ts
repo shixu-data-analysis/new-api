@@ -27,6 +27,7 @@ import type { CatalogJson } from './catalog-edit-types'
 import { dotted } from './executor-shared/providerRequestValues'
 import {
   errorMessageMatch,
+  firstPointer,
   operationTaskIdMapping,
   outputMatch,
   pointerMatch,
@@ -296,14 +297,22 @@ export function readResponseSample(
     | undefined
   const refused = refusedBusinessCode(response, businessCode)
   if (businessCode && refused !== undefined) {
-    // A refused submission may be sent again (submitRetry); the Executor decides by the same shared rule.
+    // A refused submission may be sent again (submitRetry); the Executor decides by the same shared rule, with the task
+    // ID the Profile reads from a submit answer.
     const retry = dotted(profile, 'advanced.request.submitRetry') as
       | SubmitRetry
       | undefined
+    const taskId = firstPointer(
+      response,
+      operationTaskIdMapping(profile, 'submit')
+    )
     const retried =
       stage === 'submit' &&
       retry &&
-      submitRetryNamesRefusal(retry, { refusedCode: refused })
+      submitRetryNamesRefusal(retry, {
+        refusedCode: refused,
+        upstreamTaskId: taskId === undefined ? undefined : String(taskId),
+      })
     return [
       {
         what: 'refusal',
