@@ -11353,13 +11353,12 @@
     "Separate several with commas, such as 421.": "Несколько значений разделяйте запятыми, например 421.",
     "HTTP statuses to retry": "HTTP-статусы для повтора",
     "From 400 to 599, separated by commas, such as 429. A status whose outcome is unknown is never retried.": "От 400 до 599 через запятую, например 429. Статус с неизвестным исходом никогда не повторяется.",
-    "Enter 1 to 60 seconds": "Введите от 1 до 60 секунд",
-    "Enter the refusal code path to retry refusal codes": "Чтобы повторять по кодам отказа, укажите путь кода отказа",
     "Choose which refusals are retried": "Выберите, какие отказы повторять",
     "List 1 to 20 codes": "Укажите от 1 до 20 кодов",
     "List 1 to 20 HTTP statuses from 400 to 599": "Укажите от 1 до 20 HTTP-статусов от 400 до 599",
     "List each status once": "Указывайте каждый статус один раз",
     "Automatic retry {{count}}": "Автоповтор {{count}}",
-    "Retried automatically": "Повторено автоматически"
+    "Retried automatically": "Повторено автоматически",
+    "Enter {{min}} to {{max}} seconds": "Введите от {{min}} до {{max}} секунд"
   }
 }

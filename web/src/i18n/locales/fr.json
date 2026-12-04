@@ -11353,13 +11353,12 @@
     "Separate several with commas, such as 421.": "Séparez-en plusieurs par des virgules, par exemple 421.",
     "HTTP statuses to retry": "Statuts HTTP à renvoyer",
     "From 400 to 599, separated by commas, such as 429. A status whose outcome is unknown is never retried.": "De 400 à 599, séparés par des virgules, par exemple 429. Un statut au résultat inconnu n’est jamais renvoyé.",
-    "Enter 1 to 60 seconds": "Saisissez de 1 à 60 secondes",
-    "Enter the refusal code path to retry refusal codes": "Saisissez le chemin du code de refus pour renvoyer selon les codes",
     "Choose which refusals are retried": "Choisissez les refus à renvoyer",
     "List 1 to 20 codes": "Indiquez de 1 à 20 codes",
     "List 1 to 20 HTTP statuses from 400 to 599": "Indiquez de 1 à 20 statuts HTTP entre 400 et 599",
     "List each status once": "Indiquez chaque statut une seule fois",
     "Automatic retry {{count}}": "Renvoi automatique {{count}}",
-    "Retried automatically": "Renvoyée automatiquement"
+    "Retried automatically": "Renvoyée automatiquement",
+    "Enter {{min}} to {{max}} seconds": "Saisissez de {{min}} à {{max}} secondes"
   }
 }

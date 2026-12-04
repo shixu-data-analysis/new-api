@@ -11353,13 +11353,12 @@
     "Separate several with commas, such as 421.": "複数ある場合はカンマで区切ります（例：421）。",
     "HTTP statuses to retry": "再試行する HTTP ステータス",
     "From 400 to 599, separated by commas, such as 429. A status whose outcome is unknown is never retried.": "400〜599 をカンマ区切りで入力します（例：429）。結果不明のステータスは再試行しません。",
-    "Enter 1 to 60 seconds": "1〜60 秒を入力してください",
-    "Enter the refusal code path to retry refusal codes": "拒否コードで再試行するには拒否コードのパスを入力してください",
     "Choose which refusals are retried": "再試行する拒否を選択してください",
     "List 1 to 20 codes": "コードを 1〜20 個入力してください",
     "List 1 to 20 HTTP statuses from 400 to 599": "400〜599 の HTTP ステータスを 1〜20 個入力してください",
     "List each status once": "各ステータスは 1 回だけ入力してください",
     "Automatic retry {{count}}": "自動再試行 {{count}} 回目",
-    "Retried automatically": "自動で再試行済み"
+    "Retried automatically": "自動で再試行済み",
+    "Enter {{min}} to {{max}} seconds": "{{min}}〜{{max}} 秒を入力してください"
   }
 }

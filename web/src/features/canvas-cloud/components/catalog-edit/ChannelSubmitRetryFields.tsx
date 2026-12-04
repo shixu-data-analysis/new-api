@@ -6,6 +6,7 @@ it under the terms of the GNU Affero General Public License as
 published by the Free Software Foundation, either version 3 of the
 License, or (at your option) any later version.
 */
+import { SUBMIT_RETRY_LIMITS } from '@pixmiao/model-catalog/catalog-definitions'
 import { useTranslation } from 'react-i18next'
 
 import { Input } from '@/components/ui/input'
@@ -13,6 +14,12 @@ import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 
 import type { ChannelDraft } from '../../catalog-channel-draft'
 import { EditField, SwitchField } from './EditFields'
+
+const [FEWEST_RETRIES, MOST_RETRIES] = SUBMIT_RETRY_LIMITS.maxRetries
+const RETRY_COUNTS = Array.from(
+  { length: MOST_RETRIES - FEWEST_RETRIES + 1 },
+  (_, index) => String(FEWEST_RETRIES + index)
+)
 
 /**
  * The automatic retry of a refused submission (advanced.request.submitRetry): how many times, how long apart, and which
@@ -50,7 +57,7 @@ export function ChannelSubmitRetryFields(props: {
             <NativeSelectOption value=''>
               {t('Do not retry')}
             </NativeSelectOption>
-            {['1', '2', '3'].map((count) => (
+            {RETRY_COUNTS.map((count) => (
               <NativeSelectOption key={count} value={count}>
                 {count}
               </NativeSelectOption>

@@ -83,7 +83,13 @@ describe('the retry of a refused submission in the Channel form', () => {
     const base = { retryTimes: '1', refusalCodePath: 'code', successCodes: '0' }
     expect(
       issuesOf({ ...base, retryDelaySeconds: '0.5', retryAnyCode: true })
-    ).toEqual([{ path: 'retryDelaySeconds', key: 'Enter 1 to 60 seconds' }])
+    ).toEqual([
+      {
+        path: 'retryDelaySeconds',
+        key: 'Enter {{min}} to {{max}} seconds',
+        values: { min: 1, max: 60 },
+      },
+    ])
     expect(issuesOf({ ...base, retryCodes: '421, 421' })).toEqual([
       { path: 'retryCodes', key: 'List each code once' },
     ])
@@ -98,19 +104,22 @@ describe('the retry of a refused submission in the Channel form', () => {
     ])
   })
 
-  // Refusal codes are read at the refusal code path, so retrying them needs one.
-  it('asks for the refusal code path when the retry names refusal codes without it', () => {
-    expect(
-      channelIssues({
-        ...blankChannelDraft('video.generate'),
-        retryTimes: '1',
-        retryAnyCode: true,
-      }).filter((issue) => issue.path === 'refusalCodePath')
-    ).toEqual([
-      {
-        path: 'refusalCodePath',
-        key: 'Enter the refusal code path to retry refusal codes',
-      },
-    ])
+  // Refusal codes are read at the refusal code path; without one the form hides them and writes none.
+  it('writes no refusal code condition without a refusal code path', () => {
+    const draft = {
+      ...blankChannelDraft('video.generate'),
+      retryTimes: '1',
+      retryAnyCode: true,
+      retryCodes: '421',
+      retryHttpStatuses: '429',
+    }
+    expect(retryOf(buildProfile(draft, null, 'x'))).toEqual({
+      maxRetries: 1,
+      delayMs: 5000,
+      when: { httpStatuses: [429] },
+    })
+    expect(channelIssues(draft).map((issue) => issue.path)).not.toContain(
+      'refusalCodePath'
+    )
   })
 })

@@ -11353,13 +11353,12 @@
     "Separate several with commas, such as 421.": "Phân tách nhiều mã bằng dấu phẩy, ví dụ 421.",
     "HTTP statuses to retry": "Mã trạng thái HTTP cần thử lại",
     "From 400 to 599, separated by commas, such as 429. A status whose outcome is unknown is never retried.": "Từ 400 đến 599, phân tách bằng dấu phẩy, ví dụ 429. Mã có kết quả không rõ sẽ không được thử lại.",
-    "Enter 1 to 60 seconds": "Nhập từ 1 đến 60 giây",
-    "Enter the refusal code path to retry refusal codes": "Nhập đường dẫn mã từ chối để thử lại theo mã từ chối",
     "Choose which refusals are retried": "Chọn các trường hợp từ chối cần thử lại",
     "List 1 to 20 codes": "Liệt kê từ 1 đến 20 mã",
     "List 1 to 20 HTTP statuses from 400 to 599": "Liệt kê từ 1 đến 20 mã trạng thái HTTP từ 400 đến 599",
     "List each status once": "Mỗi mã trạng thái chỉ ghi một lần",
     "Automatic retry {{count}}": "Tự động thử lại lần {{count}}",
-    "Retried automatically": "Đã tự động thử lại"
+    "Retried automatically": "Đã tự động thử lại",
+    "Enter {{min}} to {{max}} seconds": "Nhập từ {{min}} đến {{max}} giây"
   }
 }

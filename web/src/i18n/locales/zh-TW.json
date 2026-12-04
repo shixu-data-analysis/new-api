@@ -11353,13 +11353,12 @@
     "Separate several with commas, such as 421.": "多個用逗號分隔，如 421。",
     "HTTP statuses to retry": "要重試的 HTTP 狀態碼",
     "From 400 to 599, separated by commas, such as 429. A status whose outcome is unknown is never retried.": "400–599，多個用逗號分隔，如 429。結果不明的狀態碼不會重試。",
-    "Enter 1 to 60 seconds": "請輸入 1–60 秒",
-    "Enter the refusal code path to retry refusal codes": "重試拒絕碼需要先填寫拒絕碼路徑",
     "Choose which refusals are retried": "請選擇要重試的拒絕",
     "List 1 to 20 codes": "列出 1–20 個碼",
     "List 1 to 20 HTTP statuses from 400 to 599": "列出 1–20 個 400–599 的 HTTP 狀態碼",
     "List each status once": "每個狀態碼只寫一次",
     "Automatic retry {{count}}": "自動重試第 {{count}} 次",
-    "Retried automatically": "已自動重試"
+    "Retried automatically": "已自動重試",
+    "Enter {{min}} to {{max}} seconds": "請輸入 {{min}}–{{max}} 秒"
   }
 }

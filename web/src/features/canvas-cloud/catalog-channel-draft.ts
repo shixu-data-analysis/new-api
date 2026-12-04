@@ -8,6 +8,7 @@ License, or (at your option) any later version.
 */
 import {
   businessCodeIssue,
+  SUBMIT_RETRY_LIMITS,
   submitRetryIssue,
   type SubmitRetry,
 } from '@pixmiao/model-catalog/catalog-definitions'
@@ -610,7 +611,10 @@ function typedCodes(
   })
 }
 
-/** The form's automatic retry of a refused submission as the Profile writes it, or undefined when it retries none. */
+/**
+ * The form's automatic retry of a refused submission as the Profile writes it, or undefined when it retries none. Refusal
+ * codes are read at the refusal code path, so the code conditions are written only with one, as the form shows them.
+ */
 function submitRetryOf(
   draft: ChannelDraft,
   base?: CatalogJson | null
@@ -623,13 +627,15 @@ function submitRetryOf(
         | undefined
     )?.submitRetry as SubmitRetry | undefined
   )?.when.businessCodes
-  const codes = draft.retryAnyCode ? '' : draft.retryCodes.trim()
+  const readsCodes = Boolean(draft.refusalCodePath.trim())
+  const anyCode = readsCodes && draft.retryAnyCode
+  const codes = readsCodes && !anyCode ? draft.retryCodes.trim() : ''
   const statuses = draft.retryHttpStatuses.trim()
   return {
     maxRetries: Number(draft.retryTimes),
     delayMs: Math.round(Number(draft.retryDelaySeconds) * 1000),
     when: {
-      ...(draft.retryAnyCode ? { anyBusinessCode: true as const } : {}),
+      ...(anyCode ? { anyBusinessCode: true as const } : {}),
       ...(codes ? { businessCodes: typedCodes(codes, baseCodes) } : {}),
       ...(statuses ? { httpStatuses: toList(statuses).map(Number) } : {}),
     },
@@ -645,13 +651,12 @@ function submitRetryIssues(draft: ChannelDraft): ChannelIssue[] {
   })
   if (!issue) return []
   if (issue.includes('.delayMs')) {
-    return [{ path: 'retryDelaySeconds', key: 'Enter 1 to 60 seconds' }]
-  }
-  if (issue.includes('declares no businessCode')) {
+    const [min, max] = SUBMIT_RETRY_LIMITS.delayMs.map((ms) => ms / 1000)
     return [
       {
-        path: 'refusalCodePath',
-        key: 'Enter the refusal code path to retry refusal codes',
+        path: 'retryDelaySeconds',
+        key: 'Enter {{min}} to {{max}} seconds',
+        values: { min, max },
       },
     ]
   }

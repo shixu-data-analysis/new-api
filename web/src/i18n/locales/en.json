@@ -11353,13 +11353,12 @@
     "Separate several with commas, such as 421.": "Separate several with commas, such as 421.",
     "HTTP statuses to retry": "HTTP statuses to retry",
     "From 400 to 599, separated by commas, such as 429. A status whose outcome is unknown is never retried.": "From 400 to 599, separated by commas, such as 429. A status whose outcome is unknown is never retried.",
-    "Enter 1 to 60 seconds": "Enter 1 to 60 seconds",
-    "Enter the refusal code path to retry refusal codes": "Enter the refusal code path to retry refusal codes",
     "Choose which refusals are retried": "Choose which refusals are retried",
     "List 1 to 20 codes": "List 1 to 20 codes",
     "List 1 to 20 HTTP statuses from 400 to 599": "List 1 to 20 HTTP statuses from 400 to 599",
     "List each status once": "List each status once",
     "Automatic retry {{count}}": "Automatic retry {{count}}",
-    "Retried automatically": "Retried automatically"
+    "Retried automatically": "Retried automatically",
+    "Enter {{min}} to {{max}} seconds": "Enter {{min}} to {{max}} seconds"
   }
 }
