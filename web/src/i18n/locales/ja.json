@@ -11359,6 +11359,7 @@
     "List each status once": "各ステータスは 1 回だけ入力してください",
     "Automatic retry {{count}}": "自動再試行 {{count}} 回目",
     "Retried automatically": "自動で再試行済み",
-    "Enter {{min}} to {{max}} seconds": "{{min}}〜{{max}} 秒を入力してください"
+    "Enter {{min}} to {{max}} seconds": "{{min}}〜{{max}} 秒を入力してください",
+    "{{code}}: the upstream refused the request; the task sends it again after {{seconds}} s, up to {{times}} times, and fails if it is still refused (from {{path}})": "{{code}}：アップストリームがリクエストを拒否しました。タスクは {{seconds}} 秒後に最大 {{times}} 回まで再送し、それでも拒否されると失敗します（{{path}} から）"
   }
 }

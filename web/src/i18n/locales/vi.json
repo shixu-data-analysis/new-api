@@ -11359,6 +11359,7 @@
     "List each status once": "Mỗi mã trạng thái chỉ ghi một lần",
     "Automatic retry {{count}}": "Tự động thử lại lần {{count}}",
     "Retried automatically": "Đã tự động thử lại",
-    "Enter {{min}} to {{max}} seconds": "Nhập từ {{min}} đến {{max}} giây"
+    "Enter {{min}} to {{max}} seconds": "Nhập từ {{min}} đến {{max}} giây",
+    "{{code}}: the upstream refused the request; the task sends it again after {{seconds}} s, up to {{times}} times, and fails if it is still refused (from {{path}})": "{{code}}: phía trên đã từ chối yêu cầu; tác vụ sẽ gửi lại sau {{seconds}} giây, tối đa {{times}} lần, và thất bại nếu vẫn bị từ chối (từ {{path}})"
   }
 }

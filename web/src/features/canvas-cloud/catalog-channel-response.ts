@@ -9,7 +9,11 @@ License, or (at your option) any later version.
 // What the preview of a Channel form shows after the example request: the
 // upload and poll requests, the answers the paths expect, and a pasted answer
 // read with those paths. Nothing here calls the upstream.
-import { refusedBusinessCode } from '@pixmiao/model-catalog/catalog-definitions'
+import {
+  refusedBusinessCode,
+  submitRetryNamesRefusal,
+  type SubmitRetry,
+} from '@pixmiao/model-catalog/catalog-definitions'
 
 import {
   pointerToPath,
@@ -255,6 +259,8 @@ export interface ResponseReading {
   refusedPath?: string
   /** The task state a read status means; null when it matches no state value. */
   state?: TaskState | null
+  /** A refused submission the Profile's submitRetry sends again: how often and how long apart. */
+  retry?: { times: number; seconds: number }
   /** Nothing was read, or a status matched no state: a real task would go wrong here. */
   bad: boolean
 }
@@ -290,6 +296,14 @@ export function readResponseSample(
     | undefined
   const refused = refusedBusinessCode(response, businessCode)
   if (businessCode && refused !== undefined) {
+    // A refused submission may be sent again (submitRetry); the Executor decides by the same shared rule.
+    const retry = dotted(profile, 'advanced.request.submitRetry') as
+      | SubmitRetry
+      | undefined
+    const retried =
+      stage === 'submit' &&
+      retry &&
+      submitRetryNamesRefusal(retry, { refusedCode: refused })
     return [
       {
         what: 'refusal',
@@ -297,6 +311,14 @@ export function readResponseSample(
         path: shownPath(businessCode.path),
         tried: [],
         bad: true,
+        ...(retried
+          ? {
+              retry: {
+                times: retry.maxRetries,
+                seconds: retry.delayMs / 1000,
+              },
+            }
+          : {}),
       },
     ]
   }

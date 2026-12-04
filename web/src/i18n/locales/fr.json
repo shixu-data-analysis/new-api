@@ -11359,6 +11359,7 @@
     "List each status once": "Indiquez chaque statut une seule fois",
     "Automatic retry {{count}}": "Renvoi automatique {{count}}",
     "Retried automatically": "Renvoyée automatiquement",
-    "Enter {{min}} to {{max}} seconds": "Saisissez de {{min}} à {{max}} secondes"
+    "Enter {{min}} to {{max}} seconds": "Saisissez de {{min}} à {{max}} secondes",
+    "{{code}}: the upstream refused the request; the task sends it again after {{seconds}} s, up to {{times}} times, and fails if it is still refused (from {{path}})": "{{code}} : l’amont a refusé la requête ; la tâche la renvoie après {{seconds}} s, jusqu’à {{times}} fois, et échoue si elle est encore refusée (depuis {{path}})"
   }
 }

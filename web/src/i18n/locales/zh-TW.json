@@ -11359,6 +11359,7 @@
     "List each status once": "每個狀態碼只寫一次",
     "Automatic retry {{count}}": "自動重試第 {{count}} 次",
     "Retried automatically": "已自動重試",
-    "Enter {{min}} to {{max}} seconds": "請輸入 {{min}}–{{max}} 秒"
+    "Enter {{min}} to {{max}} seconds": "請輸入 {{min}}–{{max}} 秒",
+    "{{code}}: the upstream refused the request; the task sends it again after {{seconds}} s, up to {{times}} times, and fails if it is still refused (from {{path}})": "{{code}}：上游拒絕了請求；任務會在 {{seconds}} 秒後重新提交，最多 {{times}} 次，仍被拒才失敗（取自 {{path}}）"
   }
 }

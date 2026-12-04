@@ -440,7 +440,9 @@ describe('the query contract', () => {
   it('keeps a body for the other pollBody entries when the task ID leaves it, and its field definitions', () => {
     const before = bodyTask('taskId')
     const base = buildProfile(before, null, 'x')
-    const request = (base.advanced as { request: Record<string, any> }).request
+    const request = (
+      base.advanced as { request: { pollBody?: Record<string, unknown> } }
+    ).request
     request.pollBody = { ...request.pollBody, apiVersion: '2' }
     const contract = buildContract(
       before,
@@ -600,5 +602,35 @@ describe('a pasted answer with a refusal code', () => {
     expect(
       readResponseSample(profile(), '{"code":0,"data":{"id":"x"}}', 'submit')
     ).toMatchObject([{ what: 'taskId', found: ['x'], bad: false }])
+  })
+
+  // A submission the Profile retries is sent again before it fails, so the check says so (retry review round 3).
+  it('says a refused submission is sent again when the retry names its code, and only then', () => {
+    const retrying = (codes: string) =>
+      profileOf({
+        ...videoTask(),
+        refusalCodePath: 'code',
+        successCodes: '0',
+        retryTimes: '2',
+        retryDelaySeconds: '5',
+        retryCodes: codes,
+      })
+    const refusal = '{"code":421,"msg":"queue is full"}'
+    expect(readResponseSample(retrying('421'), refusal, 'submit')).toEqual([
+      {
+        what: 'refusal',
+        found: ['421'],
+        path: 'code',
+        tried: [],
+        bad: true,
+        retry: { times: 2, seconds: 5 },
+      },
+    ])
+    expect(
+      readResponseSample(retrying('503'), refusal, 'submit')[0]
+    ).not.toHaveProperty('retry')
+    expect(
+      readResponseSample(retrying('421'), refusal, 'query')[0]
+    ).not.toHaveProperty('retry')
   })
 })
