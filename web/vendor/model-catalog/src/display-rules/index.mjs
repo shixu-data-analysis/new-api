@@ -116,7 +116,7 @@ export function videoUpscalePanelRules(input, source) {
 
 /**
  * The depth panel of a video node for a source (DEPTH-VIDEO-001): the seconds it bills, or why the source cannot be used.
- * The depth video keeps the source's size, so there is nothing to choose. Canvas Web shows it and the admin form previews it.
+ * The depth video's size follows the source (the canvas sends it at most 540 on the short edge), so there is nothing to choose. Canvas Web shows it and the admin form previews it.
  */
 export function videoDepthPanelRules(input, source) {
   return { duration: sourceDuration(object(input?.paramSchema), source) };

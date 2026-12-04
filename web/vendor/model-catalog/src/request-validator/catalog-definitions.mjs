@@ -603,7 +603,7 @@ function validateVideoToolModel(productKey, capability, interaction, operation) 
     const unknown = qualities.filter((quality) => videoQualityShortEdge(quality) === undefined);
     if (unknown.length) fail(`${location}; qualities ${unknown.join(", ")} have no resolution to compare with the source`);
   } else if (schema.qualities !== undefined) {
-    fail(`${location}; it must not set paramSchema.qualities, since the result keeps the source's size`);
+    fail(`${location}; it must not set paramSchema.qualities, since the result's size follows the source`);
   }
   // The range's maximum is the longest source the model takes; administrators change it as model configuration.
   const range = object(schema.durationRange, `${location}: paramSchema.durationRange`);

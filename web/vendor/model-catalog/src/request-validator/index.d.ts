@@ -25,7 +25,7 @@ export type DurationCapSource =
 export type VideoUpscaleTierBlock = "BELOW_SOURCE" | "SAME_AS_SOURCE";
 /** referenceLimits.videoOperations.upscale: whether the model also rebuilds at the source's own resolution. */
 export type VideoUpscaleOperation = { sameResolution: boolean };
-/** referenceLimits.videoOperations.depth: no options; the depth video keeps the source's size (DEPTH-VIDEO-001). */
+/** referenceLimits.videoOperations.depth: no options; the depth video's size follows the source, at most 540 on the short edge (DEPTH-VIDEO-001). */
 export type VideoDepthOperation = Record<string, never>;
 /** The video node toolbar operation a model is for. */
 export type VideoToolOperation = "upscale" | "depth";
