@@ -594,7 +594,14 @@ describe('a pasted answer with a refusal code', () => {
         'submit'
       )
     ).toEqual([
-      { what: 'refusal', found: ['301'], path: 'code', tried: [], bad: true },
+      {
+        what: 'refusal',
+        found: ['301'],
+        path: 'code',
+        tried: [],
+        bad: true,
+        refusedAt: 'submit',
+      },
     ])
   })
 
@@ -602,6 +609,23 @@ describe('a pasted answer with a refusal code', () => {
     expect(
       readResponseSample(profile(), '{"code":0,"data":{"id":"x"}}', 'submit')
     ).toMatchObject([{ what: 'taskId', found: ['x'], bad: false }])
+  })
+
+  // A sync interface answers its submission once: a refusal there fails the task, or is retried (retry review round 5).
+  it('reads a refusal in the only answer of a sync interface as a refused submission', () => {
+    const sync = profileOf({
+      ...videoTask(),
+      workflow: 'sync',
+      refusalCodePath: 'code',
+      successCodes: '0',
+      retryTimes: '1',
+      retryDelaySeconds: '5',
+      retryCodes: '421',
+    })
+    expect(readResponseSample(sync, '{"code":421}', 'query')[0]).toMatchObject({
+      refusedAt: 'submit',
+      retry: { times: 1, seconds: 5 },
+    })
   })
 
   // A submission the Profile retries is sent again before it fails, so the check says so (retry review round 3).
@@ -623,6 +647,7 @@ describe('a pasted answer with a refusal code', () => {
         path: 'code',
         tried: [],
         bad: true,
+        refusedAt: 'submit',
         retry: { times: 2, seconds: 5 },
       },
     ])

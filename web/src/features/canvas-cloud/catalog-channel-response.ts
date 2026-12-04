@@ -260,6 +260,8 @@ export interface ResponseReading {
   refusedPath?: string
   /** The task state a read status means; null when it matches no state value. */
   state?: TaskState | null
+  /** Where a refusal came: a submit answer (also the only answer of a sync interface) or a query answer. */
+  refusedAt?: ResponseStage
   /** A refused submission the Profile's submitRetry sends again: how often and how long apart. */
   retry?: { times: number; seconds: number }
   /** Nothing was read, or a status matched no state: a real task would go wrong here. */
@@ -306,8 +308,11 @@ export function readResponseSample(
       response,
       operationTaskIdMapping(profile, 'submit')
     )
+    // A sync interface answers its submission once, so a refusal there is a refused submission.
+    const refusedAt: ResponseStage =
+      profile.workflow === 'sync' ? 'submit' : stage
     const retried =
-      stage === 'submit' &&
+      refusedAt === 'submit' &&
       retry &&
       submitRetryNamesRefusal(retry, {
         refusedCode: refused,
@@ -320,6 +325,7 @@ export function readResponseSample(
         path: shownPath(businessCode.path),
         tried: [],
         bad: true,
+        refusedAt,
         ...(retried
           ? {
               retry: {

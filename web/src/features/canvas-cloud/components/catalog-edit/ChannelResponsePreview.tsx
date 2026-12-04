@@ -267,7 +267,7 @@ function ResponseCheck(props: {
     }
     if (reading.what === 'refusal') {
       return t(
-        props.stage === 'submit'
+        reading.refusedAt === 'submit'
           ? '{{code}}: the upstream refused the request, so the task fails (from {{path}})'
           : '{{code}}: the upstream refused the query, so the task queries again (from {{path}})',
         { code: String(reading.found[0]), path: reading.path }
