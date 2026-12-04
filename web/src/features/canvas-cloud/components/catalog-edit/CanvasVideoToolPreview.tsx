@@ -17,7 +17,8 @@ import { CanvasPreviewSegmented } from './CanvasPreviewSegmented'
 /**
  * A panel of the canvas video toolbar (upscale, depth motion capture), where a toolbar model appears instead of the
  * generation panel: the preview source, the header with the source length, the model, the operation's own rows, the
- * per-second points, the confirm button and a note on where the model is offered.
+ * per-second points, the confirm button and a note on where the model is offered. The confirm button looks unavailable
+ * when the canvas would not let this source start, as the canvas disables its own.
  */
 export function CanvasVideoToolPreview(props: {
   model: CatalogModelDefinition
@@ -27,6 +28,7 @@ export function CanvasVideoToolPreview(props: {
   onPickSource: (name: string) => void
   length: string
   confirm: string
+  startable: boolean
   note: string
   children: ReactNode
 }) {
@@ -55,7 +57,12 @@ export function CanvasVideoToolPreview(props: {
           <span>{t('Points')}</span>
           <strong>{t('Per second of the source, by the price')}</strong>
         </div>
-        <div className='catalog-canvas-video-tool-confirm'>{props.confirm}</div>
+        <div
+          className={`catalog-canvas-video-tool-confirm${props.startable ? '' : ' is-unavailable'}`}
+          aria-disabled={!props.startable}
+        >
+          {props.confirm}
+        </div>
       </div>
       <p className='catalog-canvas-note'>{props.note}</p>
     </>

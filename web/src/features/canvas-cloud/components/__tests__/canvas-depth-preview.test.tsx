@@ -46,6 +46,10 @@ describe('Canvas preview of a depth motion capture model', () => {
     expect(screen.getByText('Start depth motion capture')).toBeInTheDocument()
     expect(screen.getByText('RH-深度动作捕捉')).toBeInTheDocument()
     expect(screen.getByText('10 s')).toBeInTheDocument()
+    expect(screen.getByText('Start depth motion capture')).not.toHaveAttribute(
+      'aria-disabled',
+      'true'
+    )
     expect(screen.queryByRole('group', { name: 'Video mode' })).toBeNull()
     expect(screen.queryByRole('group', { name: 'Quality tier' })).toBeNull()
   })
@@ -63,6 +67,11 @@ describe('Canvas preview of a depth motion capture model', () => {
     expect(
       screen.getByText("Longer than this model's limit of 30 seconds")
     ).toBeInTheDocument()
+    // The canvas does not start an over-long source, so the preview's button looks unavailable too.
+    expect(screen.getByText('Start depth motion capture')).toHaveAttribute(
+      'aria-disabled',
+      'true'
+    )
   })
 
   it('explains a preview source shorter than the model minimum', () => {

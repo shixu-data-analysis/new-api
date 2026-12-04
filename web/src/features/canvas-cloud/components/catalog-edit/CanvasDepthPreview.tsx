@@ -43,6 +43,7 @@ export function CanvasDepthPreview(props: { model: CatalogModelDefinition }) {
       onPickSource={setSourceName}
       length={sourceName}
       confirm={t('Start depth motion capture')}
+      startable={'seconds' in duration}
       note={t(
         'The video node toolbar offers this model under Depth motion capture; it is not in the generation panel and sends no prompt.'
       )}

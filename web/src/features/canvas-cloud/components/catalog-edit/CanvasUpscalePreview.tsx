@@ -32,7 +32,7 @@ export function CanvasUpscalePreview(props: { model: CatalogModelDefinition }) {
   const source =
     UPSCALE_SOURCES.find(([name]) => name === sourceName)?.[1] ??
     UPSCALE_SOURCES[1][1]
-  const { tiers } = videoUpscalePanelRules(
+  const { tiers, duration } = videoUpscalePanelRules(
     props.model.release.publicInteraction,
     { ...source, durationMs: 10_000 }
   )
@@ -50,6 +50,7 @@ export function CanvasUpscalePreview(props: { model: CatalogModelDefinition }) {
       onPickSource={setSourceName}
       length='0:10'
       confirm={t('Start upscale')}
+      startable={tier !== null && 'seconds' in duration}
       note={t(
         'The video node toolbar offers this model under Upscale; it is not in the generation panel and sends no prompt.'
       )}

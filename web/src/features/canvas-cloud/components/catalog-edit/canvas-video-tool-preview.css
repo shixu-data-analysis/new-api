@@ -52,6 +52,10 @@
   font-size: 13px;
   font-weight: 650;
 }
+.catalog-canvas-video-tool-confirm.is-unavailable {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
 /* A tier the source rules out stays visible but cannot be picked, as on the canvas. */
 .catalog-canvas-video-tool .qualitySegmented button:disabled {
   cursor: not-allowed;
