@@ -1,6 +1,6 @@
 /** Catalog-driven request validation shared by browser and server runtimes. */
 export const REQUEST_VALIDATOR_VERSION = "1.19.0";
-export const REQUEST_VALIDATOR_VECTORS_SHA256 = "e02362617bdf67164d658f2ceb2c3d5d0e861b08cb3af38adcd15ba69529604d";
+export const REQUEST_VALIDATOR_VECTORS_SHA256 = "8385f5cb080aa988c090fd2c020e40f1e154afa0938c5de08d66f26d91878a86";
 
 export const CatalogRequestIssueCode = Object.freeze({
   PROMPT_TOO_LONG: "PROMPT_TOO_LONG",
@@ -370,13 +370,35 @@ export function videoQualityShortEdge(quality) {
 }
 
 /**
+ * A video toolbar operation's source length as the platform measures it: its duration to a tenth of a second, so a
+ * 10.01-second probe of a 10-second clip reads 10.0. The model's duration range limits this length.
+ */
+export function sourceVideoMeasuredSeconds(durationMs) {
+  if (typeof durationMs !== "number" || !Number.isFinite(durationMs) || durationMs <= 0) return undefined;
+  return Math.round(durationMs / 100) / 10;
+}
+
+/**
  * The seconds a video toolbar operation (upscale, depth) is billed and sent upstream for its source video: the measured
- * duration to a tenth of a second, rounded up to whole seconds, so a 10.01-second probe of a 10-second clip stays 10 while
- * 10.2 seconds becomes 11.
+ * length rounded up to whole seconds, at least 1, so 10.0 stays 10 while 10.2 becomes 11.
  */
 export function sourceVideoBilledSeconds(durationMs) {
-  if (typeof durationMs !== "number" || !Number.isFinite(durationMs) || durationMs <= 0) return undefined;
-  return Math.max(1, Math.ceil(Math.round(durationMs / 100) / 10));
+  const measured = sourceVideoMeasuredSeconds(durationMs);
+  return measured === undefined ? undefined : Math.max(1, Math.ceil(measured));
+}
+
+/**
+ * Why a toolbar source cannot be used for its length, or undefined: unknown, or its measured length (not the billed,
+ * rounded-up seconds) outside the model's duration range, so a 0.3-second clip is too short for a 1-second minimum while
+ * a 30.04-second one (30.0) fits a 30-second maximum. The panel and the Quote read this one rule.
+ */
+export function sourceVideoLengthProblem(paramSchema, durationMs) {
+  const measured = sourceVideoMeasuredSeconds(durationMs);
+  if (measured === undefined) return { problem: "unknown" };
+  const range = object(object(paramSchema).durationRange);
+  if (typeof range.min === "number" && measured < range.min) return { problem: "too-short", limitSeconds: range.min };
+  if (typeof range.max === "number" && measured > range.max) return { problem: "too-long", limitSeconds: range.max };
+  return undefined;
 }
 
 /**
@@ -406,6 +428,8 @@ function checkVideoToolOperation(interaction, value, metadata, issues) {
   const seconds = sourceVideoBilledSeconds(source.durationMs);
   if (seconds === undefined) addMissingMetadata(issues, "durationMs", details);
   else if (value.durationSeconds !== seconds) add(issues, CatalogRequestIssueCode.PARAMETER_VALUE_UNSUPPORTED, "durationSeconds", { actual: issueValue(value.durationSeconds), allowed: [seconds] });
+  const length = seconds === undefined ? undefined : sourceVideoLengthProblem(interaction.paramSchema, source.durationMs);
+  if (length) add(issues, CatalogRequestIssueCode.MEDIA_DURATION_OUT_OF_RANGE, "durationMs", { ...details, actual: source.durationMs, [length.problem === "too-short" ? "minimum" : "maximum"]: length.limitSeconds * 1000 });
   const upscale = videoUpscaleOperation(interaction.referenceLimits);
   if (!upscale) return;
   const block = videoUpscaleTierBlock(upscale, value.quality, source.widthPx, source.heightPx);

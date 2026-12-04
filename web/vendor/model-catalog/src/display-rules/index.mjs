@@ -2,7 +2,7 @@
  * What the canvas generation panel shows for a model. Canvas Web renders it and the admin form previews it, so one rule
  * change takes effect in both; each side keeps its own controls and styles.
  */
-import { declaredDurations, durationRangeForQuality, sourceVideoBilledSeconds, videoDepthOperation, videoQualityShortEdge, videoToolOperation, videoUpscaleOperation, videoUpscaleTierBlock } from "../request-validator/index.mjs";
+import { declaredDurations, durationRangeForQuality, sourceVideoBilledSeconds, sourceVideoLengthProblem, videoDepthOperation, videoQualityShortEdge, videoToolOperation, videoUpscaleOperation, videoUpscaleTierBlock } from "../request-validator/index.mjs";
 
 const object = (value) => (value && typeof value === "object" && !Array.isArray(value) ? value : {});
 const stringList = (value) => (Array.isArray(value) ? value.filter((entry) => typeof entry === "string") : []);
@@ -122,13 +122,8 @@ export function videoDepthPanelRules(input, source) {
   return { duration: sourceDuration(object(input?.paramSchema), source) };
 }
 
-// A toolbar operation bills the source's own seconds, within the model's duration range: the one limit of the source's
-// length, so the panel and the Quote judge it alike.
+// A toolbar operation bills the source's own seconds; the model's duration range limits its measured length, the one
+// limit of the source's length, by the rule the Quote reads too.
 function sourceDuration(schema, source) {
-  const seconds = sourceVideoBilledSeconds(source?.durationMs);
-  const range = object(schema.durationRange);
-  if (seconds === undefined) return { problem: "unknown" };
-  if (typeof range.min === "number" && seconds < range.min) return { problem: "too-short", limitSeconds: range.min };
-  if (typeof range.max === "number" && seconds > range.max) return { problem: "too-long", limitSeconds: range.max };
-  return { seconds };
+  return sourceVideoLengthProblem(schema, source?.durationMs) ?? { seconds: sourceVideoBilledSeconds(source?.durationMs) };
 }

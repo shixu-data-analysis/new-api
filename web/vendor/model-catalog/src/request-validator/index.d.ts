@@ -74,6 +74,10 @@ export declare function videoDepthOperation(referenceLimits: unknown): VideoDept
 export declare function videoToolOperation(referenceLimits: unknown): VideoToolOperation | undefined;
 export declare function videoQualityShortEdge(quality: unknown): number | undefined;
 export declare function sourceVideoBilledSeconds(durationMs: unknown): number | undefined;
+/** A toolbar source's length as measured: its duration to a tenth of a second. */
+export declare function sourceVideoMeasuredSeconds(durationMs: unknown): number | undefined;
+/** Why a toolbar source cannot be used for its length (unknown, or its measured length outside the duration range), or undefined. */
+export declare function sourceVideoLengthProblem(paramSchema: unknown, durationMs: unknown): { problem: "unknown" } | { problem: "too-short" | "too-long"; limitSeconds: number } | undefined;
 export declare function videoUpscaleTierBlock(upscale: unknown, quality: unknown, widthPx: unknown, heightPx: unknown): VideoUpscaleTierBlock | undefined;
 export declare function profileStatesIssue(states: unknown): string | undefined;
 export type PromptReferenceFormat = Readonly<Record<CatalogMediaKind, string>>;
