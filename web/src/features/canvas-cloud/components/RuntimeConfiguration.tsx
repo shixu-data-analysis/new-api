@@ -614,7 +614,20 @@ export function RuntimeConfiguration(
       toast.success(t('Task media configuration published'))
       await refresh()
     },
-    onError: () => {
+    onError: (error) => {
+      // Nothing was published: the address is fixed in the form, so the dialog closes and the field says why.
+      if (runtimeErrorCode(error) === 'DOWNLOAD_ENDPOINT_UNREACHABLE') {
+        setConfirmation(null)
+        taskMedia.setError(
+          'downloadEndpoint',
+          {
+            message:
+              'The file could not be downloaded through the download acceleration address. Check its origin and forwarding settings.',
+          },
+          { shouldFocus: true }
+        )
+        return
+      }
       toast.error(t('Task media configuration failed'))
     },
   })

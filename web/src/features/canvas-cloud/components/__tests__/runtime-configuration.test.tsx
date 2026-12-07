@@ -1760,6 +1760,48 @@ describe('Canvas runtime configuration', () => {
       apiMocks.publishCanvasTaskMediaStorage.mock.calls[0]?.[0].driverConfig
     ).toEqual(runtime.taskMedia.driverConfig)
   })
+  it('returns to the form and marks the address when it does not reach the storage', async () => {
+    apiMocks.publishCanvasTaskMediaStorage.mockRejectedValue({
+      response: {
+        data: {
+          code: 'DOWNLOAD_ENDPOINT_UNREACHABLE',
+          details: { field: 'downloadEndpoint' },
+        },
+      },
+    })
+    renderRuntime()
+    await screen.findByText('canvas-uat-task-media')
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Update configuration' })
+    )
+    const form = screen.getByRole('form', {
+      name: 'Publish task media configuration',
+    })
+    const address = within(form).getByLabelText('Download acceleration address')
+    fireEvent.change(address, {
+      target: { value: 'https://media-wrong.example.com' },
+    })
+    fireEvent.click(
+      within(form).getByRole('button', {
+        name: 'Review task media publication',
+      })
+    )
+    fireEvent.click(
+      within(await screen.findByRole('alertdialog')).getByRole('button', {
+        name: 'Confirm publication',
+      })
+    )
+
+    await waitFor(() =>
+      expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+    )
+    expect(address).toHaveAttribute('aria-invalid', 'true')
+    expect(address).toHaveAccessibleDescription(
+      'The file could not be downloaded through the download acceleration address. Check its origin and forwarding settings.'
+    )
+    expect(address).toHaveFocus()
+    expect(address).toHaveValue('https://media-wrong.example.com')
+  })
   it('rejects a download acceleration address with a path before review', async () => {
     renderRuntime()
     await screen.findByText('canvas-uat-task-media')
