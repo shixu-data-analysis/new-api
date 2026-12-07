@@ -278,4 +278,12 @@ describe('Input storages', () => {
       'The storage connection could not be verified'
     )
   })
+  it('names the download acceleration address when a download through it fails', () => {
+    const translate = (key: string) => key
+    expect(
+      connectionCheckReason('STORAGE_DOWNLOAD_ENDPOINT_FAILED', translate)
+    ).toBe(
+      'The file could not be downloaded through the download acceleration address. Check its origin and forwarding settings.'
+    )
+  })
 })

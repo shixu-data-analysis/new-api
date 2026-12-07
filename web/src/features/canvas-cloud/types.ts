@@ -59,6 +59,8 @@ export interface CanvasS3DriverConfig {
   region: string
   forcePathStyle: boolean
   uploadEndpoint?: string
+  /** 下载加速地址: the download URLs given to people use this host; unset means straight to the storage. */
+  downloadEndpoint?: string
   contentLock: 'sha256' | 'md5'
 }
 
