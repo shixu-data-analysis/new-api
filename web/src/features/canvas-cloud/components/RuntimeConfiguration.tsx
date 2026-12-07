@@ -120,6 +120,12 @@ function isHttpsOrigin(value: string) {
   }
 }
 
+/** The download acceleration address as published: its origin, or '' for straight to the storage. */
+function downloadAccelerationOrigin(value: string) {
+  const trimmed = value.trim()
+  return trimmed ? new URL(trimmed).origin : ''
+}
+
 const taskMediaSchema = z
   .object({
     endpoint: z
@@ -154,6 +160,13 @@ const taskMediaSchema = z
       .int('Enter a whole number')
       .min(60, 'Enter a value from 60 to 3600')
       .max(3600, 'Enter a value from 60 to 3600'),
+    downloadEndpoint: z
+      .string()
+      .trim()
+      .refine(
+        (value) => value === '' || isHttpsOrigin(value),
+        'Enter an HTTPS origin without a path'
+      ),
     reason: z.string().trim().max(255, 'Use no more than 255 characters'),
   })
   .refine((value) => !value.secretAccessKey || Boolean(value.accessKeyId), {
@@ -429,6 +442,7 @@ export function RuntimeConfiguration(
       outputRetentionHours: 72,
       agentFileRetentionHours: 2160,
       downloadUrlTtlSeconds: 900,
+      downloadEndpoint: '',
       reason: '',
     },
   })
@@ -481,6 +495,8 @@ export function RuntimeConfiguration(
         outputRetentionHours: storageData.taskMedia.outputRetentionHours,
         agentFileRetentionHours: storageData.taskMedia.agentFileRetentionHours,
         downloadUrlTtlSeconds: storageData.taskMedia.downloadUrlTtlSeconds,
+        downloadEndpoint:
+          storageData.taskMedia.driverConfig.downloadEndpoint ?? '',
         reason: '',
       })
     }
@@ -551,8 +567,21 @@ export function RuntimeConfiguration(
       const current = storageData?.taskMedia
       const endpoint = new URL(value.endpoint.trim()).origin
       const bucket = value.bucket.trim()
+      const downloadEndpoint = downloadAccelerationOrigin(
+        value.downloadEndpoint
+      )
       return publishCanvasTaskMediaStorage({
         ...(current?.endpoint !== endpoint ? { endpoint } : {}),
+        // The other driver settings of the default storage are not edited here, so they are sent back as published.
+        ...(current &&
+        (current.driverConfig.downloadEndpoint ?? '') !== downloadEndpoint
+          ? {
+              driverConfig: {
+                ...current.driverConfig,
+                downloadEndpoint: downloadEndpoint || undefined,
+              },
+            }
+          : {}),
         ...(current?.bucket !== bucket ? { mediaBucket: bucket } : {}),
         ...(value.accessKeyId && value.secretAccessKey
           ? {
@@ -999,6 +1028,15 @@ export function RuntimeConfiguration(
             },
           ]
         : []),
+      ...((current?.driverConfig.downloadEndpoint ?? '') !==
+      downloadAccelerationOrigin(value.downloadEndpoint)
+        ? [
+            {
+              label: t('Download acceleration address'),
+              value: `${current?.driverConfig.downloadEndpoint || t('Not configured')} → ${downloadAccelerationOrigin(value.downloadEndpoint) || t('Not configured')}`,
+            },
+          ]
+        : []),
       {
         label: t('Credentials'),
         value: value.secretAccessKey
@@ -1203,7 +1241,7 @@ export function RuntimeConfiguration(
                     {storageData?.taskMedia ? (
                       <StorageSummary
                         item={storageData.taskMedia}
-                        details={`${t('{{label}}: ', { label: t('Input retention hours') })}${storageData.taskMedia.inputRetentionHours}h · ${t('{{label}}: ', { label: t('Output retention hours') })}${storageData.taskMedia.outputRetentionHours}h · ${t('{{label}}: ', { label: t('Payment proof retention hours') })}${storageData.taskMedia.agentFileRetentionHours}h · ${t('{{label}}: ', { label: t('Download URL seconds') })}${storageData.taskMedia.downloadUrlTtlSeconds}s`}
+                        details={`${t('{{label}}: ', { label: t('Input retention hours') })}${storageData.taskMedia.inputRetentionHours}h · ${t('{{label}}: ', { label: t('Output retention hours') })}${storageData.taskMedia.outputRetentionHours}h · ${t('{{label}}: ', { label: t('Payment proof retention hours') })}${storageData.taskMedia.agentFileRetentionHours}h · ${t('{{label}}: ', { label: t('Download URL seconds') })}${storageData.taskMedia.downloadUrlTtlSeconds}s${storageData.taskMedia.driverConfig.downloadEndpoint ? ` · ${t('{{label}}: ', { label: t('Download acceleration address') })}${storageData.taskMedia.driverConfig.downloadEndpoint}` : ''}`}
                         onCheck={() => {
                           const id = storageData.taskMedia?.id
                           if (id) checkTaskMedia.mutate(id)
@@ -1378,6 +1416,31 @@ export function RuntimeConfiguration(
                             })}
                           />
                         </Field>
+                        {storageData?.taskMedia && (
+                          <div className='min-w-0 space-y-1'>
+                            <Field
+                              label={t('Download acceleration address')}
+                              error={
+                                taskMedia.formState.errors.downloadEndpoint
+                                  ?.message
+                              }
+                            >
+                              <Input
+                                placeholder='https://'
+                                aria-describedby='download-endpoint-help'
+                                {...taskMedia.register('downloadEndpoint')}
+                              />
+                            </Field>
+                            <p
+                              id='download-endpoint-help'
+                              className='text-muted-foreground text-xs'
+                            >
+                              {t(
+                                'Leave blank to download directly from storage; when set, clients download results through this address.'
+                              )}
+                            </p>
+                          </div>
+                        )}
                         <Field
                           label={t('Reason (optional)')}
                           error={taskMedia.formState.errors.reason?.message}

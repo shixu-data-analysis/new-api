@@ -26,6 +26,11 @@ export function connectionCheckReason(
   if (reasonCode === 'STORAGE_CONNECTION_FAILED') {
     return translate('The storage connection could not be verified')
   }
+  if (reasonCode === 'STORAGE_DOWNLOAD_ENDPOINT_FAILED') {
+    return translate(
+      'The file could not be downloaded through the download acceleration address. Check its origin and forwarding settings.'
+    )
+  }
   if (reasonCode === 'STORAGE_CONTENT_LOCK_NOT_ENFORCED') {
     return translate(
       'The storage accepted a file that did not match the declared content. Choose another content lock.'
