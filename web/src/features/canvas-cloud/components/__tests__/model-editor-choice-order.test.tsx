@@ -98,35 +98,36 @@ function draftCatalog(): CurrentCatalogView {
   } as unknown as CurrentCatalogView
 }
 
-const legacy = {
-  productKey: 'draft.image.legacy',
-  displayName: 'Legacy',
+// The current catalog reaches the editor in choice order (catalog-edit-api.test.ts).
+const stored = {
+  productKey: 'draft.image.stored',
+  displayName: 'Stored',
   capability: 'image.generate',
   sourceKind: 'relay',
   release: {
     channelId: 'draft.image',
-    execution: { providerModel: { modelId: 'legacy' } },
+    execution: { providerModel: { modelId: 'stored' } },
     publicInteraction: {
-      paramSchema: { aspectRatios: ['9:16', '1:1', '16:9'] },
+      paramSchema: { aspectRatios: ['16:9', '1:1', '9:16'] },
       defaultParams: { aspectRatio: '1:1' },
       referenceLimits: {},
     },
   },
 }
 
-function openLegacy() {
+function openModel() {
   const catalog = draftCatalog()
-  catalog.bundle.models = [legacy] as never
-  catalog.versions.models = { 'draft.image.legacy': 3 }
-  catalog.modelBundleVersions = { 'draft.image.legacy': '1' } as never
+  catalog.bundle.models = [stored] as never
+  catalog.versions.models = { 'draft.image.stored': 3 }
+  catalog.modelBundleVersions = { 'draft.image.stored': '1' } as never
   catalog.credentialGroups = [
     { providerId: 'draft', versionId: 'v1', name: 'Main' },
   ] as never
-  catalog.modelCredentialGroups = { 'draft.image.legacy': 'v1' }
+  catalog.modelCredentialGroups = { 'draft.image.stored': 'v1' }
   render(
     <QueryClientProvider client={new QueryClient()}>
       <ModelEditor
-        mode={{ kind: 'edit', modelKey: 'draft.image.legacy' }}
+        mode={{ kind: 'edit', modelKey: 'draft.image.stored' }}
         catalogOverride={catalog}
         onClose={() => {}}
         onEditPresentation={() => {}}
@@ -136,14 +137,9 @@ function openLegacy() {
 }
 
 describe('Model editor choice order', () => {
-  it('shows no change when a model saved in another order is opened', async () => {
-    openLegacy()
-    expect(await screen.findByText('No unpublished changes')).toBeTruthy()
-  })
-
   it('publishes an added aspect ratio in its place, wide to tall', async () => {
     planCatalogEdit.mockClear()
-    openLegacy()
+    openModel()
     await screen.findByText('No unpublished changes')
     fireEvent.change(screen.getByLabelText('Aspect ratio to add'), {
       target: { value: '21:9' },

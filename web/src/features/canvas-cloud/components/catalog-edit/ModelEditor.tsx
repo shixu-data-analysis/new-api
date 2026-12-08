@@ -286,14 +286,10 @@ function LoadedEditor(props: {
   const { mode, catalog, options, embedded } = props
   useModelManagementEditorPage()
   const sourceKey = mode.kind === 'new' ? null : mode.modelKey
-  // Models are read in choice order, like the draft below, so a model saved in another order shows no change.
-  const sourceModel = sourceKey
-    ? catalog.bundle.models.find((model) => model.productKey === sourceKey)
-    : undefined
-  const source = useMemo(
-    () => (sourceModel ? modelInChoiceOrder(sourceModel) : null),
-    [sourceModel]
-  )
+  const source = sourceKey
+    ? (catalog.bundle.models.find((model) => model.productKey === sourceKey) ??
+      null)
+    : null
   const initialBase = mode.kind === 'edit' ? source : null
   const [base, setBase] = useState<CatalogModelDefinition | null>(initialBase)
   const [baseVersion, setBaseVersion] = useState<number | null>(
@@ -424,16 +420,12 @@ function LoadedEditor(props: {
     queryFn: getCurrentCatalog,
     enabled: Boolean(latest),
   })
-  const latestStored =
+  const latestModel =
     latest && latestCatalog.data
-      ? latestCatalog.data.bundle.models.find(
+      ? (latestCatalog.data.bundle.models.find(
           (model) => model.productKey === latest.modelKey
-        )
-      : undefined
-  const latestModel = useMemo(
-    () => (latestStored ? modelInChoiceOrder(latestStored) : null),
-    [latestStored]
-  )
+        ) ?? null)
+      : null
   const conflicts = useMemo(
     () =>
       latestModel && base ? replayConflicts(base, draft, latestModel) : [],

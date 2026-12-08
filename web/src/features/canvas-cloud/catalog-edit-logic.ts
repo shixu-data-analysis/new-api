@@ -136,8 +136,8 @@ export function prefillSizeMap(
 
 /**
  * The model with its resolutions, aspect ratios and API qualities in the order the canvas shows them
- * (CATALOG-QUALITY-ORDER-001). The editor shows, compares and publishes this form, so a value turned off and on again
- * is not a change, and a model saved in another order is put right by its next publish.
+ * (CATALOG-QUALITY-ORDER-001). The editors read, show, compare and publish this form, so a value turned off and on
+ * again is not a change, and a model saved in another order is put right by its next publish.
  */
 export function modelInChoiceOrder(
   model: CatalogModelDefinition
@@ -152,6 +152,19 @@ export function modelInChoiceOrder(
         ...interaction,
         paramSchema: paramSchemaInChoiceOrder(interaction.paramSchema),
       },
+    },
+  }
+}
+
+/** The current catalog as the editors read it: every model in choice order, whatever order it was saved in. */
+export function currentCatalogInChoiceOrder(
+  view: CurrentCatalogView
+): CurrentCatalogView {
+  return {
+    ...view,
+    bundle: {
+      ...view.bundle,
+      models: view.bundle.models.map(modelInChoiceOrder),
     },
   }
 }
