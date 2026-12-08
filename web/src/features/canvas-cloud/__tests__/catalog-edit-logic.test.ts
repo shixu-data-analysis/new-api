@@ -8,6 +8,7 @@ import {
   isValidQuality,
   normalizedQuality,
   followSelections,
+  modelInChoiceOrder,
   prefillSizeMap,
   replayChanges,
   replayConflicts,
@@ -343,7 +344,7 @@ describe('followSelections', () => {
       }),
       base
     ).model
-    expect(back).toEqual(base)
+    expect(modelInChoiceOrder(back)).toEqual(modelInChoiceOrder(base))
   })
 
   it('moves the default off a removed resolution and back when it returns', () => {
@@ -396,6 +397,31 @@ describe('followSelections', () => {
       defaultQuality: '1K',
       modelIdByQuality: { '1K': 'fixed-id', '2K': '' },
     })
+  })
+
+  it('orders resolutions low to high and aspect ratios wide to tall when a model is out of order', () => {
+    const legacy = model({
+      qualities: ['720P', '480P', '1080P'],
+      ratios: ['9:16', '1:1', '16:9'],
+    })
+    const ordered = modelInChoiceOrder(legacy)
+    expect(ordered.release.publicInteraction.paramSchema).toEqual({
+      qualities: ['480P', '720P', '1080P'],
+      aspectRatios: ['16:9', '1:1', '9:16'],
+    })
+    expect(legacy.release.publicInteraction.paramSchema.qualities).toEqual([
+      '720P',
+      '480P',
+      '1080P',
+    ])
+  })
+
+  it('returns the same model when its choices are already in order', () => {
+    const ordered = model({
+      qualities: ['480P', '720P'],
+      ratios: ['16:9', '9:16'],
+    })
+    expect(modelInChoiceOrder(ordered)).toBe(ordered)
   })
 
   it('returns the same draft when nothing it follows changed', () => {

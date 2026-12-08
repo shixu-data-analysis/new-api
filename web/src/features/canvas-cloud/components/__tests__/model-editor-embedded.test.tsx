@@ -406,6 +406,72 @@ describe('Model form checks', () => {
     ])
   })
 
+  it('publishes pasted models with their choices in order, also the one never opened', async () => {
+    planCatalogEdit.mockClear()
+    const catalog = draftCatalog()
+    catalog.bundle.models = [existing] as never
+    catalog.credentialGroups = [
+      { providerId: 'draft', versionId: 'v1', name: 'Main' },
+    ] as never
+    catalog.modelCredentialGroups = { 'draft.image.taken': 'v1' }
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <NewModelsPage
+          channelId='draft.image'
+          catalogOverride={catalog}
+          onClose={() => {}}
+          onEditPresentation={() => {}}
+        />
+      </QueryClientProvider>
+    )
+    await screen.findByText('What the user sees')
+    const pasted = (id: string) => {
+      const { productKey: _key, ...model } = {
+        ...existing,
+        displayName: id,
+        release: {
+          ...existing.release,
+          execution: { providerModel: { modelId: id } },
+          publicInteraction: {
+            ...existing.release.publicInteraction,
+            paramSchema: {
+              aspectRatios: ['9:16', '1:1', '16:9'],
+              apiQualities: ['high', 'low'],
+            },
+          },
+        },
+      }
+      return model
+    }
+    fireEvent.click(screen.getByRole('button', { name: 'Fill from JSON' }))
+    fireEvent.change(screen.getByLabelText('JSON to fill in'), {
+      target: { value: JSON.stringify([pasted('one'), pasted('two')]) },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Fill in 2 models' }))
+    expect(await screen.findAllByDisplayValue('one')).not.toHaveLength(0)
+    validate()
+    await vi.waitFor(() => expect(planCatalogEdit).toHaveBeenCalled())
+    const draft = (
+      planCatalogEdit.mock.calls[0] as unknown as [
+        {
+          models: Array<{
+            definition: {
+              release: { publicInteraction: { paramSchema: unknown } }
+            }
+          }>
+        },
+      ]
+    )[0]
+    expect(
+      draft.models.map(
+        (model) => model.definition.release.publicInteraction.paramSchema
+      )
+    ).toEqual([
+      { aspectRatios: ['16:9', '1:1', '9:16'], apiQualities: ['low', 'high'] },
+      { aspectRatios: ['16:9', '1:1', '9:16'], apiQualities: ['low', 'high'] },
+    ])
+  })
+
   it('checks and binds pasted models that were never opened before the page publishes', async () => {
     planCatalogEdit.mockClear()
     const catalog = draftCatalog()

@@ -53,6 +53,7 @@ import {
   contractOfProfile,
   displayPath,
   followSelections,
+  modelInChoiceOrder,
   startingProductKey,
   upstreamModelIdsOf,
   prefillSizeMap,
@@ -296,7 +297,7 @@ function LoadedEditor(props: {
       ? (catalog.versions.models[mode.modelKey] ?? null)
       : null
   )
-  const [draft, setDraft] = useState<CatalogModelDefinition>(() => {
+  const [editedDraft, setDraft] = useState<CatalogModelDefinition>(() => {
     if (mode.kind === 'edit' && source) return structuredClone(source)
     if (mode.kind === 'copy' && source) {
       return copyOf(source, t('{{name}} copy', { name: source.displayName }))
@@ -306,6 +307,8 @@ function LoadedEditor(props: {
       blankModel(catalog, mode.kind === 'new' ? mode.channelId : '')
     )
   })
+  // Every path that sets the draft (form, JSON, a copy, a replay) is shown, compared and published in choice order.
+  const draft = useMemo(() => modelInChoiceOrder(editedDraft), [editedDraft])
   const [chosenCapability, setChosenCapability] = useState<CatalogCapability>(
     draft.capability
   )

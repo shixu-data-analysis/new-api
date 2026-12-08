@@ -6,6 +6,11 @@ it under the terms of the GNU Affero General Public License as
 published by the Free Software Foundation, either version 3 of the
 License, or (at your option) any later version.
 */
+import {
+  choiceOrderIssue,
+  paramSchemaInChoiceOrder,
+} from '@pixmiao/model-catalog/display-rules'
+
 import type {
   CatalogCapability,
   CatalogEditorOptions,
@@ -129,15 +134,31 @@ export function prefillSizeMap(
   return { sizeMap: next, offered: seen, filled }
 }
 
-function sameMembers(left: string[], right: string[]): boolean {
-  return (
-    left.length === right.length && left.every((entry) => right.includes(entry))
-  )
+/**
+ * The model with its resolutions, aspect ratios and API qualities in the order the canvas shows them
+ * (CATALOG-QUALITY-ORDER-001). The editor shows, compares and publishes this form, so a value turned off and on again
+ * is not a change, and a model saved in another order is put right by its next publish.
+ */
+export function modelInChoiceOrder(
+  model: CatalogModelDefinition
+): CatalogModelDefinition {
+  const interaction = model.release.publicInteraction
+  if (!choiceOrderIssue(interaction.paramSchema)) return model
+  return {
+    ...model,
+    release: {
+      ...model.release,
+      publicInteraction: {
+        ...interaction,
+        paramSchema: paramSchemaInChoiceOrder(interaction.paramSchema),
+      },
+    },
+  }
 }
 
 /**
  * What follows the chosen aspect ratios and resolutions (design 7.6-6). A value selected again gets its published
- * content back, and the published selection gets its published order, so turning a value off and on is not a change.
+ * content back.
  */
 export function followSelections(
   previous: CatalogModelDefinition,
@@ -180,18 +201,6 @@ export function followSelections(
   const schema = interaction.paramSchema
   const defaults = interaction.defaultParams
   const baseInteraction = context.base?.release.publicInteraction
-  if (
-    qualitiesChanged &&
-    sameMembers(qualities, list(context.base, 'qualities'))
-  ) {
-    schema.qualities = [...list(context.base, 'qualities')]
-  }
-  if (
-    ratiosChanged &&
-    sameMembers(ratios, list(context.base, 'aspectRatios'))
-  ) {
-    schema.aspectRatios = [...list(context.base, 'aspectRatios')]
-  }
 
   if (qualitiesChanged) {
     const byQuality = schema.durationRangeByQuality as
