@@ -100,6 +100,24 @@ function draftCatalog(): CurrentCatalogView {
   } as unknown as CurrentCatalogView
 }
 
+// The paramSchema of each model the first plan request carried.
+function plannedParamSchemas() {
+  const draft = (
+    planCatalogEdit.mock.calls[0] as unknown as [
+      {
+        models: Array<{
+          definition: {
+            release: { publicInteraction: { paramSchema: unknown } }
+          }
+        }>
+      },
+    ]
+  )[0]
+  return draft.models.map(
+    (model) => model.definition.release.publicInteraction.paramSchema
+  )
+}
+
 describe('Model editor inside the new-Channel page', () => {
   it('settles without input when its page gives it a new Provider object on every render', async () => {
     let renders = 0
@@ -451,22 +469,7 @@ describe('Model form checks', () => {
     expect(await screen.findAllByDisplayValue('one')).not.toHaveLength(0)
     validate()
     await vi.waitFor(() => expect(planCatalogEdit).toHaveBeenCalled())
-    const draft = (
-      planCatalogEdit.mock.calls[0] as unknown as [
-        {
-          models: Array<{
-            definition: {
-              release: { publicInteraction: { paramSchema: unknown } }
-            }
-          }>
-        },
-      ]
-    )[0]
-    expect(
-      draft.models.map(
-        (model) => model.definition.release.publicInteraction.paramSchema
-      )
-    ).toEqual([
+    expect(plannedParamSchemas()).toEqual([
       { aspectRatios: ['16:9', '1:1', '9:16'], apiQualities: ['low', 'high'] },
       { aspectRatios: ['16:9', '1:1', '9:16'], apiQualities: ['low', 'high'] },
     ])
@@ -585,18 +588,7 @@ function openModel() {
 async function publishedSchema() {
   fireEvent.click(screen.getByRole('button', { name: 'Validate and preview' }))
   await vi.waitFor(() => expect(planCatalogEdit).toHaveBeenCalled())
-  const draft = (
-    planCatalogEdit.mock.calls[0] as unknown as [
-      {
-        models: Array<{
-          definition: {
-            release: { publicInteraction: { paramSchema: unknown } }
-          }
-        }>
-      },
-    ]
-  )[0]
-  return draft.models[0]?.definition.release.publicInteraction.paramSchema
+  return plannedParamSchemas()[0]
 }
 
 describe('Model editor choice order', () => {
