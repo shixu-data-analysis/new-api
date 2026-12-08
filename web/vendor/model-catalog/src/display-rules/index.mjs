@@ -12,18 +12,18 @@ const stringList = (value) => (Array.isArray(value) ? value.filter((entry) => ty
 // stored order does not matter, and an unchanged list keeps it. A value none of these rules can read keeps its place
 // after the ones they can; equal values keep theirs too, since the sort is stable.
 
-/** A resolution tier's rank, ignoring case: "720P" is 720, "1.5K" 1500 and "2K" 2000; other text has none. */
-export function qualityRank(quality) {
+// "720P" is 720, "1.5K" 1500 and "2K" 2000, ignoring case; other text has none.
+function qualityRank(quality) {
   const match = typeof quality === "string" ? /^(\d+(?:\.\d+)?)([PK])$/i.exec(quality) : null;
   if (!match) return undefined;
   return Number(match[1]) * (match[2].toUpperCase() === "K" ? 1000 : 1);
 }
 
-/** Width per height of "W:H"; other text has none. */
-export function aspectRatioValue(ratio) {
+// Width per height of "W:H", negated so that wider comes first; other text has none.
+function aspectRatioRank(ratio) {
   const match = typeof ratio === "string" ? /^(\d+(?:\.\d+)?):(\d+(?:\.\d+)?)$/.exec(ratio) : null;
   if (!match || !Number(match[1]) || !Number(match[2])) return undefined;
-  return Number(match[1]) / Number(match[2]);
+  return -Number(match[1]) / Number(match[2]);
 }
 
 const API_QUALITY_ORDER = ["low", "medium", "high"];
@@ -40,26 +40,33 @@ function byRank(rank) {
 /** Resolutions from low to high. */
 export const compareQualities = byRank(qualityRank);
 /** Aspect ratios from wide to tall. */
-export const compareAspectRatios = byRank((ratio) => { const value = aspectRatioValue(ratio); return value === undefined ? undefined : -value; });
-/** API qualities low, medium, high. */
-export const compareApiQualities = byRank((quality) => { const index = API_QUALITY_ORDER.indexOf(quality); return index < 0 ? undefined : index; });
+export const compareAspectRatios = byRank(aspectRatioRank);
 
-const CHOICE_ORDER = { qualities: compareQualities, aspectRatios: compareAspectRatios, apiQualities: compareApiQualities };
+const CHOICE_ORDER = {
+  qualities: compareQualities,
+  aspectRatios: compareAspectRatios,
+  apiQualities: byRank((quality) => { const index = API_QUALITY_ORDER.indexOf(quality); return index < 0 ? undefined : index; }),
+};
 
-/** The paramSchema with its quality, aspect ratio and API quality lists in choice order; other fields are unchanged. */
+/** The paramSchema lists the choice order applies to. */
+export const CHOICE_ORDER_FIELDS = Object.freeze(Object.keys(CHOICE_ORDER));
+
+/**
+ * The paramSchema with its quality, aspect ratio and API quality lists in choice order, other fields unchanged; the
+ * same object when every list is already in order, so a caller can tell by identity and nothing is copied.
+ */
 export function paramSchemaInChoiceOrder(schema) {
-  const ordered = { ...object(schema) };
+  const source = object(schema);
+  let ordered = source;
   for (const [field, compare] of Object.entries(CHOICE_ORDER)) {
-    if (Array.isArray(ordered[field])) ordered[field] = [...ordered[field]].sort(compare);
+    const list = source[field];
+    if (!Array.isArray(list)) continue;
+    const sorted = [...list].sort(compare);
+    if (sorted.every((value, index) => value === list[index])) continue;
+    if (ordered === source) ordered = { ...source };
+    ordered[field] = sorted;
   }
   return ordered;
-}
-
-/** The first paramSchema list that is not in choice order, or undefined. */
-export function choiceOrderIssue(schema) {
-  const source = object(schema);
-  const ordered = paramSchemaInChoiceOrder(source);
-  return Object.keys(CHOICE_ORDER).find((field) => Array.isArray(source[field]) && source[field].some((value, index) => value !== ordered[field][index]));
 }
 
 /** Full reference has no field of its own: the canvas offers it when any reference type is on. */
