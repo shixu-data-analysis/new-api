@@ -15,6 +15,7 @@ import {
   sentFieldsOf,
   unsupportedFieldsOfPlan,
   unsupportedModelFields,
+  withStoredChoiceOrder,
 } from '../catalog-edit-logic'
 import type { CatalogModelDefinition } from '../catalog-edit-types'
 
@@ -422,6 +423,29 @@ describe('followSelections', () => {
       ratios: ['16:9', '9:16'],
     })
     expect(modelInChoiceOrder(ordered)).toBe(ordered)
+  })
+
+  it('publishes an unchanged list in its stored order and a changed one in choice order', () => {
+    const stored = model({
+      qualities: ['720P', '480P'],
+      ratios: ['9:16', '16:9'],
+    })
+    const edited = model({
+      qualities: ['480P', '720P'],
+      ratios: ['16:9', '1:1', '9:16'],
+    })
+    expect(
+      withStoredChoiceOrder(edited, stored).release.publicInteraction
+        .paramSchema
+    ).toEqual({
+      qualities: ['720P', '480P'],
+      aspectRatios: ['16:9', '1:1', '9:16'],
+    })
+    const same = model({
+      qualities: ['720P', '480P'],
+      ratios: ['9:16', '16:9'],
+    })
+    expect(withStoredChoiceOrder(same, stored)).toBe(same)
   })
 
   it('returns the same draft when nothing it follows changed', () => {

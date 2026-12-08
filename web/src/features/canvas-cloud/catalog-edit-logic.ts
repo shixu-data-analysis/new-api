@@ -136,8 +136,8 @@ export function prefillSizeMap(
 
 /**
  * The model with its resolutions, aspect ratios and API qualities in the order the canvas shows them
- * (CATALOG-QUALITY-ORDER-001). The editors read, show, compare and publish this form, so a value turned off and on
- * again is not a change, and a model saved in another order is put right by its next publish.
+ * (CATALOG-QUALITY-ORDER-001). The editor shows and compares models in this form, so a value turned off and on again
+ * is not a change and a model saved in another order shows none; it publishes through withStoredChoiceOrder.
  */
 export function modelInChoiceOrder(
   model: CatalogModelDefinition
@@ -156,15 +156,51 @@ export function modelInChoiceOrder(
   }
 }
 
-/** The current catalog as the editors read it: every model in choice order, whatever order it was saved in. */
-export function currentCatalogInChoiceOrder(
-  view: CurrentCatalogView
-): CurrentCatalogView {
+const CHOICE_LISTS = ['qualities', 'aspectRatios', 'apiQualities'] as const
+
+function sameMembers(left: unknown, right: unknown): boolean {
+  return (
+    Array.isArray(left) &&
+    Array.isArray(right) &&
+    left.length === right.length &&
+    left.every((entry) => right.includes(entry))
+  )
+}
+
+/**
+ * The model as it is published over its stored version: a choice list with the same members keeps the stored order,
+ * since Cloud compares the whole definition and an order-only difference would make a new version, which a
+ * limited-time special or a scheduled price can block. A changed list goes in choice order. The shown order is the
+ * choice order either way: Cloud serves the model list in it (CATALOG-QUALITY-ORDER-001).
+ */
+export function withStoredChoiceOrder(
+  model: CatalogModelDefinition,
+  stored: CatalogModelDefinition
+): CatalogModelDefinition {
+  const schema = model.release.publicInteraction.paramSchema
+  const storedSchema = stored.release.publicInteraction.paramSchema
+  const kept = CHOICE_LISTS.filter(
+    (field) =>
+      sameMembers(schema[field], storedSchema[field]) &&
+      JSON.stringify(schema[field]) !== JSON.stringify(storedSchema[field])
+  )
+  if (!kept.length) return model
   return {
-    ...view,
-    bundle: {
-      ...view.bundle,
-      models: view.bundle.models.map(modelInChoiceOrder),
+    ...model,
+    release: {
+      ...model.release,
+      publicInteraction: {
+        ...model.release.publicInteraction,
+        paramSchema: {
+          ...schema,
+          ...Object.fromEntries(
+            kept.map((field) => [
+              field,
+              [...(storedSchema[field] as unknown[])],
+            ])
+          ),
+        },
+      },
     },
   }
 }

@@ -8,7 +8,6 @@ License, or (at your option) any later version.
 */
 import { api } from '@/lib/api'
 
-import { currentCatalogInChoiceOrder } from './catalog-edit-logic'
 import type {
   CatalogEditDraft,
   CatalogEditorOptions,
@@ -30,9 +29,7 @@ export type CatalogEditPlan = Omit<ModelCatalogPlan, 'manifestSha256'> & {
 }
 
 export async function getCurrentCatalog(): Promise<CurrentCatalogView> {
-  return currentCatalogInChoiceOrder(
-    (await api.get<CurrentCatalogView>(`${base}/current`)).data
-  )
+  return (await api.get<CurrentCatalogView>(`${base}/current`)).data
 }
 
 export async function getCatalogEditorOptions(): Promise<CatalogEditorOptions> {

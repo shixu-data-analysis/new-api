@@ -98,7 +98,7 @@ function draftCatalog(): CurrentCatalogView {
   } as unknown as CurrentCatalogView
 }
 
-// The current catalog reaches the editor in choice order (catalog-edit-api.test.ts).
+// Saved in another order than the canvas shows (wide to tall would be 16:9, 1:1, 9:16), as PROD models were.
 const stored = {
   productKey: 'draft.image.stored',
   displayName: 'Stored',
@@ -108,7 +108,7 @@ const stored = {
     channelId: 'draft.image',
     execution: { providerModel: { modelId: 'stored' } },
     publicInteraction: {
-      paramSchema: { aspectRatios: ['16:9', '1:1', '9:16'] },
+      paramSchema: { aspectRatios: ['9:16', '1:1', '16:9'] },
       defaultParams: { aspectRatio: '1:1' },
       referenceLimits: {},
     },
@@ -136,8 +136,39 @@ function openModel() {
   )
 }
 
+async function publishedSchema() {
+  fireEvent.click(screen.getByRole('button', { name: 'Validate and preview' }))
+  await vi.waitFor(() => expect(planCatalogEdit).toHaveBeenCalled())
+  const draft = (
+    planCatalogEdit.mock.calls[0] as unknown as [
+      {
+        models: Array<{
+          definition: {
+            release: { publicInteraction: { paramSchema: unknown } }
+          }
+        }>
+      },
+    ]
+  )[0]
+  return draft.models[0]?.definition.release.publicInteraction.paramSchema
+}
+
 describe('Model editor choice order', () => {
-  it('publishes an added aspect ratio in its place, wide to tall', async () => {
+  it('shows no change when a model saved in another order is opened', async () => {
+    openModel()
+    expect(await screen.findByText('No unpublished changes')).toBeTruthy()
+  })
+
+  it('publishes an unchanged list in its stored order, so Cloud sees no new version', async () => {
+    planCatalogEdit.mockClear()
+    openModel()
+    await screen.findByText('No unpublished changes')
+    expect(await publishedSchema()).toEqual({
+      aspectRatios: ['9:16', '1:1', '16:9'],
+    })
+  })
+
+  it('publishes a changed list in choice order, wide to tall', async () => {
     planCatalogEdit.mockClear()
     openModel()
     await screen.findByText('No unpublished changes')
@@ -146,23 +177,8 @@ describe('Model editor choice order', () => {
     })
     fireEvent.click(screen.getByRole('button', { name: 'Add aspect ratio' }))
     expect(await screen.findByText('1 changes')).toBeTruthy()
-    fireEvent.click(
-      screen.getByRole('button', { name: 'Validate and preview' })
-    )
-    await vi.waitFor(() => expect(planCatalogEdit).toHaveBeenCalled())
-    const draft = (
-      planCatalogEdit.mock.calls[0] as unknown as [
-        {
-          models: Array<{
-            definition: {
-              release: { publicInteraction: { paramSchema: unknown } }
-            }
-          }>
-        },
-      ]
-    )[0]
-    expect(
-      draft.models[0]?.definition.release.publicInteraction.paramSchema
-    ).toEqual({ aspectRatios: ['21:9', '16:9', '1:1', '9:16'] })
+    expect(await publishedSchema()).toEqual({
+      aspectRatios: ['21:9', '16:9', '1:1', '9:16'],
+    })
   })
 })
