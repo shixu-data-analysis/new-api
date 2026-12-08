@@ -8,8 +8,9 @@ const object = (value) => (value && typeof value === "object" && !Array.isArray(
 const stringList = (value) => (Array.isArray(value) ? value.filter((entry) => typeof entry === "string") : []);
 
 // Choice order (CATALOG-QUALITY-ORDER-001): the canvas shows choices in the order a model lists them, so the admin editor
-// saves them in this order, Cloud serves its model list in it and the Catalog check requires it. A value none of these
-// rules can read keeps its place after the ones they can; equal values keep theirs too, since the sort is stable.
+// reads and publishes models in this order and Cloud serves its model list and price rows in it; the stored order does
+// not matter. A value none of these rules can read keeps its place after the ones they can; equal values keep theirs
+// too, since the sort is stable.
 
 /** A resolution tier's rank, ignoring case: "720P" is 720, "1.5K" 1500 and "2K" 2000; other text has none. */
 export function qualityRank(quality) {
