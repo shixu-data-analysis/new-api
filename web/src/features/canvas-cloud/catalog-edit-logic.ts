@@ -7,7 +7,7 @@ published by the Free Software Foundation, either version 3 of the
 License, or (at your option) any later version.
 */
 import {
-  choiceOrderIssue,
+  CHOICE_ORDER_FIELDS,
   paramSchemaInChoiceOrder,
 } from '@pixmiao/model-catalog/display-rules'
 
@@ -143,20 +143,16 @@ export function modelInChoiceOrder(
   model: CatalogModelDefinition
 ): CatalogModelDefinition {
   const interaction = model.release.publicInteraction
-  if (!choiceOrderIssue(interaction.paramSchema)) return model
+  const paramSchema = paramSchemaInChoiceOrder(interaction.paramSchema)
+  if (paramSchema === interaction.paramSchema) return model
   return {
     ...model,
     release: {
       ...model.release,
-      publicInteraction: {
-        ...interaction,
-        paramSchema: paramSchemaInChoiceOrder(interaction.paramSchema),
-      },
+      publicInteraction: { ...interaction, paramSchema },
     },
   }
 }
-
-const CHOICE_LISTS = ['qualities', 'aspectRatios', 'apiQualities'] as const
 
 function sameMembers(left: unknown, right: unknown): boolean {
   return (
@@ -179,7 +175,7 @@ export function withStoredChoiceOrder(
 ): CatalogModelDefinition {
   const schema = model.release.publicInteraction.paramSchema
   const storedSchema = stored.release.publicInteraction.paramSchema
-  const kept = CHOICE_LISTS.filter(
+  const kept = CHOICE_ORDER_FIELDS.filter(
     (field) =>
       sameMembers(schema[field], storedSchema[field]) &&
       JSON.stringify(schema[field]) !== JSON.stringify(storedSchema[field])

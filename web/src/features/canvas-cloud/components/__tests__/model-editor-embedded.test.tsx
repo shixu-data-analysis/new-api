@@ -542,3 +542,99 @@ describe('Model form checks', () => {
     ])
   })
 })
+
+// CATALOG-QUALITY-ORDER-001: the editor shows and compares a model in the shared choice order.
+// Saved in another order than the canvas shows (wide to tall would be 16:9, 1:1, 9:16), as PROD models were.
+const stored = {
+  productKey: 'draft.image.stored',
+  displayName: 'Stored',
+  capability: 'image.generate',
+  sourceKind: 'relay',
+  release: {
+    channelId: 'draft.image',
+    execution: { providerModel: { modelId: 'stored' } },
+    publicInteraction: {
+      paramSchema: { aspectRatios: ['9:16', '1:1', '16:9'] },
+      defaultParams: { aspectRatio: '1:1' },
+      referenceLimits: {},
+    },
+  },
+}
+
+function openModel() {
+  const catalog = draftCatalog()
+  catalog.bundle.models = [stored] as never
+  catalog.versions.models = { 'draft.image.stored': 3 }
+  catalog.modelBundleVersions = { 'draft.image.stored': '1' } as never
+  catalog.credentialGroups = [
+    { providerId: 'draft', versionId: 'v1', name: 'Main' },
+  ] as never
+  catalog.modelCredentialGroups = { 'draft.image.stored': 'v1' }
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <ModelEditor
+        mode={{ kind: 'edit', modelKey: 'draft.image.stored' }}
+        catalogOverride={catalog}
+        onClose={() => {}}
+        onEditPresentation={() => {}}
+      />
+    </QueryClientProvider>
+  )
+}
+
+async function publishedSchema() {
+  fireEvent.click(screen.getByRole('button', { name: 'Validate and preview' }))
+  await vi.waitFor(() => expect(planCatalogEdit).toHaveBeenCalled())
+  const draft = (
+    planCatalogEdit.mock.calls[0] as unknown as [
+      {
+        models: Array<{
+          definition: {
+            release: { publicInteraction: { paramSchema: unknown } }
+          }
+        }>
+      },
+    ]
+  )[0]
+  return draft.models[0]?.definition.release.publicInteraction.paramSchema
+}
+
+describe('Model editor choice order', () => {
+  it('shows no change when a model saved in another order is opened', async () => {
+    openModel()
+    expect(await screen.findByText('No unpublished changes')).toBeTruthy()
+  })
+
+  it('shows no JSON change for a model saved in another order', async () => {
+    openModel()
+    await screen.findByText('No unpublished changes')
+    fireEvent.click(screen.getByRole('tab', { name: 'JSON' }))
+    expect(
+      await screen.findByText('Compared with the current version')
+    ).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Show full text' })).toBeNull()
+  })
+
+  it('publishes an unchanged list in its stored order, so Cloud sees no new version', async () => {
+    planCatalogEdit.mockClear()
+    openModel()
+    await screen.findByText('No unpublished changes')
+    expect(await publishedSchema()).toEqual({
+      aspectRatios: ['9:16', '1:1', '16:9'],
+    })
+  })
+
+  it('publishes a changed list in choice order, wide to tall', async () => {
+    planCatalogEdit.mockClear()
+    openModel()
+    await screen.findByText('No unpublished changes')
+    fireEvent.change(screen.getByLabelText('Aspect ratio to add'), {
+      target: { value: '21:9' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Add aspect ratio' }))
+    expect(await screen.findByText('1 changes')).toBeTruthy()
+    expect(await publishedSchema()).toEqual({
+      aspectRatios: ['21:9', '16:9', '1:1', '9:16'],
+    })
+  })
+})

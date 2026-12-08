@@ -506,9 +506,12 @@ function LoadedEditor(props: {
       )
     )
   // A copy is compared with its source, so what was changed on purpose stays visible.
-  const compared =
-    shownBase ??
-    (mode.kind === 'copy' && source ? modelInChoiceOrder(source) : null)
+  const compared = useMemo(
+    () =>
+      shownBase ??
+      (mode.kind === 'copy' && source ? modelInChoiceOrder(source) : null),
+    [shownBase, mode.kind, source]
+  )
   // A field whose values are codes names them as the page does, through `named`.
   const was = (keys: string[], named?: (before: unknown) => string) => {
     if (!compared) return undefined
@@ -1704,7 +1707,7 @@ function LoadedEditor(props: {
                   realCallGroup ? { versionId: realCallGroup } : thisBinding
                 )}
                 unbound={mode.kind !== 'edit' && groupChoice === NO_GROUP}
-                base={base}
+                base={shownBase}
                 draft={draft}
                 draftPayload={draftPayload}
                 {...(realCallKey ? { apiKey: realCallKey } : {})}
