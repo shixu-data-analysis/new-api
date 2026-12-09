@@ -27,7 +27,6 @@ const providerUrlRejectionKeys: Record<string, string> = {
   URL_LOCALHOST: 'The provider address points to this machine',
   URL_FORBIDDEN_NETWORK:
     'The provider host resolves to a private or reserved network',
-  URL_DNS_CHANGED: 'The provider host resolved differently during the task',
   URL_DNS_NOT_FOUND: 'The provider host does not exist',
   URL_DNS_UNAVAILABLE:
     'The provider host could not be resolved at that moment; retrying usually works',

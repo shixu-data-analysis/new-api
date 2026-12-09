@@ -8336,7 +8336,6 @@
     "The provider address is not credential-free HTTPS": "プロバイダーアドレスが認証情報なしの HTTPS ではありません",
     "The provider address points to this machine": "プロバイダーアドレスがこのマシンを指しています",
     "The provider host resolves to a private or reserved network": "プロバイダーホストがプライベートまたは予約済みのネットワークに解決されます",
-    "The provider host resolved differently during the task": "タスク中にプロバイダーホストの名前解決結果が変わりました",
     "The provider host does not exist": "プロバイダーホストが存在しません",
     "The provider host could not be resolved at that moment; retrying usually works": "その時点でプロバイダーホストを名前解決できませんでした。再送信すれば通常は解決します",
     "This 2xx response is": "この 2xx 応答は",
