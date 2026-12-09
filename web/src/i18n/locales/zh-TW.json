@@ -8336,7 +8336,6 @@
     "The provider address is not credential-free HTTPS": "服務商位址不是不帶憑證的 HTTPS",
     "The provider address points to this machine": "服務商位址指向本機",
     "The provider host resolves to a private or reserved network": "服務商網域解析到內網或保留位址",
-    "The provider host resolved differently during the task": "同一次執行中服務商網域解析結果發生變化",
     "The provider host does not exist": "服務商網域不存在",
     "The provider host could not be resolved at that moment; retrying usually works": "服務商網域當時無法解析，重新提交通常即可",
     "This 2xx response is": "這個 2xx 回應是",
