@@ -10397,6 +10397,8 @@
     "Text (uppercase)": "Texte (majuscules)",
     "Model {{key}} is priced per second but no longer declares a duration.": "Le modèle {{key}} est facturé à la seconde mais sa nouvelle définition ne déclare plus de durée.",
     "Change its billing unit on the pricing page first, or declare durations.": "Changez d’abord son unité de facturation sur la page des tarifs, ou déclarez des durées.",
+    "The kept administrator versions do not pass the catalog check together with this Bundle: {{detail}}": "Les versions administrateur conservées ne passent pas la vérification du catalogue avec ce Bundle : {{detail}}",
+    "Select the Bundle version of the administrator-changed objects, or change the Bundle.": "Sélectionnez la version du Bundle des objets modifiés par un administrateur, ou modifiez le Bundle.",
     "Fill in the fewest prompt characters: 1 or more when the upstream needs a prompt, 0 when it takes none": "Indiquez le nombre minimal de caractères du prompt : 1 ou plus si l’amont exige un prompt, 0 sinon",
     "Set the shortest or the longest duration; without a range the upstream decides the length": "Indiquez la durée minimale ou maximale ; sans plage, la durée est décidée en amont",
     "The API contract limits the duration, which each model declares itself; import a Catalog without this limit": "Le contrat d’API limite la durée, que chaque modèle déclare lui-même ; importez un catalogue sans cette limite",

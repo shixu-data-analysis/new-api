@@ -10424,6 +10424,8 @@
     "It must be a positive number": "必须是正数",
     "Model {{key}} is priced per second but no longer declares a duration.": "模型 {{key}} 按秒计价，但新定义不再声明时长。",
     "Change its billing unit on the pricing page first, or declare durations.": "请先在定价页修改计费单位，或声明时长。",
+    "The kept administrator versions do not pass the catalog check together with this Bundle: {{detail}}": "保留的管理端版本与这个目录包合在一起，不通过目录检查：{{detail}}",
+    "Select the Bundle version of the administrator-changed objects, or change the Bundle.": "请选用被管理端修改的对象的目录包版本，或修改目录包。",
     "Fill in the fewest prompt characters: 1 or more when the upstream needs a prompt, 0 when it takes none": "请填写提示词最少字数：上游需要提示词时填 1 或以上，不需要时填 0",
     "Set the shortest or the longest duration; without a range the upstream decides the length": "请填写最短或最长时长；不填时长范围表示时长由上游决定",
     "The API contract limits the duration, which each model declares itself; import a Catalog without this limit": "接口契约限制了时长，时长由各模型自己声明；请导入去掉这项限制的目录包",
