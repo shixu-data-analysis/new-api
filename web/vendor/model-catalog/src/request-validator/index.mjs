@@ -191,13 +191,13 @@ export function durationRangeForQuality(paramSchema, quality) {
 }
 
 /**
- * Whether a model offers the output length as a choice: fixed durations, or a range bounded for this quality. A model that
- * offers none leaves the length to the upstream, so its requests carry no duration. Request checks, the canvas controls,
- * request assembly and per-second pricing all read this.
+ * Whether a model offers the output length as a choice: fixed durations, or a duration range, which always sets a bound
+ * (quality overrides only change bounds). A model that offers none leaves the length to the upstream, so its requests
+ * carry no duration. Request checks, the canvas controls, request assembly and per-second pricing all read this.
  */
-export function declaresDuration(paramSchema, quality) {
+export function declaresDuration(paramSchema) {
   if (declaredDurations(paramSchema).length) return true;
-  const range = durationRangeForQuality(paramSchema, quality);
+  const range = object(object(paramSchema).durationRange);
   return positiveInteger(range.min) || positiveInteger(range.max);
 }
 
@@ -218,7 +218,7 @@ function checkParameters(interaction, request, issues) {
   // the source's measured length to the duration range, so a long source reads as a media problem, not a parameter.
   const chosenSeconds = has(request, "durationSeconds") && !videoToolOperation(interaction.referenceLimits);
   const durations = declaredDurations(schema);
-  if (chosenSeconds && !declaresDuration(schema, request.quality)) add(issues, CatalogRequestIssueCode.PARAMETER_VALUE_UNSUPPORTED, "durationSeconds", { actual: request.durationSeconds });
+  if (chosenSeconds && !declaresDuration(schema)) add(issues, CatalogRequestIssueCode.PARAMETER_VALUE_UNSUPPORTED, "durationSeconds", { actual: request.durationSeconds });
   else if (chosenSeconds && durations.length) {
     if (!durations.includes(request.durationSeconds)) add(issues, CatalogRequestIssueCode.PARAMETER_VALUE_UNSUPPORTED, "durationSeconds", { actual: request.durationSeconds, allowed: durations });
   } else if (chosenSeconds) {
