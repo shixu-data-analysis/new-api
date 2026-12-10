@@ -757,10 +757,6 @@ export function mediaConstraintsIssue(value, location = "mediaConstraints") {
 }
 
 /**
- * The first problem of a model's `referenceLimits`, or undefined. Cloud checks imported models with it, so the reference
- * limit rules live only here (MEDIA-PIXEL-AV-LIMITS-001).
- */
-/**
  * Why a model's reference limits leave the prompt minimum unstated, or undefined. Every model declares it: 1 or more when
  * the upstream needs a prompt, 0 when it takes none. A contract no longer carries it, so an unstated minimum would let an
  * empty prompt reach the upstream (CATALOG-MODEL-LIMITS-001); the canvas reads it through promptRequired.
@@ -770,6 +766,10 @@ export function promptMinimumIssue(referenceLimits, location = "referenceLimits"
   return `${location}.minPromptCharacters is required: 1 or more when the upstream needs a prompt, 0 when it takes none`;
 }
 
+/**
+ * The first problem of a model's `referenceLimits`, or undefined. Cloud checks imported models with it, so the reference
+ * limit rules live only here (MEDIA-PIXEL-AV-LIMITS-001).
+ */
 export function referenceLimitsIssue(value, location = "referenceLimits") {
   try {
     validateReferenceLimits(value, location);

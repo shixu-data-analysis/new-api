@@ -211,11 +211,13 @@ describe('materials of a video form', () => {
     const models = [
       { key: 'a', limits: { minPromptCharacters: 1 } },
       { key: 'b', limits: { minPromptCharacters: 0 } },
+      { key: 'c', limits: {} },
     ]
     const needing = materialIssues(upscale(true), models).find((issue) =>
       issue.key.startsWith('{{count}} models need a prompt')
     )
-    expect(needing?.values).toEqual({ count: 1, models: 'a' })
+    // A model that has not declared its minimum yet needs a prompt, as publishing reads it.
+    expect(needing?.values).toEqual({ count: 2, models: 'a, c' })
     // A list sends the prompt among its items, so the switch left on before choosing it no longer applies.
     const listed = editMaterials(upscale(true), (next) =>
       materialsOf(next, 'rows').setMediaStyle('list')
