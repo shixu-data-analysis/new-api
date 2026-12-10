@@ -1,6 +1,6 @@
 /** Catalog-driven request validation shared by browser and server runtimes. */
-export const REQUEST_VALIDATOR_VERSION = "1.23.0";
-export const REQUEST_VALIDATOR_VECTORS_SHA256 = "d225799d281fbca4200ac1bd4568db02c448ff54b847423a28f327b3b3d3721f";
+export const REQUEST_VALIDATOR_VERSION = "1.24.0";
+export const REQUEST_VALIDATOR_VECTORS_SHA256 = "aad6e55b8ba5fa1c1485f0844474b8799d7f192bef87191b700e869edb6d5402";
 
 export const CatalogRequestIssueCode = Object.freeze({
   PROMPT_TOO_LONG: "PROMPT_TOO_LONG",
@@ -164,6 +164,49 @@ function mediaRules(interaction) {
 }
 
 /**
+ * Whether a request to this model needs a prompt: every Catalog model declares minPromptCharacters, and only 0 (a video
+ * tool, a model the upstream prompts itself) takes none. A local model that declares nothing still needs one. The canvas
+ * reads this before submitting; a provided prompt is checked against the minimum by validateCatalogRequest.
+ */
+export function promptRequired(referenceLimits) {
+  return object(referenceLimits).minPromptCharacters !== 0;
+}
+
+/**
+ * How many images a text model takes: none unless it declares supportsImageReference with a positive maxImageReferences.
+ * A text request carries images only through a template that sends them, so an undeclared limit means none here, not
+ * an unknown one. canvas-app's local text requests and Cloud's Quote read this one rule.
+ */
+export function textModelImageLimit(referenceLimits) {
+  const limits = object(referenceLimits);
+  return limits.supportsImageReference === true && positiveInteger(limits.maxImageReferences) ? limits.maxImageReferences : 0;
+}
+
+const MEDIA_LIMIT_FIELDS = Object.freeze({
+  image: ["supportsImageReference", "maxImageReferences"],
+  video: ["supportsVideoReference", "maxVideoReferences"],
+  audio: ["supportsAudioReference", "maxAudioReferences"],
+});
+
+/**
+ * Whether some request validateCatalogRequest passes can carry a material kind, read from what the model declares: a
+ * text model the images textModelImageLimit allows; otherwise not when its maximum is 0, and only through a declared
+ * way in: the kind's support flag set to true, a positive maximum or minimum the flag does not refuse, image-to-video
+ * or first and last frames (images), or a video tool (videos). A kind left undeclared is not counted. The Catalog's
+ * delivery check reads it, so a Profile sends every kind a request can carry.
+ */
+export function modelTakesMedia(capability, referenceLimits, kind) {
+  const limits = object(referenceLimits);
+  if (capability === "chat.generate") return kind === "image" && textModelImageLimit(limits) > 0;
+  const [flag, maximumField] = MEDIA_LIMIT_FIELDS[kind] ?? [];
+  if (!flag || (nonNegativeInteger(limits[maximumField]) && limits[maximumField] === 0)) return false;
+  if (limits[flag] === true) return true;
+  if (kind === "image" && (limits.supportsImageToVideo === true || limits.supportsStartEndFrames === true)) return true;
+  if (kind === "video" && videoToolOperation(limits)) return true;
+  return limits[flag] !== false && (positiveInteger(limits[maximumField]) || (kind === "image" && positiveInteger(limits.minImageReferences)));
+}
+
+/**
  * The fixed durations a model offers instead of a range (paramSchema.durations), ascending and without repeats; empty when
  * the model declares a range. Request checks, usage estimates and the canvas controls all read the choices through this.
  */
@@ -178,6 +221,17 @@ export function durationRangeForQuality(paramSchema, quality) {
   const schema = object(paramSchema);
   const byQuality = object(schema.durationRangeByQuality);
   return { ...object(schema.durationRange), ...(typeof quality === "string" && has(byQuality, quality) ? object(byQuality[quality]) : {}) };
+}
+
+/**
+ * Whether a model offers the output length as a choice: fixed durations, or a duration range, which always sets a bound
+ * (quality overrides only change bounds). A model that offers none leaves the length to the upstream, so its requests
+ * carry no duration. Request checks, the canvas controls, request assembly and per-second pricing all read this.
+ */
+export function declaresDuration(paramSchema) {
+  if (declaredDurations(paramSchema).length) return true;
+  const range = object(object(paramSchema).durationRange);
+  return positiveInteger(range.min) || positiveInteger(range.max);
 }
 
 function checkParameters(interaction, request, issues) {
@@ -197,7 +251,8 @@ function checkParameters(interaction, request, issues) {
   // the source's measured length to the duration range, so a long source reads as a media problem, not a parameter.
   const chosenSeconds = has(request, "durationSeconds") && !videoToolOperation(interaction.referenceLimits);
   const durations = declaredDurations(schema);
-  if (chosenSeconds && durations.length) {
+  if (chosenSeconds && !declaresDuration(schema)) add(issues, CatalogRequestIssueCode.PARAMETER_VALUE_UNSUPPORTED, "durationSeconds", { actual: request.durationSeconds });
+  else if (chosenSeconds && durations.length) {
     if (!durations.includes(request.durationSeconds)) add(issues, CatalogRequestIssueCode.PARAMETER_VALUE_UNSUPPORTED, "durationSeconds", { actual: request.durationSeconds, allowed: durations });
   } else if (chosenSeconds) {
     const range = durationRangeForQuality(schema, request.quality);
@@ -257,6 +312,12 @@ function checkMedia(interaction, metadata, issues, mode, outputSeconds) {
   const limits = object(interaction.referenceLimits);
   const groups = { image: [], video: [], audio: [] };
   for (const entry of metadata) groups[entry.mediaType === "IMAGE" ? "image" : entry.mediaType === "VIDEO" ? "video" : "audio"].push(entry);
+  // A text model takes images only as it declares, and never video or audio (PROD 2026-12-07: eleven connected images
+  // reached a text model whose Profile sends none, and the task failed after its Quote).
+  if (interaction.capability === "chat.generate") {
+    if (groups.image.length > 0 && textModelImageLimit(limits) === 0) add(issues, CatalogRequestIssueCode.REFERENCE_COMBINATION_UNSUPPORTED, "inputAssetIds", { mediaKind: "image" });
+    for (const kind of ["video", "audio"]) if (groups[kind].length > 0) add(issues, CatalogRequestIssueCode.REFERENCE_COMBINATION_UNSUPPORTED, "inputAssetIds", { mediaKind: kind });
+  }
   const imageCount = groups.image.length;
   if (mode === "text-to-video" && metadata.length > 0) add(issues, CatalogRequestIssueCode.REFERENCE_COMBINATION_UNSUPPORTED, "mode", { actual: mode });
   if (mode === "image-to-video") {
@@ -270,9 +331,9 @@ function checkMedia(interaction, metadata, issues, mode, outputSeconds) {
   const referenceFlags = [["image", "supportsImageReference"], ["video", "supportsVideoReference"], ["audio", "supportsAudioReference"]];
   if (mode === "image-reference" && !referenceFlags.some(([, flag]) => limits[flag] === true)) add(issues, CatalogRequestIssueCode.REFERENCE_COMBINATION_UNSUPPORTED, "mode", { actual: mode });
   for (const [kind, flag] of referenceFlags) {
-    // A model takes images only when it says so (supportsImageReference: true), whatever it generates (design 9.33);
-    // video and audio references keep their own rule.
-    const unsupported = mode === "image-reference" ? limits[flag] !== true : mode === undefined && (kind === "image" ? limits[flag] !== true : limits[flag] === false);
+    // A text model's materials were judged above, so its flags do not report them again. Any other model takes images only
+    // when it says so (supportsImageReference: true), whatever it generates (design 9.33); video and audio keep their own rule.
+    const unsupported = interaction.capability !== "chat.generate" && (mode === "image-reference" ? limits[flag] !== true : mode === undefined && (kind === "image" ? limits[flag] !== true : limits[flag] === false));
     if (unsupported && groups[kind].length > 0) add(issues, CatalogRequestIssueCode.REFERENCE_COMBINATION_UNSUPPORTED, "inputAssetIds", { mediaKind: kind });
   }
   if (mode === "text-to-video" && limits.supportsTextToVideo === false) add(issues, CatalogRequestIssueCode.REFERENCE_COMBINATION_UNSUPPORTED, "mode", { actual: mode });
@@ -475,8 +536,8 @@ export function validateCatalogRequest({ model, interaction, request = {} } = {}
 }
 
 // Adapter Profile request options shared by the Catalog validation script, the Cloud import and Executor, and the App
-// Profile compiler. Each caller decides which Profile kinds may declare a prompt reference format.
-export const PROMPT_REFERENCE_FORMAT_KINDS = Object.freeze(["image.generate", "video.generate"]);
+// Profile compiler. Any Profile kind may declare a prompt reference format: a chat Profile that sends images writes their
+// references too (TEXT-IMAGE-INPUT-001), as the local text executor does.
 const PROMPT_REFERENCE_MEDIA = Object.freeze(["image", "video", "audio"]);
 // Headers the Cloud Executor sets itself, and transport-control or hop-by-hop headers that would change the target host
 // or the transport.

@@ -64,8 +64,15 @@ export declare const REQUEST_VALIDATOR_OPTION_TYPES: readonly string[];
 export declare const REQUEST_VALIDATOR_REFERENCE_LIMIT_FIELDS: readonly string[];
 export declare const REQUEST_VALIDATOR_MEDIA_CONSTRAINT_FIELDS: readonly string[];
 export declare function resolveCatalogRequest(input?: { interaction?: CatalogInteraction; parameterBindings?: Record<string, unknown>; request?: Record<string, unknown> }): { request: Record<string, unknown>; issues: CatalogRequestValidationIssue[] };
+/** Whether a request to this model needs a prompt: only a declared minPromptCharacters of 0 takes none. */
+export declare function promptRequired(referenceLimits: unknown): boolean;
+/** How many images a text model takes: 0 unless it declares supportsImageReference with a positive maxImageReferences. */
+export declare function textModelImageLimit(referenceLimits: unknown): number;
+export declare function modelTakesMedia(capability: string, referenceLimits: unknown, kind: "image" | "video" | "audio"): boolean;
 export declare function declaredDurations(paramSchema: unknown): number[];
 export declare function durationRangeForQuality(paramSchema: unknown, quality: unknown): { min?: number; max?: number; step?: number };
+/** Whether a model offers the output length as a choice: fixed durations or a duration range. */
+export declare function declaresDuration(paramSchema: unknown): boolean;
 export declare function defaultParamsIssues(interaction: unknown): CatalogRequestValidationIssue[];
 export declare function validateCatalogRequest(input?: { model?: { release?: { publicInteraction?: CatalogInteraction } }; interaction?: CatalogInteraction; request?: Record<string, unknown> }): CatalogRequestValidationResult;
 export declare function isAspectRatio(value: unknown): boolean;
@@ -81,7 +88,6 @@ export declare function sourceVideoLengthProblem(paramSchema: unknown, durationM
 export declare function videoUpscaleTierBlock(upscale: unknown, quality: unknown, widthPx: unknown, heightPx: unknown): VideoUpscaleTierBlock | undefined;
 export declare function profileStatesIssue(states: unknown): string | undefined;
 export type PromptReferenceFormat = Readonly<Record<CatalogMediaKind, string>>;
-export declare const PROMPT_REFERENCE_FORMAT_KINDS: readonly string[];
 export declare function isPromptReferenceFormat(value: unknown): value is PromptReferenceFormat;
 export declare const PROMPT_WHITESPACE_KINDS: readonly string[];
 export declare function collapsePromptWhitespaceIssue(value: unknown, kind: unknown): string | undefined;

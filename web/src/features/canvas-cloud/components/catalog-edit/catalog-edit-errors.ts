@@ -135,12 +135,65 @@ function catalogDefinitionMessage(message: string, t: TFunction): string {
       () => t('It must be a non-negative integer'),
     ],
     [/must be a positive number/, () => t('It must be a positive number')],
+    // A material the model takes reaches the upstream only when its Profile sends it (modelMediaDeliveryIssue,
+    // TEXT-IMAGE-INPUT-001).
     [
-      /must declare minPromptCharacters of at least (\d+)/,
-      (match) =>
+      /takes image references, but/,
+      () =>
         t(
-          'The API contract requires a prompt, so the minimum prompt length must be at least {{count}}',
-          { count: match[1] }
+          'This model takes images, but its interface configuration does not send them; set the image delivery and where the request puts them, or turn image references off'
+        ),
+    ],
+    [
+      /takes video references, but/,
+      () =>
+        t(
+          'This model takes videos, but its interface configuration does not send them; set the video delivery and where the request puts them, or turn video references off'
+        ),
+    ],
+    [
+      /takes audio references, but/,
+      () =>
+        t(
+          'This model takes audio, but its interface configuration does not send it; set the audio delivery and where the request puts it, or turn audio references off'
+        ),
+    ],
+    // Every model states its prompt minimum (promptMinimumIssue, CATALOG-MODEL-LIMITS-001).
+    [
+      /minPromptCharacters is required/,
+      () =>
+        t(
+          'Fill in the fewest prompt characters: 1 or more when the upstream needs a prompt, 0 when it takes none'
+        ),
+    ],
+    // A range with neither bound offers no length (declaresDuration, CATALOG-MODEL-LIMITS-001).
+    [
+      /durationRange must set min or max/,
+      () =>
+        t(
+          'Set the shortest or the longest duration; without a range the upstream decides the length'
+        ),
+    ],
+    // The shared modelLimitedFieldIssue: an administrator cannot edit contract limits, so the remedy is a new Catalog.
+    [
+      /limits request\.durationSeconds with \w+; remove it/,
+      () =>
+        t(
+          'The API contract limits the duration, which each model declares itself; import a Catalog without this limit'
+        ),
+    ],
+    [
+      /limits media\.(images|videos|audios)[^;]* with \w+; remove it/,
+      () =>
+        t(
+          'The API contract limits the number of reference materials, which each model declares itself; import a Catalog without this limit'
+        ),
+    ],
+    [
+      /limits request\.prompt with \w+; remove it/,
+      () =>
+        t(
+          'The API contract limits the prompt length, which each model declares itself; import a Catalog without this limit'
         ),
     ],
     [
@@ -236,6 +289,10 @@ export function catalogErrorField(
   }
   if (/minPromptCharacters/.test(text)) {
     return 'referenceLimits.minPromptCharacters'
+  }
+  const sentKind = /takes (image|video|audio) references, but/.exec(text)?.[1]
+  if (sentKind) {
+    return `referenceLimits.max${sentKind[0].toUpperCase()}${sentKind.slice(1)}References`
   }
   if (/imageOperations/.test(text)) return 'referenceLimits.imageOperations'
   if (/videoOperations/.test(text)) return 'referenceLimits.videoOperations'

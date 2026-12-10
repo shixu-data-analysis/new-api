@@ -299,6 +299,33 @@ export function catalogPlanDiagnosticText(
           { storage: params.storageKey }
         ),
       }
+    case 'CATALOG_COMBINED_INVALID':
+      return {
+        message: params.modelKey
+          ? t(
+              'Model {{model}} does not pass the catalog check together with this Bundle: {{detail}}',
+              { model: modelName(), detail: params.detail }
+            )
+          : t(
+              'The kept administrator versions do not pass the catalog check together with this Bundle: {{detail}}',
+              { detail: params.detail }
+            ),
+        remedy: t(
+          'Select the Bundle version of the administrator-changed objects, change the model the Bundle carries along, or change the Bundle.'
+        ),
+      }
+    case 'MODEL_PER_SECOND_PRICE_WITHOUT_DURATION':
+      return {
+        message: t(
+          'Model {{key}} is priced per second but no longer declares a duration.',
+          {
+            key: params.modelKey,
+          }
+        ),
+        remedy: t(
+          'Change its billing unit on the pricing page first, or declare durations.'
+        ),
+      }
     case 'MODEL_KEY_RETIRED':
       return {
         message: t('Product key {{key}} belongs to a deleted model.', {
@@ -365,6 +392,7 @@ const KNOWN_DIAGNOSTICS: ReadonlySet<string> = new Set([
   'CATALOG_PLAN_STALE',
   'CATALOG_PLAN_TOKEN_MISMATCH',
   'CATALOG_PLAN_VALIDATOR_CHANGED',
+  'CATALOG_COMBINED_INVALID',
   'CATALOG_REFERENCE_INVALID',
   'CATALOG_SCHEMA_INVALID',
   'CATALOG_SECRET_FORBIDDEN',
@@ -387,6 +415,7 @@ const KNOWN_DIAGNOSTICS: ReadonlySet<string> = new Set([
   'MODEL_ADMIN_EDITED',
   'MODEL_INPUT_STORAGE_UNAVAILABLE',
   'MODEL_KEY_RETIRED',
+  'MODEL_PER_SECOND_PRICE_WITHOUT_DURATION',
   'MODEL_UPSTREAM_ID_DUPLICATE',
   'PAYLOAD_TOO_LARGE',
   'PRICING_SOURCE_CONFLICT',

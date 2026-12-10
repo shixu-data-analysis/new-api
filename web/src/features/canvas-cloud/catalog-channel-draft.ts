@@ -1219,7 +1219,7 @@ export function buildProfile(
     draft.promptAudio,
   ].some((value) => value.trim())
   // Cloud requires all three together: an empty one takes the written form the canvas uses.
-  if (anyFormat && draft.capability !== 'chat.generate') {
+  if (anyFormat) {
     request.promptReferenceFormat = {
       image: draft.promptImage.trim() || '@图片{n}',
       video: draft.promptVideo.trim() || '@视频{n}',

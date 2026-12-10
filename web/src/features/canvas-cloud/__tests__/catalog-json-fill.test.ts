@@ -34,7 +34,7 @@ const model = {
     publicInteraction: {
       paramSchema: {},
       defaultParams: {},
-      referenceLimits: {},
+      referenceLimits: { minPromptCharacters: 1 },
     },
   },
 }

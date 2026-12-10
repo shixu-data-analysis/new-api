@@ -209,6 +209,8 @@
           "code": {
             "enum": [
               "MODEL_INPUT_STORAGE_UNAVAILABLE",
+              "MODEL_PER_SECOND_PRICE_WITHOUT_DURATION",
+              "CATALOG_COMBINED_INVALID",
               "SOURCE_FIELD_REQUIRED",
               "SOURCE_FIELD_UNKNOWN",
               "PROGRAM_CAPABILITY_MISSING",

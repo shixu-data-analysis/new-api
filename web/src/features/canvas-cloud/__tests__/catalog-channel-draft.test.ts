@@ -61,6 +61,24 @@ describe('Channel form', () => {
     ).toBeUndefined()
   })
 
+  // TEXT-IMAGE-INPUT-001: a chat channel that sends images writes their references, as image and video ones do.
+  it('keeps the prompt reference format on a chat channel', () => {
+    const draft = {
+      ...blankChannelDraft('chat.generate'),
+      promptImage: '参考图片{n}',
+    }
+    const request = (
+      buildProfile(draft, null, 'x').advanced as {
+        request: { promptReferenceFormat?: unknown }
+      }
+    ).request
+    expect(request.promptReferenceFormat).toEqual({
+      image: '参考图片{n}',
+      video: '@视频{n}',
+      audio: '@音频{n}',
+    })
+  })
+
   it('converts dotted paths to pointers and back', () => {
     expect(pathToPointer('data.id')).toBe('/data/id')
     expect(pathToPointer('/data/id')).toBe('/data/id')

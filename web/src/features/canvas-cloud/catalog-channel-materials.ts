@@ -9,6 +9,8 @@ License, or (at your option) any later version.
 // A video or image Channel is filled in by canvas mode: how the prompt and materials are sent (by field, in one list, or
 // by an expression), which materials each mode takes, and what each item looks like. The request rows stay what is
 // stored; these functions read and change them on a working copy of the draft, which the form then keeps.
+import { promptRequired } from '@pixmiao/model-catalog/request-validator'
+
 import {
   buildProfile,
   channelDraftFrom,
@@ -242,9 +244,9 @@ export function measuredSupport(draft: ChannelDraft): Accepts {
   if (cached) return cached
   const profile = buildProfile(draft, null, 'measure')
   const kinds =
-    draft.capability === 'image.generate'
-      ? MEASURED.filter(([kind]) => kind === 'reference')
-      : MEASURED
+    draft.capability === 'video.generate'
+      ? MEASURED
+      : MEASURED.filter(([kind]) => kind === 'reference')
   const value: Accepts = Object.fromEntries(
     kinds.map(([kind, sample, marker]) => {
       const request = sampleRequest(draft, profile, sample, {
@@ -272,9 +274,11 @@ export function measuredForProfile(
   if (!profile || !contract) return {}
   const cached = profileMeasures.get(profile)
   if (cached) return cached
-  const value = isModeView(String(profile.kind))
-    ? measuredSupport(channelDraftFrom(profile, contract))
-    : {}
+  // A text Channel may send reference images too (TEXT-IMAGE-INPUT-001), so its models show what it measurably takes.
+  const value =
+    isModeView(String(profile.kind)) || profile.kind === 'chat.generate'
+      ? measuredSupport(channelDraftFrom(profile, contract))
+      : {}
   profileMeasures.set(profile, value)
   return value
 }
@@ -1492,13 +1496,11 @@ export function materialIssues(
     }
   }
   if (anyExprIssue || !draft.submit.path.trim()) return issues
-  // Models that need a prompt need it in every request.
+  // Models that need a prompt need it in every request; a model needs one unless it declares 0 (the shared promptRequired).
   const prompted = bodies.some((body) =>
     materialsOf(draft, body).promptOmitted()
   )
-    ? models.filter(
-        (model) => Number(model.limits?.minPromptCharacters ?? 0) > 0
-      )
+    ? models.filter((model) => promptRequired(model.limits))
     : []
   if (prompted.length) {
     issues.push({

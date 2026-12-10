@@ -163,7 +163,7 @@ describe('Model form checks', () => {
       publicInteraction: {
         defaultParams: {},
         paramSchema: {},
-        referenceLimits: {},
+        referenceLimits: { minPromptCharacters: 1 },
       },
     },
   }

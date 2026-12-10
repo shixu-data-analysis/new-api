@@ -2025,81 +2025,77 @@ function LoadedChannelEditor(props: {
                       'Usually empty. Fill them in only when the upstream documents demand it.'
                     )}
                   >
-                    {isChat ? null : (
-                      <>
-                        <EditField
-                          label={t('Image reference in the prompt')}
-                          help={t(
-                            'The user writes @图片1; this form reaches the upstream. For example 图片{n} sends 图片1. Empty keeps @图片1.'
-                          )}
-                        >
-                          {(id, describedBy) => (
-                            <Input
-                              id={id}
-                              className='font-mono'
-                              aria-describedby={describedBy}
-                              placeholder='@图片{n}'
-                              value={draft.promptImage}
-                              onChange={(event) =>
-                                set({ promptImage: event.target.value })
-                              }
-                            />
-                          )}
-                        </EditField>
-                        <EditField
-                          label={t('Video reference in the prompt')}
-                          help={t('The same, for @视频1; empty keeps it.')}
-                        >
-                          {(id, describedBy) => (
-                            <Input
-                              id={id}
-                              className='font-mono'
-                              aria-describedby={describedBy}
-                              placeholder='@视频{n}'
-                              value={draft.promptVideo}
-                              onChange={(event) =>
-                                set({ promptVideo: event.target.value })
-                              }
-                            />
-                          )}
-                        </EditField>
-                        <EditField
-                          label={t('Audio reference in the prompt')}
-                          help={t('The same, for @音频1; empty keeps it.')}
-                        >
-                          {(id, describedBy) => (
-                            <Input
-                              id={id}
-                              className='font-mono'
-                              aria-describedby={describedBy}
-                              placeholder='@音频{n}'
-                              value={draft.promptAudio}
-                              onChange={(event) =>
-                                set({ promptAudio: event.target.value })
-                              }
-                            />
-                          )}
-                        </EditField>
-                        {draft.capability === 'video.generate' ? (
-                          <EditField
-                            label={t('First and last frame references')}
-                            help={t(
-                              'Turn it on only when the upstream takes the first and last frames in their own fields and numbers only reference media in the prompt: references bound to a frame then go out as the user wrote them.'
-                            )}
-                          >
-                            {() => (
-                              <SwitchField
-                                label={t('Send as written')}
-                                checked={draft.frameReferencesAsWritten}
-                                onChange={(next) =>
-                                  set({ frameReferencesAsWritten: next })
-                                }
-                              />
-                            )}
-                          </EditField>
-                        ) : null}
-                      </>
-                    )}
+                    <EditField
+                      label={t('Image reference in the prompt')}
+                      help={t(
+                        'The user writes @图片1; this form reaches the upstream. For example 图片{n} sends 图片1. Empty keeps @图片1.'
+                      )}
+                    >
+                      {(id, describedBy) => (
+                        <Input
+                          id={id}
+                          className='font-mono'
+                          aria-describedby={describedBy}
+                          placeholder='@图片{n}'
+                          value={draft.promptImage}
+                          onChange={(event) =>
+                            set({ promptImage: event.target.value })
+                          }
+                        />
+                      )}
+                    </EditField>
+                    <EditField
+                      label={t('Video reference in the prompt')}
+                      help={t('The same, for @视频1; empty keeps it.')}
+                    >
+                      {(id, describedBy) => (
+                        <Input
+                          id={id}
+                          className='font-mono'
+                          aria-describedby={describedBy}
+                          placeholder='@视频{n}'
+                          value={draft.promptVideo}
+                          onChange={(event) =>
+                            set({ promptVideo: event.target.value })
+                          }
+                        />
+                      )}
+                    </EditField>
+                    <EditField
+                      label={t('Audio reference in the prompt')}
+                      help={t('The same, for @音频1; empty keeps it.')}
+                    >
+                      {(id, describedBy) => (
+                        <Input
+                          id={id}
+                          className='font-mono'
+                          aria-describedby={describedBy}
+                          placeholder='@音频{n}'
+                          value={draft.promptAudio}
+                          onChange={(event) =>
+                            set({ promptAudio: event.target.value })
+                          }
+                        />
+                      )}
+                    </EditField>
+                    {draft.capability === 'video.generate' ? (
+                      <EditField
+                        label={t('First and last frame references')}
+                        help={t(
+                          'Turn it on only when the upstream takes the first and last frames in their own fields and numbers only reference media in the prompt: references bound to a frame then go out as the user wrote them.'
+                        )}
+                      >
+                        {() => (
+                          <SwitchField
+                            label={t('Send as written')}
+                            checked={draft.frameReferencesAsWritten}
+                            onChange={(next) =>
+                              set({ frameReferencesAsWritten: next })
+                            }
+                          />
+                        )}
+                      </EditField>
+                    ) : null}
                     {polls ? (
                       <EditField
                         label={t('Idempotency header')}

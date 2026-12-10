@@ -14,9 +14,11 @@ import {
   exprSegments,
   materialIssues,
   materialsOf,
+  measuredForProfile,
   measuredSupport,
 } from '../catalog-channel-materials'
 import { shapeIssue } from '../catalog-channel-shapes'
+import { chatContract, chatProfile } from './catalog-chat-fixture'
 import { catalogChannel, catalogDraft } from './catalog-fixtures'
 
 const row = (field: string, source: string): RequestRow => ({
@@ -209,11 +211,13 @@ describe('materials of a video form', () => {
     const models = [
       { key: 'a', limits: { minPromptCharacters: 1 } },
       { key: 'b', limits: { minPromptCharacters: 0 } },
+      { key: 'c', limits: {} },
     ]
     const needing = materialIssues(upscale(true), models).find((issue) =>
       issue.key.startsWith('{{count}} models need a prompt')
     )
-    expect(needing?.values).toEqual({ count: 1, models: 'a' })
+    // A model that has not declared its minimum yet needs a prompt, as publishing reads it.
+    expect(needing?.values).toEqual({ count: 2, models: 'a, c' })
     // A list sends the prompt among its items, so the switch left on before choosing it no longer applies.
     const listed = editMaterials(upscale(true), (next) =>
       materialsOf(next, 'rows').setMediaStyle('list')
@@ -651,5 +655,27 @@ describe('send styles of Catalog Channels', () => {
         built(start)
       )
     }
+  })
+})
+
+// TEXT-IMAGE-INPUT-001: a text model on a Channel that sends images can turn reference images on.
+describe('a text Channel', () => {
+  it('measurably takes reference images when its body sends them, and none otherwise', () => {
+    expect(measuredForProfile(chatProfile, chatContract).reference).toBe(true)
+    const advanced = chatProfile.advanced as {
+      request: { body: Record<string, unknown> }
+    }
+    const textOnly = {
+      ...chatProfile,
+      advanced: {
+        request: {
+          body: {
+            ...advanced.request.body,
+            messages: [{ role: 'user', content: { $ref: 'request.prompt' } }],
+          },
+        },
+      },
+    }
+    expect(measuredForProfile(textOnly, chatContract).reference).toBeFalsy()
   })
 })

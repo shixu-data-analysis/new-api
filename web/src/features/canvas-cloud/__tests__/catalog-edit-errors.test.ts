@@ -26,6 +26,75 @@ describe('catalog check messages an administrator can cause', () => {
     )
   })
 
+  // TEXT-IMAGE-INPUT-001: a material the model takes must reach the upstream.
+  it('names the material a model takes that its interface does not send, at the model limit', () => {
+    const failure = {
+      message: 'Catalog bundle validation failed',
+      diagnostics: [
+        {
+          jsonPath: '$.models[0].release.publicInteraction.referenceLimits',
+          valueSummary:
+            'Model a takes image references, but its Profile chat@1.0.0 declares no advanced.media.image.delivery',
+        },
+      ],
+    }
+    expect(catalogEditErrorText(failure, t)).toBe(
+      'This model takes images, but its interface configuration does not send them; set the image delivery and where the request puts them, or turn image references off'
+    )
+    expect(catalogErrorField(failure)).toBe(
+      'referenceLimits.maxImageReferences'
+    )
+  })
+
+  it('asks for the prompt minimum a model leaves unstated', () => {
+    expect(
+      catalogEditErrorText(
+        {
+          message:
+            'Model a.publicInteraction.referenceLimits.minPromptCharacters is required: 1 or more when the upstream needs a prompt, 0 when it takes none',
+        },
+        t
+      )
+    ).toBe(
+      'Fill in the fewest prompt characters: 1 or more when the upstream needs a prompt, 0 when it takes none'
+    )
+  })
+
+  it('asks for a bound when a duration range has neither', () => {
+    expect(
+      catalogEditErrorText(
+        {
+          message:
+            'Model a.publicInteraction.paramSchema.durationRange must set min or max; a model that leaves the length to the upstream declares no range',
+        },
+        t
+      )
+    ).toBe(
+      'Set the shortest or the longest duration; without a range the upstream decides the length'
+    )
+  })
+
+  // CATALOG-MODEL-LIMITS-001: a contract limit on a value each model declares cannot be edited on the page.
+  it.each([
+    [
+      "profiles/a.profile.json: operation create (POST /v1/videos) body.seconds limits request.durationSeconds with maximum; remove it, the model's paramSchema.durationRange or paramSchema.durations sets the limit",
+      'The API contract limits the duration, which each model declares itself; import a Catalog without this limit',
+    ],
+    [
+      "Adapter Profile a@1.0.0 in a@1.0.0: operation create (POST /v1/videos) body.content limits media.images, media.videos with minItems; remove it, the model's referenceLimits sets the limit",
+      'The API contract limits the number of reference materials, which each model declares itself; import a Catalog without this limit',
+    ],
+    [
+      "profiles/a.profile.json: operation create (POST /v1/images) body.prompt limits request.prompt with maxLength; remove it, the model's referenceLimits.minPromptCharacters and maxPromptCharacters sets the limit",
+      'The API contract limits the prompt length, which each model declares itself; import a Catalog without this limit',
+    ],
+  ])(
+    'names a contract limit on a model-declared value: %s',
+    (message, text) => {
+      expect(catalogEditErrorText({ message }, t)).toBe(text)
+    }
+  )
+
   it('names a cap that must be above 0, whatever number was typed', () => {
     expect(
       catalogEditErrorText(
