@@ -487,6 +487,7 @@ describe('catalog plan diagnostics', () => {
     ['MODEL_KEY_RETIRED', { modelKey: 'm' }],
     ['MODEL_PER_SECOND_PRICE_WITHOUT_DURATION', { modelKey: 'm' }],
     ['CATALOG_COMBINED_INVALID', { detail: 'd' }],
+    ['CATALOG_COMBINED_INVALID', { detail: 'd', modelKey: 'm' }],
     [
       'PRICING_SOURCE_CONFLICT',
       { modelKey: 'm', reasonCode: 'SCHEDULED_PRICE' },

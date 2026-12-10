@@ -901,12 +901,19 @@ export function modelMediaDeliveryIssue(capability, referenceLimits, profile) {
   return undefined;
 }
 
+// The items concat always writes from its literal arrays, such as the text part beside the images: a minItems these meet
+// bounds the structure, not the number of materials.
+function concatLiteralItems(template) {
+  if (template?.$call !== "concat" || !Array.isArray(template.args)) return 0;
+  return template.args.reduce((count, argument) => count + (Array.isArray(argument) ? argument.length : 0), 0);
+}
+
 // A request value whose limits each model declares, the contract keywords that would limit it again, and the model
 // field that holds the limit. Models sharing a contract take different lengths, counts and prompt sizes, so a limit in
 // the contract refuses a model that declares more before sending (PROD 2026-12-10: 45 s against a shared 30 s maximum).
 const MODEL_LIMITED_VALUES = [
   { values: (template) => [...templateRefs(template)].filter((ref) => ref === "request.durationSeconds"), keywords: ["minimum", "maximum", "exclusiveMinimum", "exclusiveMaximum", "multipleOf", "enum", "const"], modelField: "paramSchema.durationRange or paramSchema.durations" },
-  { values: (template) => [...listedMedia(template)], keywords: ["minItems", "maxItems", "minContains", "maxContains"], modelField: "referenceLimits" },
+  { values: (template) => [...listedMedia(template)], keywords: ["minItems", "maxItems", "minContains", "maxContains"], modelField: "referenceLimits", fixedItems: concatLiteralItems },
   { values: (template) => [...templateRefs(template)].filter((ref) => ref === "request.prompt"), keywords: ["minLength", "maxLength"], modelField: "referenceLimits.minPromptCharacters and maxPromptCharacters" },
 ];
 
@@ -953,10 +960,12 @@ const closedTupleKeyword = (part) => (Array.isArray(part.prefixItems) && part.it
  */
 export function modelLimitedFieldIssue(document, profile) {
   const fieldIssue = (template, parts, where) => {
-    for (const { values, keywords, modelField } of MODEL_LIMITED_VALUES) {
+    for (const { values, keywords, modelField, fixedItems } of MODEL_LIMITED_VALUES) {
       const limited = values(template);
       if (!limited.length) continue;
-      const keyword = keywords.find((name) => parts.some((part) => Object.hasOwn(part, name))) ?? (keywords.includes("maxItems") ? parts.map(closedTupleKeyword).find(Boolean) : undefined);
+      const fixed = fixedItems?.(template) ?? 0;
+      const limits = (part, name) => Object.hasOwn(part, name) && !(name === "minItems" && Number(part.minItems) <= fixed);
+      const keyword = keywords.find((name) => parts.some((part) => limits(part, name))) ?? (keywords.includes("maxItems") ? parts.map(closedTupleKeyword).find(Boolean) : undefined);
       if (keyword) return `${where} limits ${limited.join(", ")} with ${keyword}; remove it, the model's ${modelField} sets the limit`;
     }
     return undefined;
@@ -1005,12 +1014,28 @@ export function modelLimitedFieldIssue(document, profile) {
       return undefined;
     }
     if (template.$call !== "concat") return undefined;
+    // Each argument is a part of the list, so the list's own count was read above; only the items it adds are read.
     for (const argument of Array.isArray(template.args) ? template.args : []) {
-      const children = Array.isArray(argument) ? argument : [argument];
-      for (const child of children) {
-        const childIssue = Array.isArray(argument) ? walk(child, item(parts), `${where}[]`) : walk(child, schema, where);
-        if (childIssue) return childIssue;
+      const issue = walkItems(argument, item(parts), `${where}[]`);
+      if (issue) return issue;
+    }
+    return undefined;
+  };
+  // The items a list template contributes: literal elements, $map items, and those of every list that passes through.
+  const walkItems = (list, itemSchema, where) => {
+    if (Array.isArray(list)) {
+      for (const child of list) {
+        const issue = walk(child, itemSchema, where);
+        if (issue) return issue;
       }
+      return undefined;
+    }
+    if (!list || typeof list !== "object") return undefined;
+    if (list.$map && typeof list.$map === "object") return walk(list.$map.template, itemSchema, where);
+    const passed = [...(["concat", "omitEmpty", "coalesce"].includes(list.$call) && Array.isArray(list.args) ? list.args : []), ...(Array.isArray(list.$default) ? list.$default : []), ...("$if" in list ? [list.then, list.else] : [])];
+    for (const member of passed) {
+      const issue = walkItems(member, itemSchema, where);
+      if (issue) return issue;
     }
     return undefined;
   };
