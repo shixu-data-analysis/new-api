@@ -135,6 +135,14 @@ function catalogDefinitionMessage(message: string, t: TFunction): string {
       () => t('It must be a non-negative integer'),
     ],
     [/must be a positive number/, () => t('It must be a positive number')],
+    // Every model states its prompt minimum (promptMinimumIssue, CATALOG-MODEL-LIMITS-001).
+    [
+      /minPromptCharacters is required/,
+      () =>
+        t(
+          'Fill in the fewest prompt characters: 1 or more when the upstream needs a prompt, 0 when it takes none'
+        ),
+    ],
     // A range with neither bound offers no length (declaresDuration, CATALOG-MODEL-LIMITS-001).
     [
       /durationRange must set min or max/,

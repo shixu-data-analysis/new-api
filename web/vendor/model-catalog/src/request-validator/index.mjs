@@ -164,6 +164,15 @@ function mediaRules(interaction) {
 }
 
 /**
+ * Whether a request to this model needs a prompt: every Catalog model declares minPromptCharacters, and only 0 (a video
+ * tool, a model the upstream prompts itself) takes none. A local model that declares nothing still needs one. The canvas
+ * reads this before submitting; a provided prompt is checked against the minimum by validateCatalogRequest.
+ */
+export function promptRequired(referenceLimits) {
+  return object(referenceLimits).minPromptCharacters !== 0;
+}
+
+/**
  * How many images a text model takes: none unless it declares supportsImageReference with a positive maxImageReferences.
  * A text request carries images only through a template that sends them, so an undeclared limit means none here, not
  * an unknown one. canvas-app's local text requests and Cloud's Quote read this one rule.

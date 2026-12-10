@@ -299,6 +299,18 @@ export function catalogPlanDiagnosticText(
           { storage: params.storageKey }
         ),
       }
+    case 'MODEL_PER_SECOND_PRICE_WITHOUT_DURATION':
+      return {
+        message: t(
+          'Model {{key}} is priced per second but no longer declares a duration.',
+          {
+            key: params.modelKey,
+          }
+        ),
+        remedy: t(
+          'Change its billing unit on the pricing page first, or declare durations.'
+        ),
+      }
     case 'MODEL_KEY_RETIRED':
       return {
         message: t('Product key {{key}} belongs to a deleted model.', {
@@ -387,6 +399,7 @@ const KNOWN_DIAGNOSTICS: ReadonlySet<string> = new Set([
   'MODEL_ADMIN_EDITED',
   'MODEL_INPUT_STORAGE_UNAVAILABLE',
   'MODEL_KEY_RETIRED',
+  'MODEL_PER_SECOND_PRICE_WITHOUT_DURATION',
   'MODEL_UPSTREAM_ID_DUPLICATE',
   'PAYLOAD_TOO_LARGE',
   'PRICING_SOURCE_CONFLICT',
