@@ -41,6 +41,7 @@ export const chatProfile: Record<string, unknown> = {
                   },
                 ],
               },
+              // eslint-disable-next-line unicorn/no-thenable
               then: {
                 $call: 'concat',
                 args: [
