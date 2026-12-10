@@ -1,6 +1,6 @@
 /** Catalog-driven request validation shared by browser and server runtimes. */
 export const REQUEST_VALIDATOR_VERSION = "1.20.0";
-export const REQUEST_VALIDATOR_VECTORS_SHA256 = "6cdd3b56dd844cefb9a2bfa43886afa8c62977ab75e35ce0afc4e2ea2d8cfaac";
+export const REQUEST_VALIDATOR_VECTORS_SHA256 = "2af35119fb492cd2369b865b6c01679ff9e887309d3a44af95dcddf6b675911b";
 
 export const CatalogRequestIssueCode = Object.freeze({
   PROMPT_TOO_LONG: "PROMPT_TOO_LONG",
@@ -164,6 +164,16 @@ function mediaRules(interaction) {
 }
 
 /**
+ * How many images a text model takes: none unless it declares supportsImageReference with a positive maxImageReferences.
+ * A text request carries images only through a template that sends them, so an undeclared limit means none here, not
+ * an unknown one. canvas-app's local text requests and Cloud's Quote read this one rule.
+ */
+export function textModelImageLimit(referenceLimits) {
+  const limits = object(referenceLimits);
+  return limits.supportsImageReference === true && positiveInteger(limits.maxImageReferences) ? limits.maxImageReferences : 0;
+}
+
+/**
  * The fixed durations a model offers instead of a range (paramSchema.durations), ascending and without repeats; empty when
  * the model declares a range. Request checks, usage estimates and the canvas controls all read the choices through this.
  */
@@ -204,7 +214,10 @@ function checkParameters(interaction, request, issues) {
     const min = positiveInteger(range.min) ? range.min : undefined;
     const max = positiveInteger(range.max) ? range.max : undefined;
     const step = positiveInteger(range.step) ? range.step : 1;
-    if (!positiveInteger(request.durationSeconds) || (min !== undefined && request.durationSeconds < min) || (max !== undefined && request.durationSeconds > max) || (min !== undefined && (request.durationSeconds - min) % step !== 0)) add(issues, CatalogRequestIssueCode.PARAMETER_VALUE_UNSUPPORTED, "durationSeconds", { actual: request.durationSeconds, ...(min === undefined ? {} : { minimum: min }), ...(max === undefined ? {} : { maximum: max }) });
+    // A model that offers no length leaves it to the upstream, so a chosen one is refused rather than sent unchecked;
+    // the canvas drops the duration of a node switched to such a model.
+    if (min === undefined && max === undefined) add(issues, CatalogRequestIssueCode.PARAMETER_VALUE_UNSUPPORTED, "durationSeconds", { actual: request.durationSeconds });
+    else if (!positiveInteger(request.durationSeconds) || (min !== undefined && request.durationSeconds < min) || (max !== undefined && request.durationSeconds > max) || (min !== undefined && (request.durationSeconds - min) % step !== 0)) add(issues, CatalogRequestIssueCode.PARAMETER_VALUE_UNSUPPORTED, "durationSeconds", { actual: request.durationSeconds, ...(min === undefined ? {} : { minimum: min }), ...(max === undefined ? {} : { maximum: max }) });
   }
   // A text request's own output limit must leave a reasoning model room to answer (minOutputTokens). A limit above the
   // model maximum is left to the Provider, which refuses it.
@@ -257,6 +270,12 @@ function checkMedia(interaction, metadata, issues, mode, outputSeconds) {
   const limits = object(interaction.referenceLimits);
   const groups = { image: [], video: [], audio: [] };
   for (const entry of metadata) groups[entry.mediaType === "IMAGE" ? "image" : entry.mediaType === "VIDEO" ? "video" : "audio"].push(entry);
+  // A text model takes images only as it declares, and never video or audio (PROD 2026-12-07: eleven connected images
+  // reached a text model whose Profile sends none, and the task failed after its Quote).
+  if (interaction.capability === "chat.generate") {
+    if (groups.image.length > 0 && textModelImageLimit(limits) === 0) add(issues, CatalogRequestIssueCode.REFERENCE_COMBINATION_UNSUPPORTED, "inputAssetIds", { mediaKind: "image" });
+    for (const kind of ["video", "audio"]) if (groups[kind].length > 0) add(issues, CatalogRequestIssueCode.REFERENCE_COMBINATION_UNSUPPORTED, "inputAssetIds", { mediaKind: kind });
+  }
   const imageCount = groups.image.length;
   if (mode === "text-to-video" && metadata.length > 0) add(issues, CatalogRequestIssueCode.REFERENCE_COMBINATION_UNSUPPORTED, "mode", { actual: mode });
   if (mode === "image-to-video") {

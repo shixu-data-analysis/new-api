@@ -80,21 +80,6 @@ function resolvePointer(document, reference, location) {
   return current;
 }
 
-// Largest minLength any request schema sets on a prompt field; models on this contract must declare
-// at least that minPromptCharacters so an empty prompt is rejected before points are frozen.
-function promptMinLength(document) {
-  let minimum = 0;
-  const stack = [document];
-  while (stack.length) {
-    const current = stack.pop();
-    if (!current || typeof current !== "object") continue;
-    const prompt = current.properties?.prompt;
-    if (prompt && Number.isInteger(prompt.minLength)) minimum = Math.max(minimum, prompt.minLength);
-    stack.push(...Object.values(current));
-  }
-  return minimum;
-}
-
 const CREDENTIAL_MARK = "x-canvas-credential";
 
 /**
@@ -117,7 +102,7 @@ export function credentialBodyField(schema, resolve = (value) => value) {
 
 /** The first invalid credential field marking of an OpenAPI document, or undefined; only a JSON body can carry the key. */
 export function credentialBodyFieldIssue(document) {
-  const resolve = (value) => (value && typeof value === "object" && typeof value.$ref === "string" ? localReference(document, value.$ref) : value);
+  const resolve = (value) => resolveLocal(document, value);
   for (const [endpoint, pathItem] of Object.entries(document?.paths ?? {})) {
     for (const [method, operation] of Object.entries(pathItem ?? {})) {
       if (!HTTP_METHODS.has(method.toLowerCase())) continue;
@@ -130,6 +115,18 @@ export function credentialBodyFieldIssue(document) {
     }
   }
   return undefined;
+}
+
+/** A value with its local $ref followed to the end of the chain; a cycle or a missing target reads as undefined. */
+function resolveLocal(document, value) {
+  const seen = new Set();
+  let current = value;
+  while (current && typeof current === "object" && typeof current.$ref === "string") {
+    if (seen.has(current)) return undefined;
+    seen.add(current);
+    current = localReference(document, current.$ref);
+  }
+  return current;
 }
 
 function localReference(document, reference) {
@@ -184,7 +181,7 @@ function validateOpenApi(document, id, location) {
   if (!operations.size) fail(`${location} does not define a supported operation`);
   const credentialIssue = credentialBodyFieldIssue(document);
   if (credentialIssue) fail(`${location} ${credentialIssue}`);
-  return { id, version, document, operations, schemes, promptMinLength: promptMinLength(document) };
+  return { id, version, document, operations, schemes };
 }
 
 function validateProfile(profile, location) {
@@ -782,8 +779,7 @@ function operationById(document, operationId) {
   for (const [endpoint, pathItem] of Object.entries(document?.paths ?? {})) {
     for (const [method, operation] of Object.entries(pathItem ?? {})) {
       if (!HTTP_METHODS.has(method.toLowerCase()) || operation?.operationId !== operationId) continue;
-      const requestBody = operation.requestBody && typeof operation.requestBody.$ref === "string" ? localReference(document, operation.requestBody.$ref) : operation.requestBody;
-      return { endpoint, method, operation, requestBody };
+      return { endpoint, method, operation, requestBody: resolveLocal(document, operation.requestBody) };
     }
   }
   return undefined;
@@ -813,7 +809,7 @@ export function profileTemplateLocations(profile) {
  * sending, as the request preview does.
  */
 export function profileCredentialIssue(document, profile) {
-  const resolve = (value) => (value && typeof value === "object" && typeof value.$ref === "string" ? localReference(document, value.$ref) : value);
+  const resolve = (value) => resolveLocal(document, value);
   const fieldOf = (role) => {
     const operationId = profile?.operations?.[role];
     return operationId === undefined ? undefined : credentialBodyField(operationById(document, operationId)?.requestBody?.content?.["application/json"]?.schema, resolve).field;
@@ -845,17 +841,22 @@ function templateRefs(template, found = new Set()) {
 
 /**
  * The reference materials a field's template lists, by their template names: the field is the materials themselves, a
- * $map over them, or a function of such lists (omitEmpty, concat …). A literal array is a fixed structure, such as one
- * message whose parts list the materials, so its own length is not a count of materials.
+ * $map over them, a function of such lists (omitEmpty, concat …) or a choice between them ($if, $default). A literal
+ * array is a fixed structure, such as one message whose parts list the materials, so its own length is not a count.
  */
 function listedMedia(template, found = new Set()) {
   if (!template || typeof template !== "object" || Array.isArray(template)) return found;
   if (MEDIA_REFS.includes(template.$ref)) found.add(template.$ref);
   if (template.$map && typeof template.$map === "object") for (const ref of templateRefs(template.$map.from)) if (MEDIA_REFS.includes(ref)) found.add(ref);
   if (typeof template.$call === "string") for (const argument of Array.isArray(template.args) ? template.args : []) listedMedia(argument, found);
+  if ("$if" in template) for (const branch of [template.then, template.else]) listedMedia(branch, found);
+  for (const member of Array.isArray(template.$default) ? template.$default : []) listedMedia(member, found);
   return found;
 }
 
+// A request value whose limits each model declares, the contract keywords that would limit it again, and the model
+// field that holds the limit. Models sharing a contract take different lengths, counts and prompt sizes, so a limit in
+// the contract refuses a model that declares more before sending (PROD 2026-12-10: 45 s against a shared 30 s maximum).
 const MODEL_LIMITED_VALUES = [
   { values: (template) => [...templateRefs(template)].filter((ref) => ref === "request.durationSeconds"), keywords: ["minimum", "maximum", "exclusiveMinimum", "exclusiveMaximum", "multipleOf", "enum", "const"], modelField: "paramSchema.durationRange or paramSchema.durations" },
   { values: (template) => [...listedMedia(template)], keywords: ["minItems", "maxItems"], modelField: "referenceLimits" },
@@ -865,59 +866,94 @@ const MODEL_LIMITED_VALUES = [
 const isTemplateExpression = (value) => Boolean(value) && typeof value === "object" && !Array.isArray(value) && Object.keys(value).some((key) => key.startsWith("$"));
 
 /**
+ * The schemas a value must satisfy at one place of a contract: the schema itself with the keywords beside its $ref
+ * (OpenAPI 3.1 applies both), the $ref chain, and the members of allOf, oneOf and anyOf. A cycle is read once.
+ */
+function schemaParts(document, schema, parts = [], seen = new Set()) {
+  if (!schema || typeof schema !== "object" || seen.has(schema)) return parts;
+  seen.add(schema);
+  const { $ref, ...siblings } = schema;
+  if (typeof $ref === "string") {
+    if (Object.keys(siblings).length) parts.push(siblings);
+    schemaParts(document, localReference(document, $ref), parts, seen);
+  } else parts.push(schema);
+  for (const key of ["allOf", "oneOf", "anyOf"]) for (const member of Array.isArray(schema[key]) ? schema[key] : []) schemaParts(document, member, parts, seen);
+  return parts;
+}
+
+/**
  * Why a submit request field limits a value each model declares, or undefined: its contract schema must not bound the
  * duration, the number of reference materials or the prompt length, because the model's own declaration is the one
- * limit and the request validator applies it before the Quote. Reads the submit body and query templates field by field;
- * a template expression that builds the whole body names no fields, as in profileCredentialIssue.
+ * limit and the request validator applies it before the Quote. Follows the submit body and query templates by the
+ * shape of the value they build: object fields, literal array items, every $merge and $default member, both $if
+ * branches, $map items and the literal arrays concat joins. A member that only reads a value ($ref request.rawParams)
+ * names no fields.
  */
 export function modelLimitedFieldIssue(document, profile) {
-  const resolve = (value) => (value && typeof value === "object" && typeof value.$ref === "string" ? localReference(document, value.$ref) : value);
-  const schemaParts = (schema, parts = []) => {
-    const resolved = resolve(schema);
-    if (!resolved || typeof resolved !== "object") return parts;
-    parts.push(resolved);
-    for (const key of ["allOf", "oneOf", "anyOf"]) for (const member of Array.isArray(resolved[key]) ? resolved[key] : []) schemaParts(member, parts);
-    return parts;
-  };
-  const fieldIssue = (template, schema, where) => {
+  const fieldIssue = (template, parts, where) => {
     for (const { values, keywords, modelField } of MODEL_LIMITED_VALUES) {
       const limited = values(template);
       if (!limited.length) continue;
-      const keyword = keywords.find((name) => schemaParts(schema).some((part) => Object.hasOwn(part, name)));
+      const keyword = keywords.find((name) => parts.some((part) => Object.hasOwn(part, name)));
       if (keyword) return `${where} limits ${limited.join(", ")} with ${keyword}; remove it, the model's ${modelField} sets the limit`;
     }
     return undefined;
   };
-  // A plain object in the body template is a nested object of fields; anything else is one field's value.
-  const bodyIssue = (template, schema, where, prefix = "") => {
-    for (const [name, value] of Object.entries(template)) {
-      const property = schemaParts(schema).map((part) => resolve(part.properties)?.[name]).find((entry) => entry !== undefined);
-      if (property === undefined) continue;
-      const path = `${prefix}${name}`;
-      const issue = value && typeof value === "object" && !Array.isArray(value) && !isTemplateExpression(value)
-        ? bodyIssue(value, property, where, `${path}.`)
-        : fieldIssue(value, property, `${where} body field ${path}`);
+  const property = (parts, name) => parts.map((part) => resolveLocal(document, part.properties)?.[name]).find((entry) => entry !== undefined);
+  const item = (parts, index) => parts.map((part) => (index !== undefined && Array.isArray(part.prefixItems) ? part.prefixItems[index] : undefined) ?? part.items).find((entry) => entry && typeof entry === "object");
+  const walk = (template, schema, where) => {
+    if (!template || typeof template !== "object" || schema === undefined) return undefined;
+    const parts = schemaParts(document, schema);
+    if (Array.isArray(template)) {
+      for (const [index, child] of template.entries()) {
+        const issue = walk(child, item(parts, index), `${where}[${index}]`);
+        if (issue) return issue;
+      }
+      return undefined;
+    }
+    if (!isTemplateExpression(template)) {
+      for (const [name, child] of Object.entries(template)) {
+        const issue = walk(child, property(parts, name), `${where}.${name}`);
+        if (issue) return issue;
+      }
+      return undefined;
+    }
+    // Each member of $merge and $default, and each $if branch, builds the value at this same place.
+    const alternatives = [...(Array.isArray(template.$merge) ? template.$merge : []), ...(Array.isArray(template.$default) ? template.$default : []), ...("$if" in template ? [template.then, template.else] : [])];
+    for (const alternative of alternatives) {
+      const issue = walk(alternative, schema, where);
       if (issue) return issue;
+    }
+    if (alternatives.length || "$omit" in template) return undefined;
+    const issue = fieldIssue(template, parts, where);
+    if (issue) return issue;
+    if (template.$map && typeof template.$map === "object") return walk(template.$map.template, item(parts), `${where}[]`);
+    if (template.$call !== "concat") return undefined;
+    for (const argument of Array.isArray(template.args) ? template.args : []) {
+      const children = Array.isArray(argument) ? argument : [argument];
+      for (const child of children) {
+        const childIssue = Array.isArray(argument) ? walk(child, item(parts), `${where}[]`) : walk(child, schema, where);
+        if (childIssue) return childIssue;
+      }
     }
     return undefined;
   };
   for (const { template, role, body } of profileTemplateLocations(profile)) {
-    if (!["submit", "submitWithImages"].includes(role) || !template || typeof template !== "object" || isTemplateExpression(template)) continue;
+    if (!["submit", "submitWithImages"].includes(role) || !template || typeof template !== "object") continue;
     const operationId = profile.operations?.[role];
     const found = operationId === undefined ? undefined : operationById(document, operationId);
     if (!found) continue;
     const where = `operation ${operationId} (${found.method.toUpperCase()} ${found.endpoint})`;
     if (body) {
       for (const media of Object.values(found.requestBody?.content ?? {})) {
-        const issue = bodyIssue(template, media?.schema, where);
+        const issue = walk(template, media?.schema, `${where} body`);
         if (issue) return issue;
       }
       continue;
     }
-    const parameters = (found.operation.parameters ?? []).map(resolve).filter((parameter) => parameter?.in === "query");
+    const parameters = (found.operation.parameters ?? []).map((parameter) => resolveLocal(document, parameter)).filter((parameter) => parameter?.in === "query");
     for (const [name, value] of Object.entries(template)) {
-      const parameter = parameters.find((entry) => entry.name === name);
-      const issue = parameter ? fieldIssue(value, parameter.schema, `${where} query parameter ${name}`) : undefined;
+      const issue = walk(value, parameters.find((entry) => entry.name === name)?.schema, `${where} query parameter ${name}`);
       if (issue) return issue;
     }
   }
@@ -1160,11 +1196,6 @@ export function validateCatalogDefinitions(read, options = {}) {
     if (paramSchema.options !== undefined) validateOptionDefaults(paramSchema.options, interaction.defaultParams, `Model ${productKey}.publicInteraction.paramSchema.options`);
     const defaultIssues = defaultParamsIssues(interaction);
     if (defaultIssues.length) fail(`Model ${productKey} default parameters are refused by its own limits: ${defaultIssues.map((issue) => issue.field).join(", ")}`);
-    const contractApi = openApiByKey.get(`${channel.profile.apiId}@${channel.profile.apiVersion}`);
-    const contractPromptMinimum = contractApi?.promptMinLength ?? 0;
-    if (contractPromptMinimum > 0 && !(Number(referenceLimits.minPromptCharacters) >= contractPromptMinimum)) {
-      fail(`Model ${productKey} must declare minPromptCharacters of at least ${contractPromptMinimum}; its Provider contract requires a prompt`);
-    }
     // Image models that accept an image must state their camera angle and relight support. Both are
     // expected by default; a model whose references cannot drive them (e.g. a style reference) opts
     // out by declaring imageOperations without that operation, which keeps the choice explicit.
