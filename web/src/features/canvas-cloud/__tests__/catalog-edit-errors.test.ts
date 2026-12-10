@@ -43,20 +43,23 @@ describe('catalog check messages an administrator can cause', () => {
   // CATALOG-MODEL-LIMITS-001: a contract limit on a value each model declares cannot be edited on the page.
   it.each([
     [
-      'profiles/a.profile.json: operation create (POST /v1/videos) body.seconds limits request.durationSeconds with maximum; remove it, the model\'s paramSchema.durationRange or paramSchema.durations sets the limit',
+      "profiles/a.profile.json: operation create (POST /v1/videos) body.seconds limits request.durationSeconds with maximum; remove it, the model's paramSchema.durationRange or paramSchema.durations sets the limit",
       'The API contract limits the duration, which each model declares itself; import a Catalog without this limit',
     ],
     [
-      'Adapter Profile a@1.0.0 in a@1.0.0: operation create (POST /v1/videos) body.content limits media.images, media.videos with minItems; remove it, the model\'s referenceLimits sets the limit',
+      "Adapter Profile a@1.0.0 in a@1.0.0: operation create (POST /v1/videos) body.content limits media.images, media.videos with minItems; remove it, the model's referenceLimits sets the limit",
       'The API contract limits the number of reference materials, which each model declares itself; import a Catalog without this limit',
     ],
     [
-      'profiles/a.profile.json: operation create (POST /v1/images) body.prompt limits request.prompt with maxLength; remove it, the model\'s referenceLimits.minPromptCharacters and maxPromptCharacters sets the limit',
+      "profiles/a.profile.json: operation create (POST /v1/images) body.prompt limits request.prompt with maxLength; remove it, the model's referenceLimits.minPromptCharacters and maxPromptCharacters sets the limit",
       'The API contract limits the prompt length, which each model declares itself; import a Catalog without this limit',
     ],
-  ])('names a contract limit on a model-declared value: %s', (message, text) => {
-    expect(catalogEditErrorText({ message }, t)).toBe(text)
-  })
+  ])(
+    'names a contract limit on a model-declared value: %s',
+    (message, text) => {
+      expect(catalogEditErrorText({ message }, t)).toBe(text)
+    }
+  )
 
   it('names a cap that must be above 0, whatever number was typed', () => {
     expect(
