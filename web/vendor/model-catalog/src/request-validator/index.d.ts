@@ -64,6 +64,8 @@ export declare const REQUEST_VALIDATOR_OPTION_TYPES: readonly string[];
 export declare const REQUEST_VALIDATOR_REFERENCE_LIMIT_FIELDS: readonly string[];
 export declare const REQUEST_VALIDATOR_MEDIA_CONSTRAINT_FIELDS: readonly string[];
 export declare function resolveCatalogRequest(input?: { interaction?: CatalogInteraction; parameterBindings?: Record<string, unknown>; request?: Record<string, unknown> }): { request: Record<string, unknown>; issues: CatalogRequestValidationIssue[] };
+/** Whether a request to this model needs a prompt: only a declared minPromptCharacters of 0 takes none. */
+export declare function promptRequired(referenceLimits: unknown): boolean;
 /** How many images a text model takes: 0 unless it declares supportsImageReference with a positive maxImageReferences. */
 export declare function textModelImageLimit(referenceLimits: unknown): number;
 export declare function declaredDurations(paramSchema: unknown): number[];

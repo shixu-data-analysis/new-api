@@ -10395,6 +10395,7 @@
     "Text (as it is)": "Texte (tel quel)",
     "Text (lowercase)": "Texte (minuscules)",
     "Text (uppercase)": "Texte (majuscules)",
+    "Fill in the fewest prompt characters: 1 or more when the upstream needs a prompt, 0 when it takes none": "Indiquez le nombre minimal de caractères du prompt : 1 ou plus si l’amont exige un prompt, 0 sinon",
     "Set the shortest or the longest duration; without a range the upstream decides the length": "Indiquez la durée minimale ou maximale ; sans plage, la durée est décidée en amont",
     "The API contract limits the duration, which each model declares itself; import a Catalog without this limit": "Le contrat d’API limite la durée, que chaque modèle déclare lui-même ; importez un catalogue sans cette limite",
     "The API contract limits the number of reference materials, which each model declares itself; import a Catalog without this limit": "Le contrat d’API limite le nombre de références, que chaque modèle déclare lui-même ; importez un catalogue sans cette limite",

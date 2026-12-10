@@ -147,7 +147,8 @@ function blankModel(
       publicInteraction: {
         defaultParams: {},
         paramSchema: {},
-        referenceLimits: {},
+        // Every model states its prompt minimum; most upstreams need a prompt (CATALOG-MODEL-LIMITS-001).
+        referenceLimits: { minPromptCharacters: 1 },
       },
     },
   }

@@ -10395,6 +10395,7 @@
     "Text (as it is)": "Văn bản (giữ nguyên)",
     "Text (lowercase)": "Văn bản (chữ thường)",
     "Text (uppercase)": "Văn bản (chữ hoa)",
+    "Fill in the fewest prompt characters: 1 or more when the upstream needs a prompt, 0 when it takes none": "Hãy nhập số ký tự prompt tối thiểu: 1 trở lên nếu phía thượng nguồn cần prompt, 0 nếu không cần",
     "Set the shortest or the longest duration; without a range the upstream decides the length": "Hãy nhập thời lượng ngắn nhất hoặc dài nhất; nếu không có khoảng, thời lượng do phía thượng nguồn quyết định",
     "The API contract limits the duration, which each model declares itself; import a Catalog without this limit": "Hợp đồng API giới hạn thời lượng, vốn do từng mô hình tự khai báo; hãy nhập danh mục không có giới hạn này",
     "The API contract limits the number of reference materials, which each model declares itself; import a Catalog without this limit": "Hợp đồng API giới hạn số tư liệu tham chiếu, vốn do từng mô hình tự khai báo; hãy nhập danh mục không có giới hạn này",

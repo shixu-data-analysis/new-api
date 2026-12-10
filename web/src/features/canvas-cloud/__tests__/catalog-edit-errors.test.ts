@@ -26,6 +26,20 @@ describe('catalog check messages an administrator can cause', () => {
     )
   })
 
+  it('asks for the prompt minimum a model leaves unstated', () => {
+    expect(
+      catalogEditErrorText(
+        {
+          message:
+            'Model a.publicInteraction.referenceLimits.minPromptCharacters is required: 1 or more when the upstream needs a prompt, 0 when it takes none',
+        },
+        t
+      )
+    ).toBe(
+      'Fill in the fewest prompt characters: 1 or more when the upstream needs a prompt, 0 when it takes none'
+    )
+  })
+
   it('asks for a bound when a duration range has neither', () => {
     expect(
       catalogEditErrorText(
