@@ -10422,6 +10422,7 @@
     "It must be a positive integer": "It must be a positive integer",
     "It must be a non-negative integer": "It must be a non-negative integer",
     "It must be a positive number": "It must be a positive number",
+    "Set the shortest or the longest duration; without a range the upstream decides the length": "Set the shortest or the longest duration; without a range the upstream decides the length",
     "The API contract limits the duration, which each model declares itself; import a Catalog without this limit": "The API contract limits the duration, which each model declares itself; import a Catalog without this limit",
     "The API contract limits the number of reference materials, which each model declares itself; import a Catalog without this limit": "The API contract limits the number of reference materials, which each model declares itself; import a Catalog without this limit",
     "The API contract limits the prompt length, which each model declares itself; import a Catalog without this limit": "The API contract limits the prompt length, which each model declares itself; import a Catalog without this limit",

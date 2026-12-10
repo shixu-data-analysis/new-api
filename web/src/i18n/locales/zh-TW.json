@@ -10395,6 +10395,7 @@
     "Text (as it is)": "文字（原樣）",
     "Text (lowercase)": "文字（轉小寫）",
     "Text (uppercase)": "文字（轉大寫）",
+    "Set the shortest or the longest duration; without a range the upstream decides the length": "請填寫最短或最長時長；不填時長範圍表示時長由上游決定",
     "The API contract limits the duration, which each model declares itself; import a Catalog without this limit": "介面契約限制了時長，時長由各模型自行宣告；請匯入去掉這項限制的目錄包",
     "The API contract limits the number of reference materials, which each model declares itself; import a Catalog without this limit": "介面契約限制了參考素材數量，數量由各模型自行宣告；請匯入去掉這項限制的目錄包",
     "The API contract limits the prompt length, which each model declares itself; import a Catalog without this limit": "介面契約限制了提示詞長度，長度由各模型自行宣告；請匯入去掉這項限制的目錄包",

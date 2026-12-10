@@ -10422,6 +10422,7 @@
     "It must be a positive integer": "必须是正整数",
     "It must be a non-negative integer": "必须是非负整数",
     "It must be a positive number": "必须是正数",
+    "Set the shortest or the longest duration; without a range the upstream decides the length": "请填写最短或最长时长；不填时长范围表示时长由上游决定",
     "The API contract limits the duration, which each model declares itself; import a Catalog without this limit": "接口契约限制了时长，时长由各模型自己声明；请导入去掉这项限制的目录包",
     "The API contract limits the number of reference materials, which each model declares itself; import a Catalog without this limit": "接口契约限制了参考素材数量，数量由各模型自己声明；请导入去掉这项限制的目录包",
     "The API contract limits the prompt length, which each model declares itself; import a Catalog without this limit": "接口契约限制了提示词长度，长度由各模型自己声明；请导入去掉这项限制的目录包",

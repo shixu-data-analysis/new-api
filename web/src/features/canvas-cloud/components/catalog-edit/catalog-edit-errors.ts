@@ -135,6 +135,14 @@ function catalogDefinitionMessage(message: string, t: TFunction): string {
       () => t('It must be a non-negative integer'),
     ],
     [/must be a positive number/, () => t('It must be a positive number')],
+    // A range with neither bound offers no length (declaresDuration, CATALOG-MODEL-LIMITS-001).
+    [
+      /durationRange must set min or max/,
+      () =>
+        t(
+          'Set the shortest or the longest duration; without a range the upstream decides the length'
+        ),
+    ],
     // The shared modelLimitedFieldIssue: an administrator cannot edit contract limits, so the remedy is a new Catalog.
     [
       /limits request\.durationSeconds with \w+; remove it/,

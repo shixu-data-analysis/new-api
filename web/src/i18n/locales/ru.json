@@ -10395,6 +10395,7 @@
     "Text (as it is)": "Текст (как есть)",
     "Text (lowercase)": "Текст (строчные)",
     "Text (uppercase)": "Текст (прописные)",
+    "Set the shortest or the longest duration; without a range the upstream decides the length": "Укажите минимальную или максимальную длительность; без диапазона длительность определяет вышестоящий сервис",
     "The API contract limits the duration, which each model declares itself; import a Catalog without this limit": "Контракт API ограничивает длительность, которую объявляет каждая модель; импортируйте каталог без этого ограничения",
     "The API contract limits the number of reference materials, which each model declares itself; import a Catalog without this limit": "Контракт API ограничивает число референсных материалов, которое объявляет каждая модель; импортируйте каталог без этого ограничения",
     "The API contract limits the prompt length, which each model declares itself; import a Catalog without this limit": "Контракт API ограничивает длину промпта, которую объявляет каждая модель; импортируйте каталог без этого ограничения",
