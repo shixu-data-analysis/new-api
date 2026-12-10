@@ -11,7 +11,11 @@ License, or (at your option) any later version.
 import { modelDefinitionIssue } from '@pixmiao/model-catalog/catalog-definitions'
 
 import { findOperation } from './catalog-channel-draft'
-import { contractOfProfile, profileOfChannel } from './catalog-edit-logic'
+import {
+  contractOfProfile,
+  modelInChoiceOrder,
+  profileOfChannel,
+} from './catalog-edit-logic'
 import type {
   CatalogJson,
   CatalogModelDefinition,
@@ -163,16 +167,17 @@ function modelShapeIssue(model: unknown): JsonIssue | null {
 
 /**
  * A pasted model as the form holds it. A model of models.json may leave out its product key and name, which the page
- * generates or asks for; the form holds them as empty text until they are filled in.
+ * generates or asks for; the form holds them as empty text until they are filled in. Its choices are in choice order,
+ * since a pasted model the page never opens is published as it is held.
  */
 export function formModel(
   model: CatalogModelDefinition
 ): CatalogModelDefinition {
-  return {
+  return modelInChoiceOrder({
     ...model,
     productKey: model.productKey ?? '',
     displayName: model.displayName ?? '',
-  }
+  })
 }
 
 export interface ChannelJson {

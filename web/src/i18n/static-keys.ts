@@ -1055,7 +1055,6 @@ export const STATIC_I18N_KEYS = [
   'The provider address is not credential-free HTTPS',
   'The provider address points to this machine',
   'The provider host resolves to a private or reserved network',
-  'The provider host resolved differently during the task',
   'The provider host does not exist',
   'The provider host could not be resolved at that moment; retrying usually works',
   'Whether customers are kept from seeing the upstream reason when this rule matches, shown as “Hide the upstream reason from customers” in the form.',

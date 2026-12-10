@@ -8381,7 +8381,6 @@
     "The provider address is not credential-free HTTPS": "Адрес поставщика не является HTTPS без учётных данных",
     "The provider address points to this machine": "Адрес поставщика указывает на эту машину",
     "The provider host resolves to a private or reserved network": "Хост поставщика разрешается в частную или зарезервированную сеть",
-    "The provider host resolved differently during the task": "Разрешение хоста поставщика изменилось во время задачи",
     "The provider host does not exist": "Хост поставщика не существует",
     "The provider host could not be resolved at that moment; retrying usually works": "Не удалось разрешить хост поставщика в тот момент; обычно помогает повторная отправка",
     "This 2xx response is": "Этот ответ 2xx —",

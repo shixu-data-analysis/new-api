@@ -53,7 +53,9 @@ import {
   contractOfProfile,
   displayPath,
   followSelections,
+  modelInChoiceOrder,
   startingProductKey,
+  withStoredChoiceOrder,
   upstreamModelIdsOf,
   prefillSizeMap,
   profileOfChannel,
@@ -297,7 +299,7 @@ function LoadedEditor(props: {
       ? (catalog.versions.models[mode.modelKey] ?? null)
       : null
   )
-  const [draft, setDraft] = useState<CatalogModelDefinition>(() => {
+  const [editedDraft, setDraft] = useState<CatalogModelDefinition>(() => {
     if (mode.kind === 'edit' && source) return structuredClone(source)
     if (mode.kind === 'copy' && source) {
       return copyOf(source, t('{{name}} copy', { name: source.displayName }))
@@ -307,6 +309,8 @@ function LoadedEditor(props: {
       blankModel(catalog, mode.kind === 'new' ? mode.channelId : '')
     )
   })
+  // Every path that sets the draft (form, JSON, a copy, a replay) is shown and compared in choice order.
+  const draft = useMemo(() => modelInChoiceOrder(editedDraft), [editedDraft])
   const [chosenCapability, setChosenCapability] = useState<CatalogCapability>(
     draft.capability
   )
@@ -437,10 +441,18 @@ function LoadedEditor(props: {
           (model) => model.productKey === latest.modelKey
         ) ?? null)
       : null
+  // Stored models are compared in choice order, like the draft, so a model saved in another order shows no change.
+  const shownBase = useMemo(() => base && modelInChoiceOrder(base), [base])
+  const shownLatest = useMemo(
+    () => latestModel && modelInChoiceOrder(latestModel),
+    [latestModel]
+  )
   const conflicts = useMemo(
     () =>
-      latestModel && base ? replayConflicts(base, draft, latestModel) : [],
-    [latestModel, base, draft]
+      shownLatest && shownBase
+        ? replayConflicts(shownBase, draft, shownLatest)
+        : [],
+    [shownLatest, shownBase, draft]
   )
 
   const update = (
@@ -508,7 +520,12 @@ function LoadedEditor(props: {
       )
     )
   // A copy is compared with its source, so what was changed on purpose stays visible.
-  const compared = base ?? (mode.kind === 'copy' ? source : null)
+  const compared = useMemo(
+    () =>
+      shownBase ??
+      (mode.kind === 'copy' && source ? modelInChoiceOrder(source) : null),
+    [shownBase, mode.kind, source]
+  )
   // A field whose values are codes names them as the page does, through `named`.
   const was = (keys: string[], named?: (before: unknown) => string) => {
     if (!compared) return undefined
@@ -630,7 +647,9 @@ function LoadedEditor(props: {
     models: [
       {
         baseVersion,
-        definition: withoutEmpty(draft),
+        definition: withoutEmpty(
+          base ? withStoredChoiceOrder(draft, base) : draft
+        ),
         ...(mode.kind !== 'edit' && groupChoice
           ? { credentialGroup: draftBinding(groupChoice) }
           : {}),
@@ -1121,14 +1140,14 @@ function LoadedEditor(props: {
                   conflicts.some((conflict) => !choices[conflict.path])
                 }
                 onClick={() => {
-                  if (!latestModel || !base) return
+                  if (!shownLatest || !shownBase) return
                   const keepTheirs = new Set(
                     conflicts
                       .filter((conflict) => choices[conflict.path] === 'theirs')
                       .map((conflict) => conflict.path)
                   )
                   replaceDraft(
-                    replayChanges(base, draft, latestModel, keepTheirs)
+                    replayChanges(shownBase, draft, shownLatest, keepTheirs)
                   )
                   setBase(latestModel)
                   setBaseVersion(latest.version)
@@ -1730,7 +1749,7 @@ function LoadedEditor(props: {
                   realCallGroup ? { versionId: realCallGroup } : thisBinding
                 )}
                 unbound={mode.kind !== 'edit' && groupChoice === NO_GROUP}
-                base={base}
+                base={shownBase}
                 draft={draft}
                 draftPayload={draftPayload}
                 {...(realCallKey ? { apiKey: realCallKey } : {})}

@@ -8,6 +8,10 @@ License, or (at your option) any later version.
 */
 import { PROMPT_GUIDE_MAX_CHARACTERS } from '@pixmiao/model-catalog/catalog-definitions'
 import {
+  compareAspectRatios,
+  compareQualities,
+} from '@pixmiao/model-catalog/display-rules'
+import {
   REQUEST_VALIDATOR_MEDIA_CONSTRAINT_FIELDS,
   videoDepthOperation,
   videoUpscaleOperation,
@@ -45,33 +49,6 @@ import {
   ValuePills,
 } from './EditFields'
 import { InputTiersField, JsonValueField } from './TextModelFields'
-
-const RATIO_ORDER = [
-  '1:1',
-  '16:9',
-  '9:16',
-  '4:3',
-  '3:4',
-  '3:2',
-  '2:3',
-  '5:4',
-  '4:5',
-  '2:1',
-  '21:9',
-  '7:4',
-  '4:7',
-  '1:4',
-  '4:1',
-  '1:8',
-  '8:1',
-]
-const QUALITY_ORDER = ['480P', '720P', '768P', '1080P', '1K', '2K', '4K']
-
-function byOrder(order: string[]) {
-  return (left: string, right: string) =>
-    (order.indexOf(left) + 1 || 99) - (order.indexOf(right) + 1 || 99) ||
-    left.localeCompare(right)
-}
 
 export interface SectionProps {
   draft: CatalogModelDefinition
@@ -448,10 +425,10 @@ export function ModelParametersSection(props: SectionProps) {
   const placeholder = t('Please select')
   const ratioChoices = [
     ...new Set([...props.catalogValues(cap, 'aspectRatios'), ...ratios]),
-  ].sort(byOrder(RATIO_ORDER))
+  ].sort(compareAspectRatios)
   const qualityChoices = [
     ...new Set([...props.catalogValues(cap, 'qualities'), ...qualities]),
-  ].sort(byOrder(QUALITY_ORDER))
+  ].sort(compareQualities)
   const apiQualityLabels = {
     low: t('Low'),
     medium: t('Medium'),

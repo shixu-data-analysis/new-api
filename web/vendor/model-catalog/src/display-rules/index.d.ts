@@ -28,6 +28,11 @@ export type GenerationPanelRules = {
   videoModes: { textToVideo: boolean; imageToVideo: boolean; firstLastFrame: boolean; fullReference: boolean } | null;
   regionEdit: boolean;
 };
+export declare function compareQualities(left: string, right: string): number;
+export declare function compareAspectRatios(left: string, right: string): number;
+export declare const CHOICE_ORDER_FIELDS: readonly ["qualities", "aspectRatios", "apiQualities"];
+/** The same object when every list is already in choice order. */
+export declare function paramSchemaInChoiceOrder<T extends Record<string, unknown>>(schema: T): T;
 export declare function videoModeSupported(mode: VideoReferenceMode, limits: { supportsTextToVideo?: boolean; supportsImageToVideo?: boolean; supportsStartEndFrames?: boolean; supportsImageReference?: boolean; supportsVideoReference?: boolean; supportsAudioReference?: boolean }): boolean;
 export declare function modelOptionsFromSchema(schema: unknown): ModelOption[];
 export declare function modelBatchOptions(schema: unknown): number[];

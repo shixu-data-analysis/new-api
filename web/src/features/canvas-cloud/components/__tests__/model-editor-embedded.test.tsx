@@ -100,6 +100,24 @@ function draftCatalog(): CurrentCatalogView {
   } as unknown as CurrentCatalogView
 }
 
+// The paramSchema of each model the first plan request carried.
+function plannedParamSchemas() {
+  const draft = (
+    planCatalogEdit.mock.calls[0] as unknown as [
+      {
+        models: Array<{
+          definition: {
+            release: { publicInteraction: { paramSchema: unknown } }
+          }
+        }>
+      },
+    ]
+  )[0]
+  return draft.models.map(
+    (model) => model.definition.release.publicInteraction.paramSchema
+  )
+}
+
 describe('Model editor inside the new-Channel page', () => {
   it('settles without input when its page gives it a new Provider object on every render', async () => {
     let renders = 0
@@ -406,6 +424,57 @@ describe('Model form checks', () => {
     ])
   })
 
+  it('publishes pasted models with their choices in order, also the one never opened', async () => {
+    planCatalogEdit.mockClear()
+    const catalog = draftCatalog()
+    catalog.bundle.models = [existing] as never
+    catalog.credentialGroups = [
+      { providerId: 'draft', versionId: 'v1', name: 'Main' },
+    ] as never
+    catalog.modelCredentialGroups = { 'draft.image.taken': 'v1' }
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <NewModelsPage
+          channelId='draft.image'
+          catalogOverride={catalog}
+          onClose={() => {}}
+          onEditPresentation={() => {}}
+        />
+      </QueryClientProvider>
+    )
+    await screen.findByText('What the user sees')
+    const pasted = (id: string) => {
+      const { productKey: _key, ...model } = {
+        ...existing,
+        displayName: id,
+        release: {
+          ...existing.release,
+          execution: { providerModel: { modelId: id } },
+          publicInteraction: {
+            ...existing.release.publicInteraction,
+            paramSchema: {
+              aspectRatios: ['9:16', '1:1', '16:9'],
+              apiQualities: ['high', 'low'],
+            },
+          },
+        },
+      }
+      return model
+    }
+    fireEvent.click(screen.getByRole('button', { name: 'Fill from JSON' }))
+    fireEvent.change(screen.getByLabelText('JSON to fill in'), {
+      target: { value: JSON.stringify([pasted('one'), pasted('two')]) },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Fill in 2 models' }))
+    expect(await screen.findAllByDisplayValue('one')).not.toHaveLength(0)
+    validate()
+    await vi.waitFor(() => expect(planCatalogEdit).toHaveBeenCalled())
+    expect(plannedParamSchemas()).toEqual([
+      { aspectRatios: ['16:9', '1:1', '9:16'], apiQualities: ['low', 'high'] },
+      { aspectRatios: ['16:9', '1:1', '9:16'], apiQualities: ['low', 'high'] },
+    ])
+  })
+
   it('checks and binds pasted models that were never opened before the page publishes', async () => {
     planCatalogEdit.mockClear()
     const catalog = draftCatalog()
@@ -515,5 +584,90 @@ describe('A model\'s prompt guide in the editor', () => {
     fireEvent.change(field, { target: { value: '  比例用节点参数。 ' } })
     fireEvent.blur(field)
     expect(field).toHaveValue('比例用节点参数。')
+  })
+})
+
+// CATALOG-QUALITY-ORDER-001: the editor shows and compares a model in the shared choice order.
+// Saved in another order than the canvas shows (wide to tall would be 16:9, 1:1, 9:16), as PROD models were.
+const stored = {
+  productKey: 'draft.image.stored',
+  displayName: 'Stored',
+  capability: 'image.generate',
+  sourceKind: 'relay',
+  release: {
+    channelId: 'draft.image',
+    execution: { providerModel: { modelId: 'stored' } },
+    publicInteraction: {
+      paramSchema: { aspectRatios: ['9:16', '1:1', '16:9'] },
+      defaultParams: { aspectRatio: '1:1' },
+      referenceLimits: {},
+    },
+  },
+}
+
+function openModel() {
+  const catalog = draftCatalog()
+  catalog.bundle.models = [stored] as never
+  catalog.versions.models = { 'draft.image.stored': 3 }
+  catalog.modelBundleVersions = { 'draft.image.stored': '1' } as never
+  catalog.credentialGroups = [
+    { providerId: 'draft', versionId: 'v1', name: 'Main' },
+  ] as never
+  catalog.modelCredentialGroups = { 'draft.image.stored': 'v1' }
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <ModelEditor
+        mode={{ kind: 'edit', modelKey: 'draft.image.stored' }}
+        catalogOverride={catalog}
+        onClose={() => {}}
+        onEditPresentation={() => {}}
+      />
+    </QueryClientProvider>
+  )
+}
+
+async function publishedSchema() {
+  fireEvent.click(screen.getByRole('button', { name: 'Validate and preview' }))
+  await vi.waitFor(() => expect(planCatalogEdit).toHaveBeenCalled())
+  return plannedParamSchemas()[0]
+}
+
+describe('Model editor choice order', () => {
+  it('shows no change when a model saved in another order is opened', async () => {
+    openModel()
+    expect(await screen.findByText('No unpublished changes')).toBeTruthy()
+  })
+
+  it('shows no JSON change for a model saved in another order', async () => {
+    openModel()
+    await screen.findByText('No unpublished changes')
+    fireEvent.click(screen.getByRole('tab', { name: 'JSON' }))
+    expect(
+      await screen.findByText('Compared with the current version')
+    ).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Show full text' })).toBeNull()
+  })
+
+  it('publishes an unchanged list in its stored order, so Cloud sees no new version', async () => {
+    planCatalogEdit.mockClear()
+    openModel()
+    await screen.findByText('No unpublished changes')
+    expect(await publishedSchema()).toEqual({
+      aspectRatios: ['9:16', '1:1', '16:9'],
+    })
+  })
+
+  it('publishes a changed list in choice order, wide to tall', async () => {
+    planCatalogEdit.mockClear()
+    openModel()
+    await screen.findByText('No unpublished changes')
+    fireEvent.change(screen.getByLabelText('Aspect ratio to add'), {
+      target: { value: '21:9' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Add aspect ratio' }))
+    expect(await screen.findByText('1 changes')).toBeTruthy()
+    expect(await publishedSchema()).toEqual({
+      aspectRatios: ['21:9', '16:9', '1:1', '9:16'],
+    })
   })
 })

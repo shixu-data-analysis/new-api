@@ -8381,7 +8381,6 @@
     "The provider address is not credential-free HTTPS": "L’adresse du fournisseur n’est pas en HTTPS sans identifiants",
     "The provider address points to this machine": "L’adresse du fournisseur pointe vers cette machine",
     "The provider host resolves to a private or reserved network": "L’hôte du fournisseur se résout vers un réseau privé ou réservé",
-    "The provider host resolved differently during the task": "La résolution de l’hôte du fournisseur a changé pendant la tâche",
     "The provider host does not exist": "L’hôte du fournisseur n’existe pas",
     "The provider host could not be resolved at that moment; retrying usually works": "L’hôte du fournisseur n’a pas pu être résolu à ce moment ; une nouvelle soumission suffit généralement",
     "This 2xx response is": "Cette réponse 2xx est",

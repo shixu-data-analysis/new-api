@@ -8381,7 +8381,6 @@
     "The provider address is not credential-free HTTPS": "Địa chỉ nhà cung cấp không phải HTTPS không kèm thông tin đăng nhập",
     "The provider address points to this machine": "Địa chỉ nhà cung cấp trỏ về máy này",
     "The provider host resolves to a private or reserved network": "Máy chủ nhà cung cấp phân giải ra mạng riêng hoặc mạng dành riêng",
-    "The provider host resolved differently during the task": "Kết quả phân giải máy chủ nhà cung cấp đã thay đổi trong tác vụ",
     "The provider host does not exist": "Máy chủ nhà cung cấp không tồn tại",
     "The provider host could not be resolved at that moment; retrying usually works": "Không thể phân giải máy chủ nhà cung cấp vào lúc đó; gửi lại thường sẽ được",
     "This 2xx response is": "Phản hồi 2xx này là",

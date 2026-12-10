@@ -6,6 +6,11 @@ it under the terms of the GNU Affero General Public License as
 published by the Free Software Foundation, either version 3 of the
 License, or (at your option) any later version.
 */
+import {
+  CHOICE_ORDER_FIELDS,
+  paramSchemaInChoiceOrder,
+} from '@pixmiao/model-catalog/display-rules'
+
 import type {
   CatalogCapability,
   CatalogEditorOptions,
@@ -129,15 +134,76 @@ export function prefillSizeMap(
   return { sizeMap: next, offered: seen, filled }
 }
 
-function sameMembers(left: string[], right: string[]): boolean {
+/**
+ * The model with its resolutions, aspect ratios and API qualities in the order the canvas shows them
+ * (CATALOG-QUALITY-ORDER-001). The editor shows and compares models in this form, so a value turned off and on again
+ * is not a change and a model saved in another order shows none; it publishes through withStoredChoiceOrder.
+ */
+export function modelInChoiceOrder(
+  model: CatalogModelDefinition
+): CatalogModelDefinition {
+  const interaction = model.release.publicInteraction
+  const paramSchema = paramSchemaInChoiceOrder(interaction.paramSchema)
+  if (paramSchema === interaction.paramSchema) return model
+  return {
+    ...model,
+    release: {
+      ...model.release,
+      publicInteraction: { ...interaction, paramSchema },
+    },
+  }
+}
+
+function sameMembers(left: unknown, right: unknown): boolean {
   return (
-    left.length === right.length && left.every((entry) => right.includes(entry))
+    Array.isArray(left) &&
+    Array.isArray(right) &&
+    left.length === right.length &&
+    left.every((entry) => right.includes(entry))
   )
 }
 
 /**
+ * The model as it is published over its stored version: a choice list with the same members keeps the stored order,
+ * since Cloud compares the whole definition and an order-only difference would make a new version, which a
+ * limited-time special or a scheduled price can block. A changed list goes in choice order. The shown order is the
+ * choice order either way: Cloud serves the model list in it (CATALOG-QUALITY-ORDER-001).
+ */
+export function withStoredChoiceOrder(
+  model: CatalogModelDefinition,
+  stored: CatalogModelDefinition
+): CatalogModelDefinition {
+  const schema = model.release.publicInteraction.paramSchema
+  const storedSchema = stored.release.publicInteraction.paramSchema
+  const kept = CHOICE_ORDER_FIELDS.filter(
+    (field) =>
+      sameMembers(schema[field], storedSchema[field]) &&
+      JSON.stringify(schema[field]) !== JSON.stringify(storedSchema[field])
+  )
+  if (!kept.length) return model
+  return {
+    ...model,
+    release: {
+      ...model.release,
+      publicInteraction: {
+        ...model.release.publicInteraction,
+        paramSchema: {
+          ...schema,
+          ...Object.fromEntries(
+            kept.map((field) => [
+              field,
+              [...(storedSchema[field] as unknown[])],
+            ])
+          ),
+        },
+      },
+    },
+  }
+}
+
+/**
  * What follows the chosen aspect ratios and resolutions (design 7.6-6). A value selected again gets its published
- * content back, and the published selection gets its published order, so turning a value off and on is not a change.
+ * content back.
  */
 export function followSelections(
   previous: CatalogModelDefinition,
@@ -180,18 +246,6 @@ export function followSelections(
   const schema = interaction.paramSchema
   const defaults = interaction.defaultParams
   const baseInteraction = context.base?.release.publicInteraction
-  if (
-    qualitiesChanged &&
-    sameMembers(qualities, list(context.base, 'qualities'))
-  ) {
-    schema.qualities = [...list(context.base, 'qualities')]
-  }
-  if (
-    ratiosChanged &&
-    sameMembers(ratios, list(context.base, 'aspectRatios'))
-  ) {
-    schema.aspectRatios = [...list(context.base, 'aspectRatios')]
-  }
 
   if (qualitiesChanged) {
     const byQuality = schema.durationRangeByQuality as
