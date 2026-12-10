@@ -26,6 +26,26 @@ describe('catalog check messages an administrator can cause', () => {
     )
   })
 
+  // TEXT-IMAGE-INPUT-001: a material the model takes must reach the upstream.
+  it('names the material a model takes that its interface does not send, at the model limit', () => {
+    const failure = {
+      message: 'Catalog bundle validation failed',
+      diagnostics: [
+        {
+          jsonPath: '$.models[0].release.publicInteraction.referenceLimits',
+          valueSummary:
+            'Model a takes image references, but its Profile chat@1.0.0 declares no advanced.media.image.delivery',
+        },
+      ],
+    }
+    expect(catalogEditErrorText(failure, t)).toBe(
+      'This model takes images, but its interface configuration does not send them; set the image delivery and where the request puts them, or turn image references off'
+    )
+    expect(catalogErrorField(failure)).toBe(
+      'referenceLimits.maxImageReferences'
+    )
+  })
+
   it('asks for the prompt minimum a model leaves unstated', () => {
     expect(
       catalogEditErrorText(

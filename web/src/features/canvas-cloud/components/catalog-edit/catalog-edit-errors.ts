@@ -135,6 +135,29 @@ function catalogDefinitionMessage(message: string, t: TFunction): string {
       () => t('It must be a non-negative integer'),
     ],
     [/must be a positive number/, () => t('It must be a positive number')],
+    // A material the model takes reaches the upstream only when its Profile sends it (modelMediaDeliveryIssue,
+    // TEXT-IMAGE-INPUT-001).
+    [
+      /takes image references, but/,
+      () =>
+        t(
+          'This model takes images, but its interface configuration does not send them; set the image delivery and where the request puts them, or turn image references off'
+        ),
+    ],
+    [
+      /takes video references, but/,
+      () =>
+        t(
+          'This model takes videos, but its interface configuration does not send them; set the video delivery and where the request puts them, or turn video references off'
+        ),
+    ],
+    [
+      /takes audio references, but/,
+      () =>
+        t(
+          'This model takes audio, but its interface configuration does not send it; set the audio delivery and where the request puts it, or turn audio references off'
+        ),
+    ],
     // Every model states its prompt minimum (promptMinimumIssue, CATALOG-MODEL-LIMITS-001).
     [
       /minPromptCharacters is required/,
@@ -266,6 +289,10 @@ export function catalogErrorField(
   }
   if (/minPromptCharacters/.test(text)) {
     return 'referenceLimits.minPromptCharacters'
+  }
+  const sentKind = /takes (image|video|audio) references, but/.exec(text)?.[1]
+  if (sentKind) {
+    return `referenceLimits.max${sentKind[0].toUpperCase()}${sentKind.slice(1)}References`
   }
   if (/imageOperations/.test(text)) return 'referenceLimits.imageOperations'
   if (/videoOperations/.test(text)) return 'referenceLimits.videoOperations'
