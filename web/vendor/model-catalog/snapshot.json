@@ -4,20 +4,20 @@
   "sourceRepository": "pixmiao/pixmiao-catalog",
   "sourceCommit": "WORKTREE",
   "validatorVersion": "1.20.0",
-  "vectorsSha256": "2af35119fb492cd2369b865b6c01679ff9e887309d3a44af95dcddf6b675911b",
+  "vectorsSha256": "57734f70ab5180c4a54c18354cc9fdd3baedbbf0a8e55b66a6f6a49b8addb4a3",
   "generatorSha256": "e9d8cd8c823f074880a9b1e36f963b4b8738a301deecdb8654c2de2ca0aadfb4",
-  "runtimeSha256": "40fd42f8c259d350783579f01532907424e20ec06884dbf517696e67d978d49c",
+  "runtimeSha256": "bcaba1b72d7d999ff9a2cb8f0d6aa9c41d481423ba9d924ed36650267c88020b",
   "files": {
     "index.mjs": "4e29f5e4dea8aceb38eac0fd813d6f3bf149371e44c74cbd49cd41d0f380b5c6",
     "package.json": "2d896016439f5b47ccc6eb6f8eb9681acc3d914b1dc4497625043ebe7f3839a2",
     "src/display-rules/index.d.ts": "c70207cb5c4293812312aa31b1930153e4e21fced0ec0728de0f5258e4327440",
-    "src/display-rules/index.mjs": "17d90aa9cee9747b574840a4d4be2a1f057eebb1e0cc64625fedab8128e3e380",
+    "src/display-rules/index.mjs": "91a0c1544ca34d6ef0a0dcb9eae9d929b8bbd0d9576e8bed55a074ab54cc3406",
     "src/request-validator/catalog-definitions.d.ts": "bb330e02cd3c047dae8e8c60495131e85c86a60ecb677ae59337bd5afb57e1c5",
-    "src/request-validator/catalog-definitions.mjs": "71b0f385b9a6f2fecfe85324283caa24629a70f5a9486e326e8eef35e2f9b6ea",
-    "src/request-validator/index.d.ts": "bc245fa76529e33136eb0da53e764fef0acf035a03e764538850db1847f142f3",
-    "src/request-validator/index.mjs": "40fd42f8c259d350783579f01532907424e20ec06884dbf517696e67d978d49c",
+    "src/request-validator/catalog-definitions.mjs": "d99cccf33d03ed19809fe1a20956253636a6aa445382d355857ce24a55ece15e",
+    "src/request-validator/index.d.ts": "732787b1ecd518384fb47318ad0f26f622949fd77be3cdaedb2afbaa04882da4",
+    "src/request-validator/index.mjs": "bcaba1b72d7d999ff9a2cb8f0d6aa9c41d481423ba9d924ed36650267c88020b",
     "test-vectors.mjs": "aba3e22a13f7daf1e80a17806fa741d6c340cacd3a7cdbb0d5e7abce46653d09",
-    "tests/request-validator-vectors.json": "2af35119fb492cd2369b865b6c01679ff9e887309d3a44af95dcddf6b675911b",
+    "tests/request-validator-vectors.json": "57734f70ab5180c4a54c18354cc9fdd3baedbbf0a8e55b66a6f6a49b8addb4a3",
     "verify-snapshot.mjs": "2ba39ae10d58418ddd127589b878b06aa0fe4085cb329b71e64f720a3eaa65ba"
   }
 }

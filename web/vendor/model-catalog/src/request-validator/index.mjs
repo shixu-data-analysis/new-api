@@ -1,6 +1,6 @@
 /** Catalog-driven request validation shared by browser and server runtimes. */
 export const REQUEST_VALIDATOR_VERSION = "1.20.0";
-export const REQUEST_VALIDATOR_VECTORS_SHA256 = "2af35119fb492cd2369b865b6c01679ff9e887309d3a44af95dcddf6b675911b";
+export const REQUEST_VALIDATOR_VECTORS_SHA256 = "57734f70ab5180c4a54c18354cc9fdd3baedbbf0a8e55b66a6f6a49b8addb4a3";
 
 export const CatalogRequestIssueCode = Object.freeze({
   PROMPT_TOO_LONG: "PROMPT_TOO_LONG",
@@ -190,6 +190,17 @@ export function durationRangeForQuality(paramSchema, quality) {
   return { ...object(schema.durationRange), ...(typeof quality === "string" && has(byQuality, quality) ? object(byQuality[quality]) : {}) };
 }
 
+/**
+ * Whether a model offers the output length as a choice: fixed durations, or a range bounded for this quality. A model that
+ * offers none leaves the length to the upstream, so its requests carry no duration. Request checks, the canvas controls,
+ * request assembly and per-second pricing all read this.
+ */
+export function declaresDuration(paramSchema, quality) {
+  if (declaredDurations(paramSchema).length) return true;
+  const range = durationRangeForQuality(paramSchema, quality);
+  return positiveInteger(range.min) || positiveInteger(range.max);
+}
+
 function checkParameters(interaction, request, issues) {
   const schema = object(interaction.paramSchema);
   for (const [field, allowedField] of [["aspectRatio", "aspectRatios"], ["quality", "qualities"], ["apiQuality", "apiQualities"], ["background", "backgroundModes"]]) {
@@ -207,17 +218,15 @@ function checkParameters(interaction, request, issues) {
   // the source's measured length to the duration range, so a long source reads as a media problem, not a parameter.
   const chosenSeconds = has(request, "durationSeconds") && !videoToolOperation(interaction.referenceLimits);
   const durations = declaredDurations(schema);
-  if (chosenSeconds && durations.length) {
+  if (chosenSeconds && !declaresDuration(schema, request.quality)) add(issues, CatalogRequestIssueCode.PARAMETER_VALUE_UNSUPPORTED, "durationSeconds", { actual: request.durationSeconds });
+  else if (chosenSeconds && durations.length) {
     if (!durations.includes(request.durationSeconds)) add(issues, CatalogRequestIssueCode.PARAMETER_VALUE_UNSUPPORTED, "durationSeconds", { actual: request.durationSeconds, allowed: durations });
   } else if (chosenSeconds) {
     const range = durationRangeForQuality(schema, request.quality);
     const min = positiveInteger(range.min) ? range.min : undefined;
     const max = positiveInteger(range.max) ? range.max : undefined;
     const step = positiveInteger(range.step) ? range.step : 1;
-    // A model that offers no length leaves it to the upstream, so a chosen one is refused rather than sent unchecked;
-    // the canvas drops the duration of a node switched to such a model.
-    if (min === undefined && max === undefined) add(issues, CatalogRequestIssueCode.PARAMETER_VALUE_UNSUPPORTED, "durationSeconds", { actual: request.durationSeconds });
-    else if (!positiveInteger(request.durationSeconds) || (min !== undefined && request.durationSeconds < min) || (max !== undefined && request.durationSeconds > max) || (min !== undefined && (request.durationSeconds - min) % step !== 0)) add(issues, CatalogRequestIssueCode.PARAMETER_VALUE_UNSUPPORTED, "durationSeconds", { actual: request.durationSeconds, ...(min === undefined ? {} : { minimum: min }), ...(max === undefined ? {} : { maximum: max }) });
+    if (!positiveInteger(request.durationSeconds) || (min !== undefined && request.durationSeconds < min) || (max !== undefined && request.durationSeconds > max) || (min !== undefined && (request.durationSeconds - min) % step !== 0)) add(issues, CatalogRequestIssueCode.PARAMETER_VALUE_UNSUPPORTED, "durationSeconds", { actual: request.durationSeconds, ...(min === undefined ? {} : { minimum: min }), ...(max === undefined ? {} : { maximum: max }) });
   }
   // A text request's own output limit must leave a reasoning model room to answer (minOutputTokens). A limit above the
   // model maximum is left to the Provider, which refuses it.
@@ -289,7 +298,8 @@ function checkMedia(interaction, metadata, issues, mode, outputSeconds) {
   const referenceFlags = [["image", "supportsImageReference"], ["video", "supportsVideoReference"], ["audio", "supportsAudioReference"]];
   if (mode === "image-reference" && !referenceFlags.some(([, flag]) => limits[flag] === true)) add(issues, CatalogRequestIssueCode.REFERENCE_COMBINATION_UNSUPPORTED, "mode", { actual: mode });
   for (const [kind, flag] of referenceFlags) {
-    const unsupported = mode === "image-reference" ? limits[flag] !== true : mode === undefined && limits[flag] === false;
+    // A text model's materials were judged above, so its flags do not report them again.
+    const unsupported = interaction.capability !== "chat.generate" && (mode === "image-reference" ? limits[flag] !== true : mode === undefined && limits[flag] === false);
     if (unsupported && groups[kind].length > 0) add(issues, CatalogRequestIssueCode.REFERENCE_COMBINATION_UNSUPPORTED, "inputAssetIds", { mediaKind: kind });
   }
   if (mode === "text-to-video" && limits.supportsTextToVideo === false) add(issues, CatalogRequestIssueCode.REFERENCE_COMBINATION_UNSUPPORTED, "mode", { actual: mode });

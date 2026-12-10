@@ -135,12 +135,26 @@ function catalogDefinitionMessage(message: string, t: TFunction): string {
       () => t('It must be a non-negative integer'),
     ],
     [/must be a positive number/, () => t('It must be a positive number')],
+    // The shared modelLimitedFieldIssue: an administrator cannot edit contract limits, so the remedy is a new Catalog.
     [
-      /must declare minPromptCharacters of at least (\d+)/,
-      (match) =>
+      /limits request\.durationSeconds with \w+; remove it/,
+      () =>
         t(
-          'The API contract requires a prompt, so the minimum prompt length must be at least {{count}}',
-          { count: match[1] }
+          'The API contract limits the duration, which each model declares itself; import a Catalog without this limit'
+        ),
+    ],
+    [
+      /limits media\.(images|videos|audios)[^;]* with \w+; remove it/,
+      () =>
+        t(
+          'The API contract limits the number of reference materials, which each model declares itself; import a Catalog without this limit'
+        ),
+    ],
+    [
+      /limits request\.prompt with \w+; remove it/,
+      () =>
+        t(
+          'The API contract limits the prompt length, which each model declares itself; import a Catalog without this limit'
         ),
     ],
     [

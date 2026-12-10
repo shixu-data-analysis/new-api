@@ -68,6 +68,8 @@ export declare function resolveCatalogRequest(input?: { interaction?: CatalogInt
 export declare function textModelImageLimit(referenceLimits: unknown): number;
 export declare function declaredDurations(paramSchema: unknown): number[];
 export declare function durationRangeForQuality(paramSchema: unknown, quality: unknown): { min?: number; max?: number; step?: number };
+/** Whether a model offers the output length as a choice: fixed durations, or a range bounded for this quality. */
+export declare function declaresDuration(paramSchema: unknown, quality?: unknown): boolean;
 export declare function defaultParamsIssues(interaction: unknown): CatalogRequestValidationIssue[];
 export declare function validateCatalogRequest(input?: { model?: { release?: { publicInteraction?: CatalogInteraction } }; interaction?: CatalogInteraction; request?: Record<string, unknown> }): CatalogRequestValidationResult;
 export declare function isAspectRatio(value: unknown): boolean;

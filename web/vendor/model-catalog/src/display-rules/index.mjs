@@ -2,7 +2,7 @@
  * What the canvas generation panel shows for a model. Canvas Web renders it and the admin form previews it, so one rule
  * change takes effect in both; each side keeps its own controls and styles.
  */
-import { declaredDurations, durationRangeForQuality, sourceVideoBilledSeconds, sourceVideoLengthProblem, videoDepthOperation, videoQualityShortEdge, videoToolOperation, videoUpscaleOperation, videoUpscaleTierBlock } from "../request-validator/index.mjs";
+import { declaredDurations, declaresDuration, durationRangeForQuality, sourceVideoBilledSeconds, sourceVideoLengthProblem, videoDepthOperation, videoQualityShortEdge, videoToolOperation, videoUpscaleOperation, videoUpscaleTierBlock } from "../request-validator/index.mjs";
 
 const object = (value) => (value && typeof value === "object" && !Array.isArray(value) ? value : {});
 const stringList = (value) => (Array.isArray(value) ? value.filter((entry) => typeof entry === "string") : []);
@@ -106,7 +106,7 @@ export function durationOptions(schema, quality) {
   const source = object(schema);
   const discrete = declaredDurations(source);
   if (discrete.length) return { values: discrete, discrete: true };
-  if (!Object.keys(object(source.durationRange)).length) return { values: [], discrete: false };
+  if (!declaresDuration(source, quality)) return { values: [], discrete: false };
   const range = durationRangeForQuality(source, quality);
   const min = Math.max(1, Math.trunc(Number(range.min) || 1));
   const max = Math.max(min, Math.trunc(Number(range.max) || min));

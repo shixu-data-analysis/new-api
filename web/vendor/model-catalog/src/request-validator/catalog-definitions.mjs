@@ -421,7 +421,8 @@ function validateParamSchema(raw, location, capability) {
     if (schema.backgroundInput !== "singleAlphaImage") fail(`${location}.backgroundInput supports only singleAlphaImage`);
     if (!schema.backgroundModes?.includes("transparent")) fail(`${location}.backgroundInput requires backgroundModes to include transparent`);
   }
-  if (schema.maxBatchSize !== undefined) finiteNumber(schema.maxBatchSize, `${location}.maxBatchSize`, true);
+  // A model offers at least one result; 0 would refuse every request while the canvas still offers one (review round 2).
+  if (schema.maxBatchSize !== undefined) positiveNumber(schema.maxBatchSize, `${location}.maxBatchSize`, true);
   if (schema.minBatchSize !== undefined) {
     if (!Number.isSafeInteger(schema.minBatchSize) || schema.minBatchSize < 1) fail(`${location}.minBatchSize must be a positive integer`);
     if (schema.maxBatchSize !== undefined && schema.minBatchSize > schema.maxBatchSize) fail(`${location}.minBatchSize must not exceed maxBatchSize`);
@@ -779,7 +780,7 @@ function operationById(document, operationId) {
   for (const [endpoint, pathItem] of Object.entries(document?.paths ?? {})) {
     for (const [method, operation] of Object.entries(pathItem ?? {})) {
       if (!HTTP_METHODS.has(method.toLowerCase()) || operation?.operationId !== operationId) continue;
-      return { endpoint, method, operation, requestBody: resolveLocal(document, operation.requestBody) };
+      return { endpoint, method, operation, pathParameters: pathItem.parameters, requestBody: resolveLocal(document, operation.requestBody) };
     }
   }
   return undefined;
@@ -825,9 +826,6 @@ export function profileCredentialIssue(document, profile) {
   return undefined;
 }
 
-// A request value whose limits each model declares, the contract keywords that would limit it again, and the model
-// field that holds the limit. Models sharing a contract take different lengths, counts and prompt sizes, so a limit in
-// the contract refuses a model that declares more before sending (PROD 2026-12-10: 45 s against a shared 30 s maximum).
 const MEDIA_REFS = ["media.images", "media.videos", "media.audios"];
 
 function templateRefs(template, found = new Set()) {
@@ -899,8 +897,10 @@ export function modelLimitedFieldIssue(document, profile) {
     }
     return undefined;
   };
-  const property = (parts, name) => parts.map((part) => resolveLocal(document, part.properties)?.[name]).find((entry) => entry !== undefined);
-  const item = (parts, index) => parts.map((part) => (index !== undefined && Array.isArray(part.prefixItems) ? part.prefixItems[index] : undefined) ?? part.items).find((entry) => entry && typeof entry === "object");
+  // A value at one place must satisfy every part that describes it, so the schemas of all parts are read together.
+  const together = (schemas) => (schemas.length > 1 ? { allOf: schemas } : schemas[0]);
+  const property = (parts, name) => together(parts.map((part) => resolveLocal(document, part.properties)?.[name]).filter((entry) => entry && typeof entry === "object"));
+  const item = (parts, index) => together(parts.map((part) => (index !== undefined && Array.isArray(part.prefixItems) ? part.prefixItems[index] : undefined) ?? part.items).filter((entry) => entry && typeof entry === "object"));
   const walk = (template, schema, where) => {
     if (!template || typeof template !== "object" || schema === undefined) return undefined;
     const parts = schemaParts(document, schema);
@@ -951,7 +951,8 @@ export function modelLimitedFieldIssue(document, profile) {
       }
       continue;
     }
-    const parameters = (found.operation.parameters ?? []).map((parameter) => resolveLocal(document, parameter)).filter((parameter) => parameter?.in === "query");
+    // An operation's own parameter replaces a path-level one of the same name.
+    const parameters = [...(found.operation.parameters ?? []), ...(found.pathParameters ?? [])].map((parameter) => resolveLocal(document, parameter)).filter((parameter) => parameter?.in === "query");
     for (const [name, value] of Object.entries(template)) {
       const issue = walk(value, parameters.find((entry) => entry.name === name)?.schema, `${where} query parameter ${name}`);
       if (issue) return issue;
