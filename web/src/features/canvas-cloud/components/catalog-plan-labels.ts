@@ -299,6 +299,16 @@ export function catalogPlanDiagnosticText(
           { storage: params.storageKey }
         ),
       }
+    case 'CATALOG_COMBINED_INVALID':
+      return {
+        message: t(
+          'The kept administrator versions do not pass the catalog check together with this Bundle: {{detail}}',
+          { detail: params.detail }
+        ),
+        remedy: t(
+          'Select the Bundle version of the administrator-changed objects, or change the Bundle.'
+        ),
+      }
     case 'MODEL_PER_SECOND_PRICE_WITHOUT_DURATION':
       return {
         message: t(
@@ -377,6 +387,7 @@ const KNOWN_DIAGNOSTICS: ReadonlySet<string> = new Set([
   'CATALOG_PLAN_STALE',
   'CATALOG_PLAN_TOKEN_MISMATCH',
   'CATALOG_PLAN_VALIDATOR_CHANGED',
+  'CATALOG_COMBINED_INVALID',
   'CATALOG_REFERENCE_INVALID',
   'CATALOG_SCHEMA_INVALID',
   'CATALOG_SECRET_FORBIDDEN',

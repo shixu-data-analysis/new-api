@@ -486,6 +486,7 @@ describe('catalog plan diagnostics', () => {
     ['MODEL_UPSTREAM_ID_DUPLICATE', { upstreamModelId: 'u', usedBy: 'o' }],
     ['MODEL_KEY_RETIRED', { modelKey: 'm' }],
     ['MODEL_PER_SECOND_PRICE_WITHOUT_DURATION', { modelKey: 'm' }],
+    ['CATALOG_COMBINED_INVALID', { detail: 'd' }],
     [
       'PRICING_SOURCE_CONFLICT',
       { modelKey: 'm', reasonCode: 'SCHEDULED_PRICE' },

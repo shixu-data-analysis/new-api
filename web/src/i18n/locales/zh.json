@@ -10424,6 +10424,8 @@
     "It must be a positive number": "必须是正数",
     "Model {{key}} is priced per second but no longer declares a duration.": "模型 {{key}} 按秒计价，但新定义不再声明时长。",
     "Change its billing unit on the pricing page first, or declare durations.": "请先在定价页修改计费单位，或声明时长。",
+    "The kept administrator versions do not pass the catalog check together with this Bundle: {{detail}}": "保留的管理端版本与这个目录包合在一起，不通过目录检查：{{detail}}",
+    "Select the Bundle version of the administrator-changed objects, or change the Bundle.": "请选用被管理端修改的对象的目录包版本，或修改目录包。",
     "Fill in the fewest prompt characters: 1 or more when the upstream needs a prompt, 0 when it takes none": "请填写提示词最少字数：上游需要提示词时填 1 或以上，不需要时填 0",
     "This model takes images, but its interface configuration does not send them; set the image delivery and where the request puts them, or turn image references off": "这个模型接收图片，但接口配置不发送图片；请设置图片的传递方式和请求中的位置，或关闭图片参考",
     "This model takes videos, but its interface configuration does not send them; set the video delivery and where the request puts them, or turn video references off": "这个模型接收视频，但接口配置不发送视频；请设置视频的传递方式和请求中的位置，或关闭视频参考",
