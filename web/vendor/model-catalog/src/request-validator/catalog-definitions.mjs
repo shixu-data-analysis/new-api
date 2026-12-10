@@ -874,15 +874,17 @@ function listedMedia(template, found = new Set()) {
 // the contract refuses a model that declares more before sending (PROD 2026-12-10: 45 s against a shared 30 s maximum).
 const MODEL_LIMITED_VALUES = [
   { values: (template) => [...templateRefs(template)].filter((ref) => ref === "request.durationSeconds"), keywords: ["minimum", "maximum", "exclusiveMinimum", "exclusiveMaximum", "multipleOf", "enum", "const"], modelField: "paramSchema.durationRange or paramSchema.durations" },
-  { values: (template) => [...listedMedia(template)], keywords: ["minItems", "maxItems"], modelField: "referenceLimits" },
+  { values: (template) => [...listedMedia(template)], keywords: ["minItems", "maxItems", "minContains", "maxContains"], modelField: "referenceLimits" },
   { values: (template) => [...templateRefs(template)].filter((ref) => ref === "request.prompt"), keywords: ["minLength", "maxLength"], modelField: "referenceLimits.minPromptCharacters and maxPromptCharacters" },
 ];
 
 const isTemplateExpression = (value) => Boolean(value) && typeof value === "object" && !Array.isArray(value) && Object.keys(value).some((key) => key.startsWith("$"));
 
 /**
- * The schemas a value must satisfy at one place of a contract: the schema itself with the keywords beside its $ref
- * (OpenAPI 3.1 applies both), the $ref chain, and the members of allOf, oneOf and anyOf. A cycle is read once.
+ * The schemas that may apply to a value at one place of a contract: the schema itself with the keywords beside its $ref
+ * (OpenAPI 3.1 applies both), the $ref chain, the members of allOf, oneOf and anyOf, and the conditional then, else and
+ * dependentSchemas. A limit in any of them is refused, even in a branch another value would take: a contract does not
+ * describe these values at all. A cycle is read once.
  */
 function schemaParts(document, schema, parts = [], seen = new Set()) {
   if (!schema || typeof schema !== "object" || seen.has(schema)) return parts;
@@ -892,9 +894,22 @@ function schemaParts(document, schema, parts = [], seen = new Set()) {
     if (Object.keys(siblings).length) parts.push(siblings);
     schemaParts(document, localReference(document, $ref), parts, seen);
   } else parts.push(schema);
-  for (const key of ["allOf", "oneOf", "anyOf"]) for (const member of Array.isArray(schema[key]) ? schema[key] : []) schemaParts(document, member, parts, seen);
+  const conditional = [schema.then, schema.else, ...Object.values(schema.dependentSchemas ?? {})];
+  for (const member of [...["allOf", "oneOf", "anyOf"].flatMap((key) => (Array.isArray(schema[key]) ? schema[key] : [])), ...conditional]) schemaParts(document, member, parts, seen);
   return parts;
 }
+
+// A pattern the contract cannot compile is read as matching, so its schema is still checked.
+const patternMatches = (pattern, name) => {
+  try {
+    return new RegExp(pattern, "u").test(name);
+  } catch {
+    return true;
+  }
+};
+
+// A closed tuple (prefixItems with items: false) bounds the number of items as maxItems does.
+const closedTupleKeyword = (part) => (Array.isArray(part.prefixItems) && part.items === false ? "prefixItems with items: false" : undefined);
 
 /**
  * Why a submit request field limits a value each model declares, or undefined: its contract schema must not bound the
@@ -909,14 +924,18 @@ export function modelLimitedFieldIssue(document, profile) {
     for (const { values, keywords, modelField } of MODEL_LIMITED_VALUES) {
       const limited = values(template);
       if (!limited.length) continue;
-      const keyword = keywords.find((name) => parts.some((part) => Object.hasOwn(part, name)));
+      const keyword = keywords.find((name) => parts.some((part) => Object.hasOwn(part, name))) ?? (keywords.includes("maxItems") ? parts.map(closedTupleKeyword).find(Boolean) : undefined);
       if (keyword) return `${where} limits ${limited.join(", ")} with ${keyword}; remove it, the model's ${modelField} sets the limit`;
     }
     return undefined;
   };
   // A value at one place must satisfy every part that describes it, so the schemas of all parts are read together.
   const together = (schemas) => (schemas.length > 1 ? { allOf: schemas } : schemas[0]);
-  const property = (parts, name) => together(parts.map((part) => resolveLocal(document, part.properties)?.[name]).filter((entry) => entry && typeof entry === "object"));
+  // A named property, the patternProperties it matches, or else additionalProperties: the schemas Ajv applies to it.
+  const property = (parts, name) => together(parts.flatMap((part) => {
+    const named = [resolveLocal(document, part.properties)?.[name], ...Object.entries(part.patternProperties ?? {}).filter(([pattern]) => patternMatches(pattern, name)).map(([, entry]) => entry)].filter((entry) => entry && typeof entry === "object");
+    return named.length ? named : [part.additionalProperties];
+  }).filter((entry) => entry && typeof entry === "object"));
   const item = (parts, index) => together(parts.map((part) => (index !== undefined && Array.isArray(part.prefixItems) ? part.prefixItems[index] : undefined) ?? part.items).filter((entry) => entry && typeof entry === "object"));
   const walk = (template, schema, where) => {
     if (!template || typeof template !== "object" || schema === undefined) return undefined;
@@ -945,6 +964,14 @@ export function modelLimitedFieldIssue(document, profile) {
     const issue = fieldIssue(template, parts, where);
     if (issue) return issue;
     if (template.$map && typeof template.$map === "object") return walk(template.$map.template, item(parts), `${where}[]`);
+    // omitEmpty and coalesce return their arguments as they are, so each argument builds the value at this place.
+    if (template.$call === "omitEmpty" || template.$call === "coalesce") {
+      for (const argument of Array.isArray(template.args) ? template.args : []) {
+        const argumentIssue = walk(argument, schema, where);
+        if (argumentIssue) return argumentIssue;
+      }
+      return undefined;
+    }
     if (template.$call !== "concat") return undefined;
     for (const argument of Array.isArray(template.args) ? template.args : []) {
       const children = Array.isArray(argument) ? argument : [argument];
@@ -957,22 +984,27 @@ export function modelLimitedFieldIssue(document, profile) {
   };
   for (const { template, role, body } of profileTemplateLocations(profile)) {
     if (!["submit", "submitWithImages"].includes(role) || !template || typeof template !== "object") continue;
-    const operationId = profile.operations?.[role];
-    const found = operationId === undefined ? undefined : operationById(document, operationId);
-    if (!found) continue;
-    const where = `operation ${operationId} (${found.method.toUpperCase()} ${found.endpoint})`;
-    if (body) {
-      for (const media of Object.values(found.requestBody?.content ?? {})) {
-        const issue = walk(template, media?.schema, `${where} body`);
+    // The Executor sends the query template with the image operation too.
+    for (const operationRole of body ? [role] : ["submit", "submitWithImages"]) {
+      const operationId = profile.operations?.[operationRole];
+      const found = operationId === undefined ? undefined : operationById(document, operationId);
+      if (!found) continue;
+      const where = `operation ${operationId} (${found.method.toUpperCase()} ${found.endpoint})`;
+      if (body) {
+        for (const media of Object.values(found.requestBody?.content ?? {})) {
+          const issue = walk(template, media?.schema, `${where} body`);
+          if (issue) return issue;
+        }
+        continue;
+      }
+      // An operation's own parameter replaces a path-level one of the same name; a parameter may describe its value
+      // by content instead of schema.
+      const parameters = [...(found.operation.parameters ?? []), ...(found.pathParameters ?? [])].map((parameter) => resolveLocal(document, parameter)).filter((parameter) => parameter?.in === "query");
+      for (const [name, value] of Object.entries(template)) {
+        const parameter = parameters.find((entry) => entry.name === name);
+        const issue = walk(value, parameter?.schema ?? Object.values(parameter?.content ?? {})[0]?.schema, `${where} query parameter ${name}`);
         if (issue) return issue;
       }
-      continue;
-    }
-    // An operation's own parameter replaces a path-level one of the same name.
-    const parameters = [...(found.operation.parameters ?? []), ...(found.pathParameters ?? [])].map((parameter) => resolveLocal(document, parameter)).filter((parameter) => parameter?.in === "query");
-    for (const [name, value] of Object.entries(template)) {
-      const issue = walk(value, parameters.find((entry) => entry.name === name)?.schema, `${where} query parameter ${name}`);
-      if (issue) return issue;
     }
   }
   return undefined;
