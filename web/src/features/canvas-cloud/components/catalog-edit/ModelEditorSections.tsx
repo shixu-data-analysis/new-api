@@ -1401,8 +1401,9 @@ export function ModelReferenceSection(
   const { t } = useTranslation()
   const { draft, set, was, errors, accepted } = props
   const cap = draft.capability
-  if (cap === 'chat.generate') return null
   const video = cap === 'video.generate'
+  // A text model takes reference images only as it declares them (TEXT-IMAGE-INPUT-001); it has no image operations.
+  const text = cap === 'chat.generate'
   const limits = interactionOf(draft).referenceLimits
   const number = (key: string, label: string) => (
     <NumberField
@@ -1763,7 +1764,7 @@ export function ModelReferenceSection(
           ) : null}
         </>
       ) : null}
-      {!video && !media.length ? (
+      {!video && !text && !media.length ? (
         <p className='text-muted-foreground text-xs md:col-span-2'>
           {t(
             'Not available: the Channel configuration does not take reference images, so reference images and camera angle, relight and region edit cannot be turned on.'
@@ -1776,55 +1777,62 @@ export function ModelReferenceSection(
             {t('Reference materials')}
           </p>
           {table}
-          {number(
-            'maxImagesWithResults',
-            t('Reference images plus results, at most')
+          {text ? null : (
+            <>
+              {number(
+                'maxImagesWithResults',
+                t('Reference images plus results, at most')
+              )}
+              <EditField
+                label={t('Camera angle, relight and region edit')}
+                wide
+                error={fieldError(errors, [
+                  'referenceLimits',
+                  'imageOperations',
+                ])}
+                help={
+                  operations['region-edit']
+                    ? t(
+                        'Boxes use a marked image by default. Turn on coordinates only when the model documents bbox support.'
+                      )
+                    : undefined
+                }
+              >
+                {() => (
+                  <div className='flex flex-wrap gap-x-6 gap-y-2'>
+                    {Object.keys(operationLabels).map((operation) => (
+                      <SwitchField
+                        key={operation}
+                        label={operationLabels[operation]}
+                        checked={Boolean(operations[operation])}
+                        onChange={(next) => setOperation(operation, next)}
+                      />
+                    ))}
+                    {operations['region-edit'] ? (
+                      <SwitchField
+                        label={t('Boxes use <bbox> coordinates')}
+                        checked={
+                          operations['region-edit'].compiler ===
+                          REGION_COMPILER.bbox
+                        }
+                        onChange={(next) =>
+                          set(['referenceLimits', 'imageOperations'], {
+                            ...operations,
+                            'region-edit': {
+                              mode: 'prompt',
+                              compiler: next
+                                ? REGION_COMPILER.bbox
+                                : REGION_COMPILER.marked,
+                            },
+                          })
+                        }
+                      />
+                    ) : null}
+                  </div>
+                )}
+              </EditField>
+            </>
           )}
-          <EditField
-            label={t('Camera angle, relight and region edit')}
-            wide
-            error={fieldError(errors, ['referenceLimits', 'imageOperations'])}
-            help={
-              operations['region-edit']
-                ? t(
-                    'Boxes use a marked image by default. Turn on coordinates only when the model documents bbox support.'
-                  )
-                : undefined
-            }
-          >
-            {() => (
-              <div className='flex flex-wrap gap-x-6 gap-y-2'>
-                {Object.keys(operationLabels).map((operation) => (
-                  <SwitchField
-                    key={operation}
-                    label={operationLabels[operation]}
-                    checked={Boolean(operations[operation])}
-                    onChange={(next) => setOperation(operation, next)}
-                  />
-                ))}
-                {operations['region-edit'] ? (
-                  <SwitchField
-                    label={t('Boxes use <bbox> coordinates')}
-                    checked={
-                      operations['region-edit'].compiler ===
-                      REGION_COMPILER.bbox
-                    }
-                    onChange={(next) =>
-                      set(['referenceLimits', 'imageOperations'], {
-                        ...operations,
-                        'region-edit': {
-                          mode: 'prompt',
-                          compiler: next
-                            ? REGION_COMPILER.bbox
-                            : REGION_COMPILER.marked,
-                        },
-                      })
-                    }
-                  />
-                ) : null}
-              </div>
-            )}
-          </EditField>
         </>
       ) : null}
     </EditSection>
@@ -1860,7 +1868,6 @@ export function ModelMediaSection(props: SectionProps & { accepted: Accepts }) {
   const { t } = useTranslation()
   const { draft, accepted, set } = props
   const cap = draft.capability
-  if (cap === 'chat.generate') return null
   const constraints = (interactionOf(draft).mediaConstraints ?? {}) as Record<
     string,
     Record<string, unknown>

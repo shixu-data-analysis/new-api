@@ -29,7 +29,10 @@ const catalogRoot = path.resolve(process.cwd(), '../../pixmiao-catalog')
 describe('Channel form', () => {
   // TEXT-IMAGE-INPUT-001: a chat channel that sends images writes their references, as image and video ones do.
   it('keeps the prompt reference format on a chat channel', () => {
-    const draft = { ...blankChannelDraft('chat.generate'), promptImage: '参考图片{n}' }
+    const draft = {
+      ...blankChannelDraft('chat.generate'),
+      promptImage: '参考图片{n}',
+    }
     const request = (
       buildProfile(draft, null, 'x').advanced as {
         request: { promptReferenceFormat?: unknown }

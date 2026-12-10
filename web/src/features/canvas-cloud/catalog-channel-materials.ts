@@ -242,9 +242,9 @@ export function measuredSupport(draft: ChannelDraft): Accepts {
   if (cached) return cached
   const profile = buildProfile(draft, null, 'measure')
   const kinds =
-    draft.capability === 'image.generate'
-      ? MEASURED.filter(([kind]) => kind === 'reference')
-      : MEASURED
+    draft.capability === 'video.generate'
+      ? MEASURED
+      : MEASURED.filter(([kind]) => kind === 'reference')
   const value: Accepts = Object.fromEntries(
     kinds.map(([kind, sample, marker]) => {
       const request = sampleRequest(draft, profile, sample, {
@@ -272,9 +272,11 @@ export function measuredForProfile(
   if (!profile || !contract) return {}
   const cached = profileMeasures.get(profile)
   if (cached) return cached
-  const value = isModeView(String(profile.kind))
-    ? measuredSupport(channelDraftFrom(profile, contract))
-    : {}
+  // A text Channel may send reference images too (TEXT-IMAGE-INPUT-001), so its models show what it measurably takes.
+  const value =
+    isModeView(String(profile.kind)) || profile.kind === 'chat.generate'
+      ? measuredSupport(channelDraftFrom(profile, contract))
+      : {}
   profileMeasures.set(profile, value)
   return value
 }

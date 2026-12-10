@@ -14,9 +14,11 @@ import {
   exprSegments,
   materialIssues,
   materialsOf,
+  measuredForProfile,
   measuredSupport,
 } from '../catalog-channel-materials'
 import { shapeIssue } from '../catalog-channel-shapes'
+import { chatContract, chatProfile } from './catalog-chat-fixture'
 import { catalogChannel, catalogDraft } from './catalog-fixtures'
 
 const row = (field: string, source: string): RequestRow => ({
@@ -651,5 +653,27 @@ describe('send styles of Catalog Channels', () => {
         built(start)
       )
     }
+  })
+})
+
+// TEXT-IMAGE-INPUT-001: a text model on a Channel that sends images can turn reference images on.
+describe('a text Channel', () => {
+  it('measurably takes reference images when its body sends them, and none otherwise', () => {
+    expect(measuredForProfile(chatProfile, chatContract).reference).toBe(true)
+    const advanced = chatProfile.advanced as {
+      request: { body: Record<string, unknown> }
+    }
+    const textOnly = {
+      ...chatProfile,
+      advanced: {
+        request: {
+          body: {
+            ...advanced.request.body,
+            messages: [{ role: 'user', content: { $ref: 'request.prompt' } }],
+          },
+        },
+      },
+    }
+    expect(measuredForProfile(textOnly, chatContract).reference).toBeFalsy()
   })
 })
