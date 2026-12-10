@@ -26,6 +26,20 @@ describe('catalog check messages an administrator can cause', () => {
     )
   })
 
+  it('asks for a bound when a duration range has neither', () => {
+    expect(
+      catalogEditErrorText(
+        {
+          message:
+            'Model a.publicInteraction.paramSchema.durationRange must set min or max; a model that leaves the length to the upstream declares no range',
+        },
+        t
+      )
+    ).toBe(
+      'Set the shortest or the longest duration; without a range the upstream decides the length'
+    )
+  })
+
   // CATALOG-MODEL-LIMITS-001: a contract limit on a value each model declares cannot be edited on the page.
   it.each([
     [
