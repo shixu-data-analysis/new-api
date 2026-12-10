@@ -68,6 +68,7 @@ export declare function resolveCatalogRequest(input?: { interaction?: CatalogInt
 export declare function promptRequired(referenceLimits: unknown): boolean;
 /** How many images a text model takes: 0 unless it declares supportsImageReference with a positive maxImageReferences. */
 export declare function textModelImageLimit(referenceLimits: unknown): number;
+export declare function modelTakesMedia(capability: string, referenceLimits: unknown, kind: "image" | "video" | "audio"): boolean;
 export declare function declaredDurations(paramSchema: unknown): number[];
 export declare function durationRangeForQuality(paramSchema: unknown, quality: unknown): { min?: number; max?: number; step?: number };
 /** Whether a model offers the output length as a choice: fixed durations or a duration range. */

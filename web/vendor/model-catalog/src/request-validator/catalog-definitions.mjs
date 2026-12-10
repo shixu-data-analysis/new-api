@@ -1,5 +1,5 @@
 /** Catalog definition rules shared by the repository check and Cloud. */
-import { collapsePromptWhitespaceIssue, rewriteFramePromptReferencesIssue, defaultParamsIssues, credentialHeaderName, idempotencyHeaderIssue, imageTokenEstimateIssue, isAspectRatio, isPromptReferenceFormat, profileStatesIssue, videoTokenEstimateIssue, VIDEO_ESTIMATE_METHODS, IMAGE_OUTPUT_ESTIMATE_METHODS, IMAGE_REFERENCE_ESTIMATE_METHODS, PROMPT_TOKENIZERS, REQUEST_VALIDATOR_DURATION_FIELDS, REQUEST_VALIDATOR_MEDIA_CONSTRAINT_FIELDS, REQUEST_VALIDATOR_OPTION_FIELDS, REQUEST_VALIDATOR_OPTION_TYPES, REQUEST_VALIDATOR_OPTION_VALUE_FIELDS, REQUEST_VALIDATOR_PARAM_SCHEMA_FIELDS, REQUEST_VALIDATOR_REFERENCE_LIMIT_FIELDS, TOKEN_USAGE_CATEGORIES, textModelImageLimit, videoQualityShortEdge, videoToolOperation } from "./index.mjs";
+import { collapsePromptWhitespaceIssue, rewriteFramePromptReferencesIssue, defaultParamsIssues, credentialHeaderName, idempotencyHeaderIssue, imageTokenEstimateIssue, isAspectRatio, isPromptReferenceFormat, profileStatesIssue, videoTokenEstimateIssue, VIDEO_ESTIMATE_METHODS, IMAGE_OUTPUT_ESTIMATE_METHODS, IMAGE_REFERENCE_ESTIMATE_METHODS, PROMPT_TOKENIZERS, REQUEST_VALIDATOR_DURATION_FIELDS, REQUEST_VALIDATOR_MEDIA_CONSTRAINT_FIELDS, REQUEST_VALIDATOR_OPTION_FIELDS, REQUEST_VALIDATOR_OPTION_TYPES, REQUEST_VALIDATOR_OPTION_VALUE_FIELDS, REQUEST_VALIDATOR_PARAM_SCHEMA_FIELDS, REQUEST_VALIDATOR_REFERENCE_LIMIT_FIELDS, TOKEN_USAGE_CATEGORIES, modelTakesMedia, videoQualityShortEdge, videoToolOperation } from "./index.mjs";
 
 const ID = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
 const PROFILE_ID = /^[a-z0-9]+(?:[.-][a-z0-9]+)*$/;
@@ -868,23 +868,6 @@ function listedMedia(template, found = new Set()) {
   return found;
 }
 
-const counts = (value) => Number.isInteger(value) && value > 0;
-
-/**
- * The material kinds a model declares it takes: a text model the images textModelImageLimit allows; an image or video
- * model a kind with a positive maximum, a support flag set to true, image-to-video or first and last frames (images), or
- * a video tool (videos). A kind left undeclared is not counted, so only an explicit declaration asks the Profile to send it.
- */
-function declaredMediaKinds(capability, referenceLimits) {
-  const limits = referenceLimits && typeof referenceLimits === "object" ? referenceLimits : {};
-  if (capability === "chat.generate") return textModelImageLimit(limits) > 0 ? ["image"] : [];
-  return [
-    (counts(limits.maxImageReferences) || limits.supportsImageReference === true || limits.supportsImageToVideo === true || limits.supportsStartEndFrames === true) && "image",
-    (counts(limits.maxVideoReferences) || limits.supportsVideoReference === true || Boolean(videoToolOperation(limits))) && "video",
-    (counts(limits.maxAudioReferences) || limits.supportsAudioReference === true) && "audio",
-  ].filter(Boolean);
-}
-
 /**
  * Why a model's Profile cannot send a material kind the model declares it takes, or undefined. The Quote passes such a
  * request; without a delivery the Executor fails it after the Quote (MEDIA_DELIVERY_UNCONFIGURED, as a text model with
@@ -894,7 +877,7 @@ function declaredMediaKinds(capability, referenceLimits) {
 export function modelMediaDeliveryIssue(capability, referenceLimits, profile) {
   const request = profile?.advanced?.request ?? {};
   const sent = [...templateRefs([request.body, request.bodyWithImages, request.query])];
-  for (const kind of declaredMediaKinds(capability, referenceLimits)) {
+  for (const kind of ["image", "video", "audio"].filter((entry) => modelTakesMedia(capability, referenceLimits, entry))) {
     if (!profile?.advanced?.media?.[kind]?.delivery) return `takes ${kind} references, but its Profile ${profile?.id}@${profile?.version} declares no advanced.media.${kind}.delivery`;
     if (!sent.some((ref) => ref === `media.${kind}s` || ref.startsWith(`media.${kind}s.`))) return `takes ${kind} references, but the submit request of its Profile ${profile?.id}@${profile?.version} sends no media.${kind}s`;
   }

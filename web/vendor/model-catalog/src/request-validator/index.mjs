@@ -182,6 +182,30 @@ export function textModelImageLimit(referenceLimits) {
   return limits.supportsImageReference === true && positiveInteger(limits.maxImageReferences) ? limits.maxImageReferences : 0;
 }
 
+const MEDIA_LIMIT_FIELDS = Object.freeze({
+  image: ["supportsImageReference", "maxImageReferences"],
+  video: ["supportsVideoReference", "maxVideoReferences"],
+  audio: ["supportsAudioReference", "maxAudioReferences"],
+});
+
+/**
+ * Whether some request validateCatalogRequest passes can carry a material kind, read from what the model declares: a
+ * text model the images textModelImageLimit allows; otherwise not when its maximum is 0, and only through a declared
+ * way in: the kind's support flag set to true, a positive maximum or minimum the flag does not refuse, image-to-video
+ * or first and last frames (images), or a video tool (videos). A kind left undeclared is not counted. The Catalog's
+ * delivery check reads it, so a Profile sends every kind a request can carry.
+ */
+export function modelTakesMedia(capability, referenceLimits, kind) {
+  const limits = object(referenceLimits);
+  if (capability === "chat.generate") return kind === "image" && textModelImageLimit(limits) > 0;
+  const [flag, maximumField] = MEDIA_LIMIT_FIELDS[kind] ?? [];
+  if (!flag || (nonNegativeInteger(limits[maximumField]) && limits[maximumField] === 0)) return false;
+  if (limits[flag] === true) return true;
+  if (kind === "image" && (limits.supportsImageToVideo === true || limits.supportsStartEndFrames === true)) return true;
+  if (kind === "video" && videoToolOperation(limits)) return true;
+  return limits[flag] !== false && (positiveInteger(limits[maximumField]) || (kind === "image" && positiveInteger(limits.minImageReferences)));
+}
+
 /**
  * The fixed durations a model offers instead of a range (paramSchema.durations), ascending and without repeats; empty when
  * the model declares a range. Request checks, usage estimates and the canvas controls all read the choices through this.
