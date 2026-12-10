@@ -106,7 +106,7 @@ export function durationOptions(schema, quality) {
   const source = object(schema);
   const discrete = declaredDurations(source);
   if (discrete.length) return { values: discrete, discrete: true };
-  if (!declaresDuration(source, quality)) return { values: [], discrete: false };
+  if (!declaresDuration(source)) return { values: [], discrete: false };
   const range = durationRangeForQuality(source, quality);
   const min = Math.max(1, Math.trunc(Number(range.min) || 1));
   const max = Math.max(min, Math.trunc(Number(range.max) || min));

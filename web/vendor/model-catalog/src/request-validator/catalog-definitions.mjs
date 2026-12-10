@@ -429,7 +429,12 @@ function validateParamSchema(raw, location, capability) {
   if (schema.supportsAudioGeneration !== undefined && typeof schema.supportsAudioGeneration !== "boolean") {
     fail(`${location}.supportsAudioGeneration must be a boolean`);
   }
-  if (schema.durationRange !== undefined) validateDurationRange(schema.durationRange, `${location}.durationRange`);
+  if (schema.durationRange !== undefined) {
+    const range = validateDurationRange(schema.durationRange, `${location}.durationRange`);
+    // A range without bounds offers no length (declaresDuration), so it must not look like one; quality overrides may
+    // then name only the bounds they change.
+    if (range.min === undefined && range.max === undefined) fail(`${location}.durationRange must set min or max; a model that leaves the length to the upstream declares no range`);
+  }
   if (schema.durationRangeByQuality !== undefined) {
     const byQuality = object(schema.durationRangeByQuality, `${location}.durationRangeByQuality`);
     if (Object.keys(byQuality).length === 0) fail(`${location}.durationRangeByQuality must not be empty`);
