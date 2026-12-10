@@ -10422,6 +10422,8 @@
     "It must be a positive integer": "It must be a positive integer",
     "It must be a non-negative integer": "It must be a non-negative integer",
     "It must be a positive number": "It must be a positive number",
+    "Model {{key}} is priced per second but no longer declares a duration.": "Model {{key}} is priced per second but no longer declares a duration.",
+    "Change its billing unit on the pricing page first, or declare durations.": "Change its billing unit on the pricing page first, or declare durations.",
     "Fill in the fewest prompt characters: 1 or more when the upstream needs a prompt, 0 when it takes none": "Fill in the fewest prompt characters: 1 or more when the upstream needs a prompt, 0 when it takes none",
     "Set the shortest or the longest duration; without a range the upstream decides the length": "Set the shortest or the longest duration; without a range the upstream decides the length",
     "The API contract limits the duration, which each model declares itself; import a Catalog without this limit": "The API contract limits the duration, which each model declares itself; import a Catalog without this limit",

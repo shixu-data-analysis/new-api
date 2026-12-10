@@ -10395,6 +10395,8 @@
     "Text (as it is)": "テキスト（そのまま）",
     "Text (lowercase)": "テキスト（小文字）",
     "Text (uppercase)": "テキスト（大文字）",
+    "Model {{key}} is priced per second but no longer declares a duration.": "モデル {{key}} は秒単位で課金されていますが、新しい定義では長さを宣言していません。",
+    "Change its billing unit on the pricing page first, or declare durations.": "先に料金ページで課金単位を変更するか、長さを宣言してください。",
     "Fill in the fewest prompt characters: 1 or more when the upstream needs a prompt, 0 when it takes none": "プロンプトの最小文字数を入力してください。上流がプロンプトを必要とする場合は 1 以上、不要な場合は 0 です",
     "Set the shortest or the longest duration; without a range the upstream decides the length": "最短または最長の長さを入力してください。範囲を指定しない場合、長さは上流が決めます",
     "The API contract limits the duration, which each model declares itself; import a Catalog without this limit": "API 契約が長さを制限しています。長さは各モデルが宣言するため、この制限を外したカタログを取り込んでください",

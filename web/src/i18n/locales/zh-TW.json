@@ -10395,6 +10395,8 @@
     "Text (as it is)": "文字（原樣）",
     "Text (lowercase)": "文字（轉小寫）",
     "Text (uppercase)": "文字（轉大寫）",
+    "Model {{key}} is priced per second but no longer declares a duration.": "模型 {{key}} 按秒計價，但新定義不再宣告時長。",
+    "Change its billing unit on the pricing page first, or declare durations.": "請先在定價頁修改計費單位，或宣告時長。",
     "Fill in the fewest prompt characters: 1 or more when the upstream needs a prompt, 0 when it takes none": "請填寫提示詞最少字數：上游需要提示詞時填 1 或以上，不需要時填 0",
     "Set the shortest or the longest duration; without a range the upstream decides the length": "請填寫最短或最長時長；不填時長範圍表示時長由上游決定",
     "The API contract limits the duration, which each model declares itself; import a Catalog without this limit": "介面契約限制了時長，時長由各模型自行宣告；請匯入去掉這項限制的目錄包",
