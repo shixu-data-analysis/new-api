@@ -301,12 +301,17 @@ export function catalogPlanDiagnosticText(
       }
     case 'CATALOG_COMBINED_INVALID':
       return {
-        message: t(
-          'The kept administrator versions do not pass the catalog check together with this Bundle: {{detail}}',
-          { detail: params.detail }
-        ),
+        message: params.modelKey
+          ? t(
+              'Model {{model}} does not pass the catalog check together with this Bundle: {{detail}}',
+              { model: modelName(), detail: params.detail }
+            )
+          : t(
+              'The kept administrator versions do not pass the catalog check together with this Bundle: {{detail}}',
+              { detail: params.detail }
+            ),
         remedy: t(
-          'Select the Bundle version of the administrator-changed objects, or change the Bundle.'
+          'Select the Bundle version of the administrator-changed objects, change the model the Bundle carries along, or change the Bundle.'
         ),
       }
     case 'MODEL_PER_SECOND_PRICE_WITHOUT_DURATION':
