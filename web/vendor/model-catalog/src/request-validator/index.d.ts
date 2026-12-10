@@ -85,7 +85,6 @@ export declare function sourceVideoLengthProblem(paramSchema: unknown, durationM
 export declare function videoUpscaleTierBlock(upscale: unknown, quality: unknown, widthPx: unknown, heightPx: unknown): VideoUpscaleTierBlock | undefined;
 export declare function profileStatesIssue(states: unknown): string | undefined;
 export type PromptReferenceFormat = Readonly<Record<CatalogMediaKind, string>>;
-export declare const PROMPT_REFERENCE_FORMAT_KINDS: readonly string[];
 export declare function isPromptReferenceFormat(value: unknown): value is PromptReferenceFormat;
 export declare const PROMPT_WHITESPACE_KINDS: readonly string[];
 export declare function collapsePromptWhitespaceIssue(value: unknown, kind: unknown): string | undefined;

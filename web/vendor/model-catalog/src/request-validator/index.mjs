@@ -1,5 +1,5 @@
 /** Catalog-driven request validation shared by browser and server runtimes. */
-export const REQUEST_VALIDATOR_VERSION = "1.20.0";
+export const REQUEST_VALIDATOR_VERSION = "1.21.0";
 export const REQUEST_VALIDATOR_VECTORS_SHA256 = "57734f70ab5180c4a54c18354cc9fdd3baedbbf0a8e55b66a6f6a49b8addb4a3";
 
 export const CatalogRequestIssueCode = Object.freeze({
@@ -499,8 +499,8 @@ export function validateCatalogRequest({ model, interaction, request = {} } = {}
 }
 
 // Adapter Profile request options shared by the Catalog validation script, the Cloud import and Executor, and the App
-// Profile compiler. Each caller decides which Profile kinds may declare a prompt reference format.
-export const PROMPT_REFERENCE_FORMAT_KINDS = Object.freeze(["image.generate", "video.generate"]);
+// Profile compiler. Any Profile kind may declare a prompt reference format: a chat Profile that sends images writes their
+// references too (TEXT-IMAGE-INPUT-001), as the local text executor does.
 const PROMPT_REFERENCE_MEDIA = Object.freeze(["image", "video", "audio"]);
 // Headers the Cloud Executor sets itself, and transport-control or hop-by-hop headers that would change the target host
 // or the transport.
