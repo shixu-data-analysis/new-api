@@ -9,6 +9,8 @@ License, or (at your option) any later version.
 // A video or image Channel is filled in by canvas mode: how the prompt and materials are sent (by field, in one list, or
 // by an expression), which materials each mode takes, and what each item looks like. The request rows stay what is
 // stored; these functions read and change them on a working copy of the draft, which the form then keeps.
+import { promptRequired } from '@pixmiao/model-catalog/request-validator'
+
 import {
   buildProfile,
   channelDraftFrom,
@@ -1492,13 +1494,11 @@ export function materialIssues(
     }
   }
   if (anyExprIssue || !draft.submit.path.trim()) return issues
-  // Models that need a prompt need it in every request.
+  // Models that need a prompt need it in every request; a model needs one unless it declares 0 (the shared promptRequired).
   const prompted = bodies.some((body) =>
     materialsOf(draft, body).promptOmitted()
   )
-    ? models.filter(
-        (model) => Number(model.limits?.minPromptCharacters ?? 0) > 0
-      )
+    ? models.filter((model) => promptRequired(model.limits))
     : []
   if (prompted.length) {
     issues.push({
