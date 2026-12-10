@@ -783,7 +783,7 @@ function operationById(document, operationId) {
     for (const [method, operation] of Object.entries(pathItem ?? {})) {
       if (!HTTP_METHODS.has(method.toLowerCase()) || operation?.operationId !== operationId) continue;
       const requestBody = operation.requestBody && typeof operation.requestBody.$ref === "string" ? localReference(document, operation.requestBody.$ref) : operation.requestBody;
-      return { endpoint, method, requestBody };
+      return { endpoint, method, operation, requestBody };
     }
   }
   return undefined;
@@ -825,6 +825,101 @@ export function profileCredentialIssue(document, profile) {
   for (const { template, path, role, body } of profileTemplateLocations(profile)) {
     const field = body && template && typeof template === "object" ? fieldOf(role) : undefined;
     if (field !== undefined && Object.hasOwn(template, field)) return `${path.slice(1).replaceAll("/", ".")} writes the credential field ${field} of operation ${profile.operations[role]}; the Executor fills it`;
+  }
+  return undefined;
+}
+
+// A request value whose limits each model declares, the contract keywords that would limit it again, and the model
+// field that holds the limit. Models sharing a contract take different lengths, counts and prompt sizes, so a limit in
+// the contract refuses a model that declares more before sending (PROD 2026-12-10: 45 s against a shared 30 s maximum).
+const MEDIA_REFS = ["media.images", "media.videos", "media.audios"];
+
+function templateRefs(template, found = new Set()) {
+  if (Array.isArray(template)) for (const item of template) templateRefs(item, found);
+  else if (template && typeof template === "object") {
+    if (typeof template.$ref === "string") found.add(template.$ref);
+    for (const value of Object.values(template)) templateRefs(value, found);
+  }
+  return found;
+}
+
+/**
+ * The reference materials a field's template lists, by their template names: the field is the materials themselves, a
+ * $map over them, or a function of such lists (omitEmpty, concat …). A literal array is a fixed structure, such as one
+ * message whose parts list the materials, so its own length is not a count of materials.
+ */
+function listedMedia(template, found = new Set()) {
+  if (!template || typeof template !== "object" || Array.isArray(template)) return found;
+  if (MEDIA_REFS.includes(template.$ref)) found.add(template.$ref);
+  if (template.$map && typeof template.$map === "object") for (const ref of templateRefs(template.$map.from)) if (MEDIA_REFS.includes(ref)) found.add(ref);
+  if (typeof template.$call === "string") for (const argument of Array.isArray(template.args) ? template.args : []) listedMedia(argument, found);
+  return found;
+}
+
+const MODEL_LIMITED_VALUES = [
+  { values: (template) => [...templateRefs(template)].filter((ref) => ref === "request.durationSeconds"), keywords: ["minimum", "maximum", "exclusiveMinimum", "exclusiveMaximum", "multipleOf", "enum", "const"], modelField: "paramSchema.durationRange or paramSchema.durations" },
+  { values: (template) => [...listedMedia(template)], keywords: ["minItems", "maxItems"], modelField: "referenceLimits" },
+  { values: (template) => [...templateRefs(template)].filter((ref) => ref === "request.prompt"), keywords: ["minLength", "maxLength"], modelField: "referenceLimits.minPromptCharacters and maxPromptCharacters" },
+];
+
+const isTemplateExpression = (value) => Boolean(value) && typeof value === "object" && !Array.isArray(value) && Object.keys(value).some((key) => key.startsWith("$"));
+
+/**
+ * Why a submit request field limits a value each model declares, or undefined: its contract schema must not bound the
+ * duration, the number of reference materials or the prompt length, because the model's own declaration is the one
+ * limit and the request validator applies it before the Quote. Reads the submit body and query templates field by field;
+ * a template expression that builds the whole body names no fields, as in profileCredentialIssue.
+ */
+export function modelLimitedFieldIssue(document, profile) {
+  const resolve = (value) => (value && typeof value === "object" && typeof value.$ref === "string" ? localReference(document, value.$ref) : value);
+  const schemaParts = (schema, parts = []) => {
+    const resolved = resolve(schema);
+    if (!resolved || typeof resolved !== "object") return parts;
+    parts.push(resolved);
+    for (const key of ["allOf", "oneOf", "anyOf"]) for (const member of Array.isArray(resolved[key]) ? resolved[key] : []) schemaParts(member, parts);
+    return parts;
+  };
+  const fieldIssue = (template, schema, where) => {
+    for (const { values, keywords, modelField } of MODEL_LIMITED_VALUES) {
+      const limited = values(template);
+      if (!limited.length) continue;
+      const keyword = keywords.find((name) => schemaParts(schema).some((part) => Object.hasOwn(part, name)));
+      if (keyword) return `${where} limits ${limited.join(", ")} with ${keyword}; remove it, the model's ${modelField} sets the limit`;
+    }
+    return undefined;
+  };
+  // A plain object in the body template is a nested object of fields; anything else is one field's value.
+  const bodyIssue = (template, schema, where, prefix = "") => {
+    for (const [name, value] of Object.entries(template)) {
+      const property = schemaParts(schema).map((part) => resolve(part.properties)?.[name]).find((entry) => entry !== undefined);
+      if (property === undefined) continue;
+      const path = `${prefix}${name}`;
+      const issue = value && typeof value === "object" && !Array.isArray(value) && !isTemplateExpression(value)
+        ? bodyIssue(value, property, where, `${path}.`)
+        : fieldIssue(value, property, `${where} body field ${path}`);
+      if (issue) return issue;
+    }
+    return undefined;
+  };
+  for (const { template, role, body } of profileTemplateLocations(profile)) {
+    if (!["submit", "submitWithImages"].includes(role) || !template || typeof template !== "object" || isTemplateExpression(template)) continue;
+    const operationId = profile.operations?.[role];
+    const found = operationId === undefined ? undefined : operationById(document, operationId);
+    if (!found) continue;
+    const where = `operation ${operationId} (${found.method.toUpperCase()} ${found.endpoint})`;
+    if (body) {
+      for (const media of Object.values(found.requestBody?.content ?? {})) {
+        const issue = bodyIssue(template, media?.schema, where);
+        if (issue) return issue;
+      }
+      continue;
+    }
+    const parameters = (found.operation.parameters ?? []).map(resolve).filter((parameter) => parameter?.in === "query");
+    for (const [name, value] of Object.entries(template)) {
+      const parameter = parameters.find((entry) => entry.name === name);
+      const issue = parameter ? fieldIssue(value, parameter.schema, `${where} query parameter ${name}`) : undefined;
+      if (issue) return issue;
+    }
   }
   return undefined;
 }
@@ -1011,6 +1106,8 @@ export function validateCatalogDefinitions(read, options = {}) {
     if (pollBodyOperation) fail(`${file}: ${pollBodyOperation}`);
     const credentialProblem = profileCredentialIssue(api.document, profile);
     if (credentialProblem) fail(`${file}: ${credentialProblem}`);
+    const limitProblem = modelLimitedFieldIssue(api.document, profile);
+    if (limitProblem) fail(`${file}: ${limitProblem}`);
     if (profile.securityScheme && !Object.hasOwn(api.schemes, profile.securityScheme)) fail(`${file} references missing security scheme ${profile.securityScheme}`);
     const request = profile.advanced?.request ?? {};
     const idempotencyIssue = Object.hasOwn(request, "idempotencyHeader") ? idempotencyHeaderIssue(request.idempotencyHeader, profile.workflow, credentialHeaderName(api.schemes, profile.securityScheme)) : undefined;

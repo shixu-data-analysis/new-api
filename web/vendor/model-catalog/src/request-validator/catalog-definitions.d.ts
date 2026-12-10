@@ -25,6 +25,7 @@ export declare function pollBodyOperationIssue(document: unknown, operationId: s
 export declare function profileTemplateLocations(profile: unknown): Array<{ template: unknown; path: string; role: "submit" | "submitWithImages" | "poll" | "prepareAsset"; body: boolean }>;
 /** Why a Profile cannot send the key its contract takes in a request body field (no securityScheme, or a template writing the field), or undefined. */
 export declare function profileCredentialIssue(document: unknown, profile: unknown): string | undefined;
+export declare function modelLimitedFieldIssue(document: unknown, profile: unknown): string | undefined;
 /** The first problem of a Profile's `advanced.request.pollBody`, or undefined when it is valid or absent. */
 export declare function pollBodyIssue(value: unknown, location?: string): string | undefined;
 /** The first problem of the `businessCode` of a Profile's `advanced.response`, streaming included, or undefined when it is valid or absent. */
