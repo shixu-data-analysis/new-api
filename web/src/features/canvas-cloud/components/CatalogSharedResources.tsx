@@ -92,7 +92,7 @@ const emptySharedFilters: SharedFilters = { resourceType: 'ALL', change: 'ALL' }
 function matchesSharedFilters(
   change: CatalogSharedChange,
   filters: SharedFilters,
-  decisions: ModelCatalogDecision[] = []
+  decisions: ModelCatalogDecision[]
 ): boolean {
   const kind = catalogSharedChangeKind(change, decisions)
   return (
