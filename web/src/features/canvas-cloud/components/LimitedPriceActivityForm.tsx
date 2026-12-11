@@ -36,6 +36,7 @@ import {
 } from '../lib/token-rate-summary'
 import { pricingScopeLabel } from '../pricing-scope-label'
 import type {
+  CanvasBillingUnit,
   CanvasInputSurcharge,
   CanvasInputSurchargeCny,
   CanvasModelPricingPriceSnapshot,
@@ -713,6 +714,7 @@ const billingUnitPointsKey = {
   REQUEST: 'points per request',
   SECOND: 'points per second',
   MILLION_TOKENS: 'points per million tokens',
+  THOUSAND_CHARACTERS: 'points per thousand characters',
 } as const
 
 const specialRateLabelKey: Record<TokenRateKey, string> = {
@@ -729,7 +731,7 @@ const specialRateLabelKey: Record<TokenRateKey, string> = {
 function regularPriceComparison(
   regular: string,
   special: string,
-  billingUnit: 'REQUEST' | 'SECOND' | 'MILLION_TOKENS',
+  billingUnit: CanvasBillingUnit,
   t: (key: string, values?: Record<string, unknown>) => string
 ): string | null {
   const regularValue = fixedDecimal(regular)

@@ -1,0 +1,153 @@
+/*
+Copyright (C) 2023-2026 QuantumNous
+
+This program is free software: you can redistribute it and/or modify
+it under the terms of the GNU Affero General Public License as
+published by the Free Software Foundation, either version 3 of the
+License, or (at your option) any later version.
+
+This program is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+GNU Affero General Public License for more details.
+
+You should have received a copy of the GNU Affero General Public License
+along with this program. If not, see <https://www.gnu.org/licenses/>.
+
+For commercial licensing, please contact support@quantumnous.com
+*/
+import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { useState } from 'react'
+import { describe, expect, it } from 'vitest'
+
+import { writePath, type SentFields } from '../../catalog-edit-logic'
+import type { CatalogModelDefinition } from '../../catalog-edit-types'
+import { ModelParametersSection } from '../catalog-edit/ModelEditorSections'
+
+// AUDIO-GENERATE-001: a field the user writes freely, such as the emotion of a read line, with suggestions.
+const sent: SentFields = {
+  aspectRatio: [],
+  quality: [],
+  apiQuality: [],
+  durationSeconds: [],
+  generateAudio: [],
+  watermark: [],
+  batchSize: [],
+  background: [],
+  modelFields: [{ key: 'emotion', field: 'emotion', type: 'string' }],
+}
+
+function audioModel(
+  paramSchema: Record<string, unknown>,
+  defaultParams: Record<string, unknown>
+) {
+  return {
+    productKey: 'test.audio',
+    displayName: 'Test audio',
+    capability: 'audio.generate',
+    release: {
+      channelId: 'test.channel',
+      execution: { providerModel: { modelId: 'test-audio' } },
+      publicInteraction: { paramSchema, defaultParams, referenceLimits: {} },
+    },
+  } as unknown as CatalogModelDefinition
+}
+
+function renderParameters(initial: CatalogModelDefinition) {
+  const latest: { draft: CatalogModelDefinition } = { draft: initial }
+  function Harness() {
+    const [draft, setDraft] = useState(initial)
+    latest.draft = draft
+    return (
+      <ModelParametersSection
+        draft={draft}
+        base={null}
+        sent={sent}
+        catalogValues={() => []}
+        errors={{}}
+        set={(keys, value) =>
+          setDraft((current) =>
+            writePath(
+              current,
+              ['release', 'publicInteraction', ...keys].join('\u0000'),
+              value
+            )
+          )
+        }
+        was={() => undefined}
+      />
+    )
+  }
+  render(<Harness />)
+  return {
+    schema: () => latest.draft.release.publicInteraction.paramSchema,
+    defaults: () => latest.draft.release.publicInteraction.defaultParams,
+  }
+}
+
+describe('a field the user writes', () => {
+  it('turns a fixed value into the default text', async () => {
+    const view = renderParameters(audioModel({}, { emotion: 'calm' }))
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Let the user write' })
+    )
+    expect(view.schema().options).toEqual([
+      { key: 'emotion', label: 'emotion', type: 'text', maxLength: 100 },
+    ])
+    expect(view.defaults().emotion).toBe('calm')
+    expect(screen.getByLabelText('Default text')).toHaveValue('calm')
+  })
+
+  it('edits the default text, the limit and the suggestions', async () => {
+    const view = renderParameters(
+      audioModel(
+        {
+          options: [
+            { key: 'emotion', label: 'Emotion', type: 'text', maxLength: 100 },
+          ],
+        },
+        { emotion: 'calm' }
+      )
+    )
+    await userEvent.clear(screen.getByLabelText('Maximum characters'))
+    await userEvent.type(screen.getByLabelText('Maximum characters'), '200')
+    await userEvent.type(screen.getByLabelText('Default text'), ' voice')
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Add a suggestion' })
+    )
+    await userEvent.type(screen.getByLabelText('Suggested text'), 'happy')
+    expect(view.schema().options).toEqual([
+      {
+        key: 'emotion',
+        label: 'Emotion',
+        type: 'text',
+        maxLength: 200,
+        values: [{ value: 'happy', label: '' }],
+      },
+    ])
+    expect(view.defaults().emotion).toBe('calm voice')
+    await userEvent.click(screen.getByRole('button', { name: 'Delete' }))
+    expect(view.schema().options).toEqual([
+      { key: 'emotion', label: 'Emotion', type: 'text', maxLength: 200 },
+    ])
+  })
+
+  it('goes back to a fixed value without its default text', async () => {
+    const view = renderParameters(
+      audioModel(
+        {
+          options: [
+            { key: 'emotion', label: 'Emotion', type: 'text', maxLength: 100 },
+          ],
+        },
+        { emotion: 'calm' }
+      )
+    )
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Use a fixed value' })
+    )
+    expect(view.schema().options).toBeUndefined()
+    expect(view.defaults().emotion).toBeUndefined()
+  })
+})

@@ -840,6 +840,24 @@ export function withChatStreaming(
   }
 }
 
+// The reference media a Channel of each generation type takes; a text Channel takes none.
+export const CHANNEL_MEDIA_KINDS: Record<
+  string,
+  ReadonlyArray<'image' | 'video' | 'audio'>
+> = {
+  'image.generate': ['image'],
+  'video.generate': ['image', 'video', 'audio'],
+  'audio.generate': ['audio'],
+}
+
+// The reference media a model of each generation type takes: a text model takes images inside its messages.
+export function modelMediaKinds(
+  capability: string
+): ReadonlyArray<'image' | 'video' | 'audio'> {
+  if (capability === 'chat.generate') return ['image']
+  return CHANNEL_MEDIA_KINDS[capability] ?? []
+}
+
 export function blankChannelDraft(capability: string): ChannelDraft {
   const isChat = capability === 'chat.generate'
   const isImage = capability === 'image.generate'
@@ -1235,8 +1253,7 @@ export function buildProfile(
   }
   if (draft.capability !== 'chat.generate') {
     const media = (advanced.media ??= {}) as CatalogJson
-    for (const kind of ['image', 'video', 'audio'] as const) {
-      if (draft.capability !== 'video.generate' && kind !== 'image') continue
+    for (const kind of CHANNEL_MEDIA_KINDS[draft.capability] ?? []) {
       const current = (media[kind] ?? {}) as CatalogJson
       const { prepare: storedPrepare, ...rest } = current
       const prepare =
@@ -1838,18 +1855,11 @@ export function channelIssues(
     }
   }
   // A file can only travel in a multipart body; the operation that carries references is the one that matters.
-  const kindsOfCapability =
-    draft.capability === 'video.generate'
-      ? (['image', 'video', 'audio'] as const)
-      : (['image'] as const)
-  if (
-    draft.capability !== 'chat.generate' &&
-    (draft.images ?? draft.submit).format !== 'multipart/form-data'
-  ) {
+  if ((draft.images ?? draft.submit).format !== 'multipart/form-data') {
     const key = draft.images
       ? 'With "File upload", the format of the submit with reference images must be "File form"; otherwise use a public address'
       : 'With "File upload", the format of the submit path must be "File form"; otherwise use a public address'
-    for (const kind of kindsOfCapability) {
+    for (const kind of CHANNEL_MEDIA_KINDS[draft.capability] ?? []) {
       if (delivery[kind] === 'multipart-file') {
         issues.push({ path: `media.${kind}`, key })
       }

@@ -11380,6 +11380,25 @@
     "{{code}}: the upstream refused the request; the task sends it again after {{seconds}} s, up to {{times}} times, and fails if it is still refused (from {{path}})": "{{code}} : l’amont a refusé la requête ; la tâche la renvoie après {{seconds}} s, jusqu’à {{times}} fois, et échoue si elle est encore refusée (depuis {{path}})",
     "Processing time kept before the deadline (milliseconds)": "Temps de traitement réservé avant l’échéance (millisecondes)",
     "No submission starts later than the execution deadline less this time, so the upstream can finish what it accepts. Empty follows the default; a synchronous interface then keeps its request timeout.": "Aucune soumission ne commence après l’échéance d’exécution moins ce temps, afin que l’amont termine ce qu’il accepte. Vide suit la valeur par défaut ; une interface synchrone garde alors son délai de requête.",
-    "Keep less time than the execution deadline": "Réservez moins de temps que l’échéance d’exécution"
+    "Keep less time than the execution deadline": "Réservez moins de temps que l’échéance d’exécution",
+    "per thousand characters": "par millier de caractères",
+    "points per thousand characters": "points par millier de caractères",
+    "characters": "caractères",
+    "audio.generate": "Génération audio",
+    "Audio generation": "Génération audio",
+    "Audio order": "Ordre de l'audio",
+    "Audio {{count}}": "Audio {{count}}",
+    "No published audio models": "Aucun modèle audio publié",
+    "{{count}} audio models": "{{count}} modèles audio",
+    "Generic audio icon": "Audio",
+    "Maximum characters": "Nombre maximal de caractères",
+    "Default text": "Texte par défaut",
+    "Suggestions are shown on the canvas as common choices; the user can still write other text.": "Les suggestions apparaissent sur le canevas comme choix courants ; l'utilisateur peut toujours écrire un autre texte.",
+    "Suggested text": "Texte suggéré",
+    "Add a suggestion": "Ajouter une suggestion",
+    "Use a fixed value": "Utiliser une valeur fixe",
+    "Let the user write": "Laisser l'utilisateur écrire",
+    "Not available: the Channel configuration does not take reference audio.": "Indisponible : la configuration du canal n'accepte pas d'audio de référence.",
+    "thousand characters": "millier de caractères"
   }
 }

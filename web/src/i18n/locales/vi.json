@@ -11380,6 +11380,25 @@
     "{{code}}: the upstream refused the request; the task sends it again after {{seconds}} s, up to {{times}} times, and fails if it is still refused (from {{path}})": "{{code}}: phía trên đã từ chối yêu cầu; tác vụ sẽ gửi lại sau {{seconds}} giây, tối đa {{times}} lần, và thất bại nếu vẫn bị từ chối (từ {{path}})",
     "Processing time kept before the deadline (milliseconds)": "Thời gian xử lý dành trước hạn (mili giây)",
     "No submission starts later than the execution deadline less this time, so the upstream can finish what it accepts. Empty follows the default; a synchronous interface then keeps its request timeout.": "Không lần gửi nào bắt đầu muộn hơn hạn thực thi trừ đi khoảng thời gian này, để phía trên xử lý xong yêu cầu đã nhận. Để trống thì theo mặc định; giao diện đồng bộ khi đó dùng thời gian chờ yêu cầu của nó.",
-    "Keep less time than the execution deadline": "Thời gian dành trước phải ngắn hơn hạn thực thi"
+    "Keep less time than the execution deadline": "Thời gian dành trước phải ngắn hơn hạn thực thi",
+    "per thousand characters": "mỗi nghìn ký tự",
+    "points per thousand characters": "điểm mỗi nghìn ký tự",
+    "characters": "ký tự",
+    "audio.generate": "Tạo âm thanh",
+    "Audio generation": "Tạo âm thanh",
+    "Audio order": "Thứ tự âm thanh",
+    "Audio {{count}}": "Âm thanh {{count}}",
+    "No published audio models": "Chưa có mô hình âm thanh đã xuất bản",
+    "{{count}} audio models": "{{count}} mô hình âm thanh",
+    "Generic audio icon": "Âm thanh",
+    "Maximum characters": "Số ký tự tối đa",
+    "Default text": "Văn bản mặc định",
+    "Suggestions are shown on the canvas as common choices; the user can still write other text.": "Gợi ý hiển thị trên canvas như các lựa chọn thường dùng; người dùng vẫn có thể viết văn bản khác.",
+    "Suggested text": "Văn bản gợi ý",
+    "Add a suggestion": "Thêm gợi ý",
+    "Use a fixed value": "Dùng giá trị cố định",
+    "Let the user write": "Để người dùng viết",
+    "Not available: the Channel configuration does not take reference audio.": "Không khả dụng: cấu hình kênh không nhận âm thanh tham chiếu.",
+    "thousand characters": "nghìn ký tự"
   }
 }

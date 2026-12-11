@@ -11380,6 +11380,25 @@
     "{{code}}: the upstream refused the request; the task sends it again after {{seconds}} s, up to {{times}} times, and fails if it is still refused (from {{path}})": "{{code}}：上游拒绝了请求；任务会在 {{seconds}} 秒后重新提交，最多 {{times}} 次，仍被拒才失败（取自 {{path}}）",
     "Processing time kept before the deadline (milliseconds)": "截止前保留的处理时间（毫秒）",
     "No submission starts later than the execution deadline less this time, so the upstream can finish what it accepts. Empty follows the default; a synchronous interface then keeps its request timeout.": "任何提交都不晚于执行期限减去这段时间，让服务商能处理完已接受的任务。留空跟随默认值；同步接口此时取其请求超时。",
-    "Keep less time than the execution deadline": "保留时间须短于执行期限"
+    "Keep less time than the execution deadline": "保留时间须短于执行期限",
+    "per thousand characters": "每千字",
+    "points per thousand characters": "积分／千字",
+    "characters": "字",
+    "audio.generate": "音频生成",
+    "Audio generation": "音频生成",
+    "Audio order": "音频顺序",
+    "Audio {{count}}": "音频 {{count}}",
+    "No published audio models": "暂无已发布的音频模型",
+    "{{count}} audio models": "{{count}} 个音频模型",
+    "Generic audio icon": "音频",
+    "Maximum characters": "最多字数",
+    "Default text": "默认文字",
+    "Suggestions are shown on the canvas as common choices; the user can still write other text.": "建议在画布上作为常用选项显示；用户仍可写其他文字。",
+    "Suggested text": "建议文字",
+    "Add a suggestion": "添加建议",
+    "Use a fixed value": "使用固定值",
+    "Let the user write": "让用户填写",
+    "Not available: the Channel configuration does not take reference audio.": "不可用：接口配置不接收参考音频。",
+    "thousand characters": "千字"
   }
 }

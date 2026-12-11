@@ -105,6 +105,7 @@ const typeOrderKeys: Record<PresentationCapability, string> = {
   'image.generate': 'Image order',
   'video.generate': 'Video order',
   'chat.generate': 'Chat order',
+  'audio.generate': 'Audio order',
 }
 
 function draftReducer(

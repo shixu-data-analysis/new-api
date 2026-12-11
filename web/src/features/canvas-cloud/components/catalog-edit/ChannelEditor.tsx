@@ -21,6 +21,7 @@ import { Textarea } from '@/components/ui/textarea'
 import {
   blankChannelDraft,
   buildContract,
+  CHANNEL_MEDIA_KINDS,
   buildProfile,
   channelDraftFrom,
   channelIssues,
@@ -44,7 +45,11 @@ import {
   publishCatalogEdit,
   type CatalogEditPlan,
 } from '../../catalog-edit-api'
-import { contractOfProfile, profileOfChannel } from '../../catalog-edit-logic'
+import {
+  CAPABILITY_NAME_KEYS,
+  contractOfProfile,
+  profileOfChannel,
+} from '../../catalog-edit-logic'
 import type {
   CatalogEditDraft,
   CatalogEditDraftModel,
@@ -128,14 +133,6 @@ export function ChannelEditor(props: {
       options={optionsQuery.data}
     />
   )
-}
-
-const MEDIA_KINDS: Record<
-  string,
-  ReadonlyArray<'image' | 'video' | 'audio'>
-> = {
-  'video.generate': ['image', 'video', 'audio'],
-  'image.generate': ['image'],
 }
 
 function LoadedChannelEditor(props: {
@@ -607,13 +604,7 @@ function LoadedChannelEditor(props: {
       <ModelPublishPreview
         plan={plan}
         title={t('New Channel configuration')}
-        capability={
-          {
-            'image.generate': t('Image generation'),
-            'video.generate': t('Video generation'),
-            'chat.generate': t('Text generation'),
-          }[draft.capability] ?? ''
-        }
+        capability={t(CAPABILITY_NAME_KEYS[draft.capability])}
         sourceLabel={t('Admin new')}
         modelKey={null}
         changes={[]}
@@ -674,20 +665,15 @@ function LoadedChannelEditor(props: {
   if (mode.kind === 'edit') {
     title = t('Edit Channel configuration · {{id}}', { id: mode.channelId })
   }
-  const capabilityNames: Record<string, string> = {
-    'image.generate': t('Image generation'),
-    'video.generate': t('Video generation'),
-    'chat.generate': t('Text generation'),
-  }
   const summary = isEdit
     ? [
-        capabilityNames[draft.capability],
+        t(CAPABILITY_NAME_KEYS[draft.capability]),
         t('Current v{{version}}', {
           version: String(baseProfile?.version ?? ''),
         }),
         t('{{count}} models in use', { count: onChannel.length }),
       ].join(' · ')
-    : capabilityNames[draft.capability]
+    : t(CAPABILITY_NAME_KEYS[draft.capability])
   const isChat = draft.capability === 'chat.generate'
   const polls = draft.workflow !== 'sync'
   const ready =
@@ -750,7 +736,7 @@ function LoadedChannelEditor(props: {
       'Uploads the material to the upstream first; the request sends the ID the upstream returned. The call method must be "Upload materials, then asynchronous".'
     ),
   }
-  const mediaKinds = MEDIA_KINDS[draft.capability] ?? []
+  const mediaKinds = CHANNEL_MEDIA_KINDS[draft.capability] ?? []
   const kindLabels = { image: t('Image'), video: t('Video'), audio: t('Audio') }
   const assetKinds = (['image', 'video', 'audio'] as const).filter(
     (kind) => draft.media[kind] === 'provider-asset'
@@ -1060,10 +1046,11 @@ function LoadedChannelEditor(props: {
             options: catalog.bundle.channels.map((channel) => ({
               value: channel.id,
               label: `${channel.id}${t('({{note}})', {
-                note:
-                  capabilityNames[
+                note: t(
+                  CAPABILITY_NAME_KEYS[
                     String(profileOfChannel(catalog, channel.id)?.kind)
-                  ] ?? '',
+                  ]
+                ),
               })}`,
             })),
             make: (id) => channelJsonExample(catalog, id),
@@ -1123,7 +1110,7 @@ function LoadedChannelEditor(props: {
                             key={capability}
                             value={capability}
                           >
-                            {capabilityNames[capability]}
+                            {t(CAPABILITY_NAME_KEYS[capability])}
                           </NativeSelectOption>
                         ))}
                       </NativeSelect>
@@ -1270,7 +1257,7 @@ function LoadedChannelEditor(props: {
                   <EditField label={t('Generation type')}>
                     {() => (
                       <p className='min-h-8 py-1.5 text-sm'>
-                        {capabilityNames[draft.capability]}
+                        {t(CAPABILITY_NAME_KEYS[draft.capability])}
                       </p>
                     )}
                   </EditField>

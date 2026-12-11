@@ -65,6 +65,7 @@ import {
   unsupportedModelFields,
   usageProtocolOf,
   writePath,
+  CAPABILITY_NAME_KEYS,
 } from '../../catalog-edit-logic'
 import type {
   CatalogCapability,
@@ -891,13 +892,7 @@ function LoadedEditor(props: {
       <ModelPublishPreview
         plan={plan}
         title={`${title} · ${draft.displayName}`}
-        capability={
-          {
-            'image.generate': t('Image generation'),
-            'video.generate': t('Video generation'),
-            'chat.generate': t('Text generation'),
-          }[draft.capability]
-        }
+        capability={t(CAPABILITY_NAME_KEYS[draft.capability])}
         sourceLabel={
           { edit: t('Admin edit'), new: t('Admin new'), copy: t('Admin copy') }[
             mode.kind
@@ -932,11 +927,6 @@ function LoadedEditor(props: {
     })
   }
   const errorCount = Object.keys(errors).length
-  const capabilityNames: Record<string, string> = {
-    'image.generate': t('Image generation'),
-    'video.generate': t('Video generation'),
-    'chat.generate': t('Text generation'),
-  }
   const isNewChoice = mode.kind === 'new' && !embedded?.wizard
   const selectableChannels = catalog.bundle.channels.filter(
     (entry) =>
@@ -951,11 +941,7 @@ function LoadedEditor(props: {
       ? channelsPlaceholder
       : t('Choose an API provider first')
 
-  const capabilityName = {
-    'image.generate': t('Image generation'),
-    'video.generate': t('Video generation'),
-    'chat.generate': t('Text generation'),
-  }[draft.capability]
+  const capabilityName = t(CAPABILITY_NAME_KEYS[draft.capability])
   const modelSource = sourceKey ? catalog.sources.models[sourceKey] : undefined
   const bundleVersion = sourceKey
     ? catalog.modelBundleVersions[sourceKey]
@@ -1201,7 +1187,7 @@ function LoadedEditor(props: {
                               key={capability}
                               value={capability}
                             >
-                              {capabilityNames[capability]}
+                              {t(CAPABILITY_NAME_KEYS[capability])}
                             </NativeSelectOption>
                           ))}
                         </NativeSelect>
@@ -1295,13 +1281,7 @@ function LoadedEditor(props: {
                     <EditField label={t('Generation type')}>
                       {() => (
                         <p className='min-h-8 py-1.5 text-sm'>
-                          {
-                            {
-                              'image.generate': t('Image generation'),
-                              'video.generate': t('Video generation'),
-                              'chat.generate': t('Text generation'),
-                            }[draft.capability]
-                          }
+                          {capabilityName}
                         </p>
                       )}
                     </EditField>

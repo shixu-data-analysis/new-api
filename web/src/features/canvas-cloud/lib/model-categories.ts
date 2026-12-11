@@ -24,11 +24,12 @@ export const UNTAGGED_CATEGORY = 'UNTAGGED'
 export const MODEL_CATEGORY_NAME_MAX_LENGTH = 191
 export const MODEL_CATEGORY_DESCRIPTION_MAX_LENGTH = 40
 
-/** Generation types in client order (image, video, chat); pages without "all types" open on the first one present. */
+/** Generation types in client order (image, video, chat, audio); pages without "all types" open on the first one present. */
 export const CLIENT_CAPABILITY_ORDER = [
   'image.generate',
   'video.generate',
   'chat.generate',
+  'audio.generate',
 ] as const
 
 /** Translation key of "N image / video / text models", the model count of a category under one generation type. */
@@ -39,6 +40,7 @@ export const TYPE_MODEL_COUNT_KEYS: Record<
   'image.generate': '{{count}} image models',
   'video.generate': '{{count}} video models',
   'chat.generate': '{{count}} text models',
+  'audio.generate': '{{count}} audio models',
 }
 
 export function orderCapabilities(capabilities: string[]): string[] {

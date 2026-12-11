@@ -1344,6 +1344,7 @@ function billingUnitLabel(value: string, t: (value: string) => string) {
     REQUEST: 'per request',
     SECOND: 'per second',
     MILLION_TOKENS: 'per million tokens',
+    THOUSAND_CHARACTERS: 'per thousand characters',
   }
   return keys[value] ? t(keys[value]) : t('Unknown')
 }

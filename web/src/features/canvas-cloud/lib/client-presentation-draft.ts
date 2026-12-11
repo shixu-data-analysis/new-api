@@ -265,6 +265,7 @@ function emptyByCapability<T>(
     'image.generate': create(),
     'video.generate': create(),
     'chat.generate': create(),
+    'audio.generate': create(),
   }
 }
 

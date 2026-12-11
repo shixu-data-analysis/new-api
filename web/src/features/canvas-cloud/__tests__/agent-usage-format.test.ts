@@ -78,3 +78,16 @@ describe('agent usage of a Token-billed video (VIDEO-TOKEN-BILLING-001)', () => 
     ).toBe('Without video input 108,900 · With video input 0 Tokens')
   })
 })
+
+describe('agent usage of a per-thousand-character model (AUDIO-GENERATE-001)', () => {
+  it('counts characters, and prices per thousand characters', () => {
+    const usage = {
+      ...row({ characters: '1250' }),
+      billingUnit: 'THOUSAND_CHARACTERS',
+    } as CanvasAgentModelUsageRow
+    expect(formatAgentUsage(usage, '0.5', t, 'en-US')).toBe('1,250 characters')
+    expect(
+      formatAgentTaskTimePrice(usage, '0.5', 'CURRENT' as never, t, 'en-US')
+    ).toBe('¥0.5 / thousand characters')
+  })
+})

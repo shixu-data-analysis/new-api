@@ -11380,6 +11380,25 @@
     "{{code}}: the upstream refused the request; the task sends it again after {{seconds}} s, up to {{times}} times, and fails if it is still refused (from {{path}})": "{{code}}: вышестоящий сервис отклонил запрос; задача отправит его снова через {{seconds}} с, до {{times}} раз, и завершится ошибкой, если отказ повторится (из {{path}})",
     "Processing time kept before the deadline (milliseconds)": "Время на обработку до срока (миллисекунды)",
     "No submission starts later than the execution deadline less this time, so the upstream can finish what it accepts. Empty follows the default; a synchronous interface then keeps its request timeout.": "Ни одна отправка не начинается позже срока выполнения минус это время, чтобы вышестоящий сервис успел обработать принятое. Пусто — значение по умолчанию; синхронный интерфейс тогда использует свой тайм-аут запроса.",
-    "Keep less time than the execution deadline": "Оставьте меньше времени, чем срок выполнения"
+    "Keep less time than the execution deadline": "Оставьте меньше времени, чем срок выполнения",
+    "per thousand characters": "за тысячу символов",
+    "points per thousand characters": "баллов за тысячу символов",
+    "characters": "символы",
+    "audio.generate": "Генерация аудио",
+    "Audio generation": "Генерация аудио",
+    "Audio order": "Порядок аудио",
+    "Audio {{count}}": "Аудио {{count}}",
+    "No published audio models": "Нет опубликованных аудиомоделей",
+    "{{count}} audio models": "Моделей аудио: {{count}}",
+    "Generic audio icon": "Аудио",
+    "Maximum characters": "Максимум символов",
+    "Default text": "Текст по умолчанию",
+    "Suggestions are shown on the canvas as common choices; the user can still write other text.": "Подсказки показываются на холсте как частые варианты; пользователь может написать и другой текст.",
+    "Suggested text": "Текст подсказки",
+    "Add a suggestion": "Добавить подсказку",
+    "Use a fixed value": "Использовать фиксированное значение",
+    "Let the user write": "Пишет пользователь",
+    "Not available: the Channel configuration does not take reference audio.": "Недоступно: конфигурация канала не принимает эталонное аудио.",
+    "thousand characters": "тысяча символов"
   }
 }

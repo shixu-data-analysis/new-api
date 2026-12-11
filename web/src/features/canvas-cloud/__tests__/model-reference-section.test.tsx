@@ -221,3 +221,49 @@ describe('video and audio together', () => {
     ).not.toBeInTheDocument()
   })
 })
+
+// AUDIO-GENERATE-001: an audio model takes only the reference voice, which it may require.
+describe('an audio model', () => {
+  it('offers only the audio row, with its fewest and most', async () => {
+    const changes: Array<[string[], unknown]> = []
+    renderSection(modelOf('audio.generate'), { audio: true }, (path, value) =>
+      changes.push([path, value])
+    )
+    expect(
+      screen.getByRole('switch', { name: 'Audio reference' })
+    ).toBeInTheDocument()
+    expect(
+      screen.queryByRole('switch', { name: 'Image reference' })
+    ).not.toBeInTheDocument()
+    expect(
+      screen.queryByLabelText('Reference images plus results, at most')
+    ).not.toBeInTheDocument()
+    await userEvent.type(screen.getByLabelText('Fewest Audio'), '1')
+    expect(changes).toContainEqual([
+      ['referenceLimits', 'minAudioReferences'],
+      1,
+    ])
+  })
+
+  it('explains why it has no reference audio', () => {
+    renderSection(modelOf('audio.generate'), {})
+    expect(
+      screen.getByText(
+        'Not available: the Channel configuration does not take reference audio.'
+      )
+    ).toBeInTheDocument()
+    expect(
+      screen.queryByText(
+        'Not available: the Channel configuration does not take reference images, so reference images and camera angle, relight and region edit cannot be turned on.'
+      )
+    ).not.toBeInTheDocument()
+  })
+
+  it('leaves a video model without a fewest audio', () => {
+    renderSection(modelOf('video.generate', { supportsAudioReference: true }), {
+      audio: true,
+    })
+    expect(screen.getByLabelText('Most Audio')).toBeInTheDocument()
+    expect(screen.queryByLabelText('Fewest Audio')).not.toBeInTheDocument()
+  })
+})

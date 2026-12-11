@@ -7,6 +7,7 @@ published by the Free Software Foundation, either version 3 of the
 License, or (at your option) any later version.
 */
 import type {
+  CanvasBillingUnit,
   CanvasModelPricingTokenRateVector,
   CanvasTokenCategory,
 } from './types'
@@ -263,14 +264,14 @@ export interface CanvasLimitedPriceActivity {
   }
   sourcePriceSnapshot: {
     sourcePriceVersionId: string
-    billingUnit: 'REQUEST' | 'SECOND' | 'MILLION_TOKENS'
+    billingUnit: CanvasBillingUnit
     basePoints: string | null
     baseRatePointsPerRmb: string | null
     kPricingRmb: string | null
     baseTokenRates: CanvasTokenRateVector | null
     tokenCategoryCostReferences: CanvasTokenCategoryCostReference[] | null
   }
-  billingUnit: 'REQUEST' | 'SECOND' | 'MILLION_TOKENS'
+  billingUnit: CanvasBillingUnit
   basePoints: string | null
   specialPoints: string | null
   baseTokenRates: CanvasTokenRateVector | null

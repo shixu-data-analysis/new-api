@@ -23,7 +23,7 @@ import { Input } from '@/components/ui/input'
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { Textarea } from '@/components/ui/textarea'
 
-import type { Accepts } from '../../catalog-channel-draft'
+import { modelMediaKinds, type Accepts } from '../../catalog-channel-draft'
 import {
   displayPath,
   isValidAspectRatio,
@@ -47,6 +47,7 @@ import {
   ValueAdder,
   ValuePills,
 } from './EditFields'
+import { type TextOption, TextOptionControl } from './TextOptionControl'
 
 export interface SectionProps {
   draft: CatalogModelDefinition
@@ -189,12 +190,15 @@ function CustomFieldControl(props: {
   const { t } = useTranslation()
   const { field, draft, set } = props
   const interaction = interactionOf(draft)
-  const options = (interaction.paramSchema.options ?? []) as Array<{
-    key: string
-    label: string
-    type: 'enum' | 'boolean'
-    values?: Array<{ value: string; label: string }>
-  }>
+  const options = (interaction.paramSchema.options ?? []) as Array<
+    | {
+        key: string
+        label: string
+        type: 'enum' | 'boolean'
+        values?: Array<{ value: string; label: string }>
+      }
+    | TextOption
+  >
   const option = options.find((entry) => entry.key === field.key)
   const value = interaction.defaultParams[field.key]
   const setOption = (next: (typeof options)[number] | undefined) => {
@@ -264,6 +268,21 @@ function CustomFieldControl(props: {
           </EditField>
         ) : null}
       </>
+    )
+  }
+  if (option?.type === 'text') {
+    return (
+      <TextOptionControl
+        option={option}
+        value={value}
+        error={props.error}
+        onOption={setOption}
+        onDefault={(next) => set(['defaultParams', field.key], next)}
+        onStop={() => {
+          setOption(undefined)
+          set(['defaultParams', field.key], undefined)
+        }}
+      />
     )
   }
   if (value === '') {
@@ -377,6 +396,25 @@ function CustomFieldControl(props: {
             onClick={() => writeValues([...values, { value: '', label: '' }])}
           >
             {t('Add a value')}
+          </button>
+        ) : null}
+        {field.type === 'string' ? (
+          <button
+            type='button'
+            className='text-primary text-sm hover:underline'
+            onClick={() => {
+              // Several values become suggestions; one becomes the default text.
+              setOption({
+                key: field.key,
+                label: option?.label ?? field.field,
+                type: 'text',
+                maxLength: 100,
+                ...(values.length > 1 ? { values } : {}),
+              })
+              set(['defaultParams', field.key], String(value ?? ''))
+            }}
+          >
+            {t('Let the user write')}
           </button>
         ) : null}
         <button
@@ -1124,6 +1162,8 @@ const TOKEN_CATEGORIES: Record<CatalogCapability, string[]> = {
     'imageInput',
   ],
   'video.generate': ['total', 'totalWithVideoInput'],
+  // An audio model is priced per request or per thousand characters, never by Token.
+  'audio.generate': [],
 }
 
 export function ModelTokenSection(
@@ -1161,6 +1201,7 @@ export function ModelTokenSection(
     'video.generate': t(
       'Without video input is always priced. Add with video input only when the upstream prices a task with a reference video apart: each quality then has two prices, and a task uses the one that fits whether it has a reference video. Without it, a task with a reference video is priced as without video input.'
     ),
+    'audio.generate': '',
   }
   return (
     <EditSection
@@ -1404,6 +1445,8 @@ export function ModelReferenceSection(
   const video = cap === 'video.generate'
   // A text model takes reference images only as it declares them (TEXT-IMAGE-INPUT-001); it has no image operations.
   const text = cap === 'chat.generate'
+  // An audio model takes only the reference voice, which it may require (AUDIO-GENERATE-001).
+  const audio = cap === 'audio.generate'
   const limits = interactionOf(draft).referenceLimits
   const number = (key: string, label: string) => (
     <NumberField
@@ -1428,37 +1471,34 @@ export function ModelReferenceSection(
   )
   // The canvas offers full reference whenever any reference type is on: it has no flag of its own.
   const omni = REFERENCE_FLAGS.some((key) => limits[key] === true)
-  const allMedia: Array<
+  const mediaRows: Record<
+    'image' | 'video' | 'audio',
     [string, string, string | null, string, 'image' | 'video' | 'audio']
-  > = [
-    [
+  > = {
+    image: [
       t('Image'),
       'supportsImageReference',
       'minImageReferences',
       'maxImageReferences',
       'image',
     ],
-    ...(video
-      ? ([
-          [
-            t('Video'),
-            'supportsVideoReference',
-            null,
-            'maxVideoReferences',
-            'video',
-          ],
-          [
-            t('Audio'),
-            'supportsAudioReference',
-            null,
-            'maxAudioReferences',
-            'audio',
-          ],
-        ] as Array<
-          [string, string, string | null, string, 'image' | 'video' | 'audio']
-        >)
-      : []),
-  ]
+    video: [
+      t('Video'),
+      'supportsVideoReference',
+      null,
+      'maxVideoReferences',
+      'video',
+    ],
+    // Only an audio model can require its reference audio (AUDIO-GENERATE-001).
+    audio: [
+      t('Audio'),
+      'supportsAudioReference',
+      audio ? 'minAudioReferences' : null,
+      'maxAudioReferences',
+      'audio',
+    ],
+  }
+  const allMedia = modelMediaKinds(cap).map((kind) => mediaRows[kind])
   const material = {
     image: 'reference',
     video: 'video',
@@ -1764,7 +1804,14 @@ export function ModelReferenceSection(
           ) : null}
         </>
       ) : null}
-      {!video && !text && !media.length ? (
+      {audio && !media.length ? (
+        <p className='text-muted-foreground text-xs md:col-span-2'>
+          {t(
+            'Not available: the Channel configuration does not take reference audio.'
+          )}
+        </p>
+      ) : null}
+      {!video && !text && !audio && !media.length ? (
         <p className='text-muted-foreground text-xs md:col-span-2'>
           {t(
             'Not available: the Channel configuration does not take reference images, so reference images and camera angle, relight and region edit cannot be turned on.'
@@ -1777,7 +1824,7 @@ export function ModelReferenceSection(
             {t('Reference materials')}
           </p>
           {table}
-          {text ? null : (
+          {text || audio ? null : (
             <>
               {number(
                 'maxImagesWithResults',
@@ -1878,9 +1925,9 @@ export function ModelMediaSection(props: SectionProps & { accepted: Accepts }) {
     video: accepted.video,
     audio: accepted.audio,
   }
-  const kinds = (
-    cap === 'video.generate' ? ['image', 'video', 'audio'] : ['image']
-  ).filter((kind) => takes[kind] || constraints[kind])
+  const kinds = modelMediaKinds(cap).filter(
+    (kind) => takes[kind] || constraints[kind]
+  )
   if (!kinds.length) return null
   const kindLabels: Record<string, string> = {
     image: t('Image'),

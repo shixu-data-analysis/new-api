@@ -152,7 +152,11 @@ export interface CanvasProviderModel {
   effectiveDisplayName: string
   catalogDefaultName: string
   executionTargets: Array<{ id: string; upstreamModelId: string }>
-  capability: 'chat.generate' | 'image.generate' | 'video.generate'
+  capability:
+    | 'chat.generate'
+    | 'image.generate'
+    | 'video.generate'
+    | 'audio.generate'
   status: string
   providerId: string
   providerCode: string
@@ -431,6 +435,7 @@ export interface CanvasAgentModelUsageRow {
   usage: {
     requests: string
     seconds: string
+    characters: string | null
     inputTokens: string | null
     outputTokens: string | null
     cacheReadTokens: string | null
@@ -587,7 +592,11 @@ export interface CanvasAgentModelPricePage extends CanvasPage<CanvasAgentModelPr
   iconVisibility: CanvasClientIconVisibility
 }
 
-export type CanvasBillingUnit = 'REQUEST' | 'SECOND' | 'MILLION_TOKENS'
+export type CanvasBillingUnit =
+  | 'REQUEST'
+  | 'SECOND'
+  | 'MILLION_TOKENS'
+  | 'THOUSAND_CHARACTERS'
 export type CanvasTokenCategory =
   | 'input'
   | 'output'
@@ -813,7 +822,11 @@ export interface CanvasClientPresentationBadge {
 
 export interface CanvasClientPresentationModel {
   modelKey: string
-  capability: 'image.generate' | 'video.generate' | 'chat.generate'
+  capability:
+    | 'image.generate'
+    | 'video.generate'
+    | 'chat.generate'
+    | 'audio.generate'
   providerName: string
   displayName: string
   description: string

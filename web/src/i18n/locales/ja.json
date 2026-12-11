@@ -11380,6 +11380,25 @@
     "{{code}}: the upstream refused the request; the task sends it again after {{seconds}} s, up to {{times}} times, and fails if it is still refused (from {{path}})": "{{code}}：アップストリームがリクエストを拒否しました。タスクは {{seconds}} 秒後に最大 {{times}} 回まで再送し、それでも拒否されると失敗します（{{path}} から）",
     "Processing time kept before the deadline (milliseconds)": "期限前に確保する処理時間（ミリ秒）",
     "No submission starts later than the execution deadline less this time, so the upstream can finish what it accepts. Empty follows the default; a synchronous interface then keeps its request timeout.": "実行期限からこの時間を引いた時刻より後には送信を始めず、アップストリームが受け付けた処理を終えられるようにします。空欄は既定値に従い、同期インターフェースではリクエストタイムアウトを使います。",
-    "Keep less time than the execution deadline": "確保する時間は実行期限より短くしてください"
+    "Keep less time than the execution deadline": "確保する時間は実行期限より短くしてください",
+    "per thousand characters": "1,000 文字あたり",
+    "points per thousand characters": "ポイント／1,000 文字",
+    "characters": "文字",
+    "audio.generate": "音声生成",
+    "Audio generation": "音声生成",
+    "Audio order": "音声の順序",
+    "Audio {{count}}": "音声 {{count}}",
+    "No published audio models": "公開済みの音声モデルはありません",
+    "{{count}} audio models": "音声モデル {{count}} 件",
+    "Generic audio icon": "音声",
+    "Maximum characters": "最大文字数",
+    "Default text": "既定のテキスト",
+    "Suggestions are shown on the canvas as common choices; the user can still write other text.": "候補はキャンバスによく使う選択肢として表示されます。ユーザーは他のテキストも入力できます。",
+    "Suggested text": "候補のテキスト",
+    "Add a suggestion": "候補を追加",
+    "Use a fixed value": "固定値を使う",
+    "Let the user write": "ユーザーが入力",
+    "Not available: the Channel configuration does not take reference audio.": "利用不可：チャネル設定は参照音声を受け付けません。",
+    "thousand characters": "1,000 文字"
   }
 }

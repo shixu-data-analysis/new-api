@@ -12,6 +12,7 @@ import type { CanvasBillingUnit } from '../types'
 export function billingUnitLabelKey(unit: CanvasBillingUnit): string {
   if (unit === 'REQUEST') return 'per request'
   if (unit === 'SECOND') return 'per second'
+  if (unit === 'THOUSAND_CHARACTERS') return 'per thousand characters'
   return 'per million tokens'
 }
 
@@ -20,5 +21,8 @@ export function pointsUnitKey(billingUnit: CanvasBillingUnit): string {
   if (billingUnit === 'SECOND') return 'points per second'
   if (billingUnit === 'MILLION_TOKENS') return 'points per million tokens'
   if (billingUnit === 'REQUEST') return 'points per request'
+  if (billingUnit === 'THOUSAND_CHARACTERS') {
+    return 'points per thousand characters'
+  }
   return 'points'
 }
