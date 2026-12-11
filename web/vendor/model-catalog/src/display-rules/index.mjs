@@ -83,9 +83,10 @@ export function modelOptionsFromSchema(schema) {
   return raw.flatMap((entry) => {
     if (!entry || typeof entry !== "object" || typeof entry.key !== "string" || !entry.key || typeof entry.label !== "string") return [];
     if (entry.type === "boolean") return [{ key: entry.key, label: entry.label, type: "boolean" }];
-    if (entry.type !== "enum" || !Array.isArray(entry.values)) return [];
-    const values = entry.values.filter((value) => value && typeof value === "object" && typeof value.value === "string" && typeof value.label === "string").map((value) => ({ value: value.value, label: value.label }));
-    return values.length ? [{ key: entry.key, label: entry.label, type: "enum", values }] : [];
+    const values = Array.isArray(entry.values) ? entry.values.filter((value) => value && typeof value === "object" && typeof value.value === "string" && typeof value.label === "string").map((value) => ({ value: value.value, label: value.label })) : [];
+    // A text option is written freely; its values are only suggestions, so it may have none.
+    if (entry.type === "text") return Number.isInteger(entry.maxLength) && entry.maxLength > 0 ? [{ key: entry.key, label: entry.label, type: "text", maxLength: entry.maxLength, values }] : [];
+    return entry.type === "enum" && values.length ? [{ key: entry.key, label: entry.label, type: "enum", values }] : [];
   });
 }
 

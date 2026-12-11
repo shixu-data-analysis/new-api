@@ -1,6 +1,6 @@
 /** Catalog-driven request validation shared by browser and server runtimes. */
-export const REQUEST_VALIDATOR_VERSION = "1.21.0";
-export const REQUEST_VALIDATOR_VECTORS_SHA256 = "57734f70ab5180c4a54c18354cc9fdd3baedbbf0a8e55b66a6f6a49b8addb4a3";
+export const REQUEST_VALIDATOR_VERSION = "1.22.0";
+export const REQUEST_VALIDATOR_VECTORS_SHA256 = "2ad7fb52a91318f4e6d618396bbb020f603f7b0b3b382cd55bf4d94165d0106e";
 
 export const CatalogRequestIssueCode = Object.freeze({
   PROMPT_TOO_LONG: "PROMPT_TOO_LONG",
@@ -33,12 +33,12 @@ export const REQUEST_VALIDATOR_PARAM_SCHEMA_FIELDS = Object.freeze([
   "minOutputTokens",
 ]);
 export const REQUEST_VALIDATOR_DURATION_FIELDS = Object.freeze(["min", "max", "step"]);
-export const REQUEST_VALIDATOR_OPTION_FIELDS = Object.freeze(["key", "label", "type", "values"]);
+export const REQUEST_VALIDATOR_OPTION_FIELDS = Object.freeze(["key", "label", "type", "values", "maxLength"]);
 export const REQUEST_VALIDATOR_OPTION_VALUE_FIELDS = Object.freeze(["value", "label"]);
-export const REQUEST_VALIDATOR_OPTION_TYPES = Object.freeze(["enum", "boolean"]);
+export const REQUEST_VALIDATOR_OPTION_TYPES = Object.freeze(["enum", "boolean", "text"]);
 export const REQUEST_VALIDATOR_REFERENCE_LIMIT_FIELDS = Object.freeze([
-  "minImageReferences", "maxImageReferences", "maxVideoReferences", "maxAudioReferences", "maxTotalReferences", "maxImagesWithResults", "minPromptCharacters", "maxPromptCharacters",
-  "maxTotalAudioVideoDurationMs",
+  "minImageReferences", "maxImageReferences", "maxVideoReferences", "minAudioReferences", "maxAudioReferences", "maxTotalReferences", "maxImagesWithResults", "minPromptCharacters",
+  "maxPromptCharacters", "maxTotalAudioVideoDurationMs",
   "supportsTextToVideo", "supportsImageToVideo", "supportsStartEndFrames", "supportsImageReference", "supportsVideoReference", "supportsAudioReference",
   "requiresImageInputWithVideo", "requiresVisualInputWithAudio", "videoOperations",
 ]);
@@ -203,7 +203,8 @@ export function modelTakesMedia(capability, referenceLimits, kind) {
   if (limits[flag] === true) return true;
   if (kind === "image" && (limits.supportsImageToVideo === true || limits.supportsStartEndFrames === true)) return true;
   if (kind === "video" && videoToolOperation(limits)) return true;
-  return limits[flag] !== false && (positiveInteger(limits[maximumField]) || (kind === "image" && positiveInteger(limits.minImageReferences)));
+  const minimumField = kind === "image" ? "minImageReferences" : kind === "audio" ? "minAudioReferences" : undefined;
+  return limits[flag] !== false && (positiveInteger(limits[maximumField]) || (minimumField !== undefined && positiveInteger(limits[minimumField])));
 }
 
 /**
@@ -284,6 +285,12 @@ function checkOptions(schema, request, issues) {
     } else if (option.type === "enum") {
       const allowed = Array.isArray(option.values) ? option.values.map((entry) => entry?.value) : [];
       if (!allowed.includes(actual)) add(issues, CatalogRequestIssueCode.PARAMETER_VALUE_UNSUPPORTED, `rawParams.${key}`, { actual: issueValue(actual), allowed });
+    } else if (option.type === "text") {
+      // A text option takes any wording; its values are only suggestions the canvas offers. The Provider receives the text as
+      // written, so an empty one would send nothing to act on.
+      const length = typeof actual === "string" ? Array.from(actual.trim()).length : 0;
+      if (typeof actual !== "string" || length === 0) add(issues, CatalogRequestIssueCode.PARAMETER_VALUE_UNSUPPORTED, `rawParams.${key}`, { actual: issueValue(actual), minimum: 1 });
+      else if (nonNegativeInteger(option.maxLength) && Array.from(actual).length > option.maxLength) add(issues, CatalogRequestIssueCode.PARAMETER_VALUE_UNSUPPORTED, `rawParams.${key}`, { actual: Array.from(actual).length, maximum: option.maxLength });
     }
   }
 }
@@ -341,7 +348,7 @@ function checkMedia(interaction, metadata, issues, mode, outputSeconds) {
     if (roles.length !== 2 || !roles.includes("first-frame") || !roles.includes("last-frame")) add(issues, CatalogRequestIssueCode.REFERENCE_COMBINATION_UNSUPPORTED, "inputRole", { mediaKind: "image" });
   }
   for (const [kind, limit] of [["image", "maxImageReferences"], ["video", "maxVideoReferences"], ["audio", "maxAudioReferences"]]) if (nonNegativeInteger(limits[limit]) && groups[kind].length > limits[limit]) add(issues, CatalogRequestIssueCode.REFERENCE_COUNT_EXCEEDS_MAXIMUM, "inputAssetIds", { mediaKind: kind, actual: groups[kind].length, maximum: limits[limit] });
-  if (nonNegativeInteger(limits.minImageReferences) && groups.image.length < limits.minImageReferences) add(issues, CatalogRequestIssueCode.REFERENCE_COUNT_BELOW_MINIMUM, "inputAssetIds", { mediaKind: "image", actual: groups.image.length, minimum: limits.minImageReferences });
+  for (const [kind, limit] of [["image", "minImageReferences"], ["audio", "minAudioReferences"]]) if (nonNegativeInteger(limits[limit]) && groups[kind].length < limits[limit]) add(issues, CatalogRequestIssueCode.REFERENCE_COUNT_BELOW_MINIMUM, "inputAssetIds", { mediaKind: kind, actual: groups[kind].length, minimum: limits[limit] });
   if (nonNegativeInteger(limits.maxTotalReferences) && metadata.length > limits.maxTotalReferences) add(issues, CatalogRequestIssueCode.TOTAL_REFERENCE_COUNT_EXCEEDS_MAXIMUM, "inputAssetIds", { actual: metadata.length, maximum: limits.maxTotalReferences });
   if (limits.requiresImageInputWithVideo === true && groups.video.length > 0 && groups.image.length === 0) add(issues, CatalogRequestIssueCode.REFERENCE_COMBINATION_UNSUPPORTED, "inputAssetIds", { mediaKind: "video" });
   if (limits.requiresVisualInputWithAudio === true && groups.audio.length > 0 && groups.image.length + groups.video.length === 0) add(issues, CatalogRequestIssueCode.REFERENCE_COMBINATION_UNSUPPORTED, "inputAssetIds", { mediaKind: "audio" });

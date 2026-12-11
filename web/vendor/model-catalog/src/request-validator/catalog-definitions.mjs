@@ -4,7 +4,7 @@ import { collapsePromptWhitespaceIssue, rewriteFramePromptReferencesIssue, defau
 const ID = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
 const PROFILE_ID = /^[a-z0-9]+(?:[.-][a-z0-9]+)*$/;
 const SEMVER = /^(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/;
-const CAPABILITIES = new Set(["chat.generate", "image.generate", "video.generate"]);
+const CAPABILITIES = new Set(["chat.generate", "image.generate", "video.generate", "audio.generate"]);
 const WORKFLOWS = new Set(["sync", "async", "asset-async"]);
 const SOURCE_KINDS = new Set(["official", "relay"]);
 const HTTP_METHODS = new Set(["get", "post", "put", "delete"]);
@@ -252,7 +252,7 @@ const MEDIA_CONSTRAINT_FIELDS = [
 ];
 if (JSON.stringify(MEDIA_CONSTRAINT_FIELDS) !== JSON.stringify([...REQUEST_VALIDATOR_MEDIA_CONSTRAINT_FIELDS])) throw new Error("Catalog media schema and request validator fields drifted");
 const REFERENCE_LIMIT_INTEGER_FIELDS = [
-  "minImageReferences", "maxImageReferences", "maxVideoReferences", "maxAudioReferences", "maxTotalReferences",
+  "minImageReferences", "maxImageReferences", "maxVideoReferences", "minAudioReferences", "maxAudioReferences", "maxTotalReferences",
   "minPromptCharacters",
 ];
 // 0 would refuse every prompt, every image with results or every video and audio reference, so these are positive.
@@ -471,6 +471,9 @@ const RESERVED_OPTION_KEYS = new Set([
   "useBaseUrlOrigin", "maxImageReferences",
 ]);
 
+// The admin form and the canvas show a text option in a few lines; a longer limit would be a second prompt.
+const TEXT_OPTION_MAX_LENGTH = 500;
+
 // Cloud looks the size up by aspect ratio and quality, and a miss would send the provider a made-up value instead of failing.
 function validateSizeMapShape(raw, location) {
   const sizeMap = object(raw, location);
@@ -508,16 +511,22 @@ function validateOptionShapes(raw, location) {
     if (!/^[A-Za-z][A-Za-z0-9_]*$/.test(key) || RESERVED_OPTION_KEYS.has(key)) fail(`${optionLocation}.key must be a plain identifier that is not a reserved parameter`);
     string(option.label, `${optionLocation}.label`, 40);
     if (!REQUEST_VALIDATOR_OPTION_TYPES.includes(option.type)) fail(`${optionLocation}.type must be one of ${REQUEST_VALIDATOR_OPTION_TYPES.join(", ")}`);
+    if (option.type !== "text" && option.maxLength !== undefined) fail(`${optionLocation}.maxLength is only allowed for text options`);
     if (option.type === "boolean") {
-      if (option.values !== undefined) fail(`${optionLocation}.values is only allowed for enum options`);
+      if (option.values !== undefined) fail(`${optionLocation}.values is only allowed for enum and text options`);
       return;
     }
-    const values = array(option.values, `${optionLocation}.values`, 2);
+    // A text option takes any wording up to maxLength; its values are suggestions, so one is enough and none is allowed.
+    if (option.type === "text") {
+      if (!Number.isSafeInteger(option.maxLength) || option.maxLength < 1 || option.maxLength > TEXT_OPTION_MAX_LENGTH) fail(`${optionLocation}.maxLength must be an integer from 1 to ${TEXT_OPTION_MAX_LENGTH}`);
+      if (option.values === undefined) return;
+    }
+    const values = array(option.values, `${optionLocation}.values`, option.type === "text" ? 1 : 2);
     values.forEach((rawValue, valueIndex) => {
       const valueLocation = `${optionLocation}.values[${valueIndex}]`;
       const entry = object(rawValue, valueLocation);
       exactKeys(entry, REQUEST_VALIDATOR_OPTION_VALUE_FIELDS, valueLocation);
-      string(entry.value, `${valueLocation}.value`, 128);
+      string(entry.value, `${valueLocation}.value`, option.type === "text" ? option.maxLength : 128);
       string(entry.label, `${valueLocation}.label`, 40);
     });
     unique(values, (entry) => entry.value, `${optionLocation}.values`);
@@ -531,6 +540,11 @@ function validateOptionDefaults(options, defaultParams, location) {
     if (!Object.hasOwn(defaultParams, option.key)) fail(`${optionLocation} requires defaultParams.${option.key}`);
     if (option.type === "boolean") {
       if (typeof defaultParams[option.key] !== "boolean") fail(`${optionLocation} default must be a boolean`);
+      return;
+    }
+    if (option.type === "text") {
+      const value = defaultParams[option.key];
+      if (typeof value !== "string" || !value.trim() || Array.from(value).length > option.maxLength) fail(`${optionLocation} default must be non-empty text of at most maxLength characters`);
       return;
     }
     if (!option.values.some((entry) => entry.value === defaultParams[option.key])) fail(`${optionLocation} default must be one of its values`);
@@ -665,8 +679,10 @@ function validateReferenceLimits(raw, location) {
   if (limits.minPromptCharacters !== undefined && limits.maxPromptCharacters !== undefined && limits.minPromptCharacters > limits.maxPromptCharacters) {
     fail(`${location}.minPromptCharacters must not exceed maxPromptCharacters`);
   }
-  if (limits.minImageReferences !== undefined && limits.maxImageReferences !== undefined && limits.minImageReferences > limits.maxImageReferences) {
-    fail(`${location}.minImageReferences must not exceed maxImageReferences`);
+  for (const kind of ["Image", "Audio"]) {
+    if (limits[`min${kind}References`] !== undefined && limits[`max${kind}References`] !== undefined && limits[`min${kind}References`] > limits[`max${kind}References`]) {
+      fail(`${location}.min${kind}References must not exceed max${kind}References`);
+    }
   }
   return limits;
 }
