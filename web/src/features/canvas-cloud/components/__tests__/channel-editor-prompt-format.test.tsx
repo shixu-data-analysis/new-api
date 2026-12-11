@@ -24,7 +24,12 @@ vi.mock('../../catalog-edit-api', async (original) => ({
       textUsageProtocols: ['OPENAI_CHAT'],
       mediaDeliveries: ['public-url'],
       workflows: ['sync', 'async'],
-      capabilities: ['image.generate', 'video.generate', 'chat.generate'],
+      capabilities: [
+        'image.generate',
+        'video.generate',
+        'audio.generate',
+        'chat.generate',
+      ],
       sourceKinds: ['relay'],
       defaults: {
         pollIntervalMs: 1000,
@@ -64,5 +69,44 @@ describe('New Channel configuration', () => {
     expect(
       await screen.findByLabelText('Image reference in the prompt')
     ).toBeInTheDocument()
+  })
+})
+
+function renderBlankChannel(capability: string) {
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <ChannelEditor
+        mode={{ kind: 'new' }}
+        onClose={() => undefined}
+        onEditPresentation={() => undefined}
+        onEditModel={() => undefined}
+      />
+    </QueryClientProvider>
+  )
+  return (async () => {
+    fireEvent.change(await screen.findByLabelText('Generation type'), {
+      target: { value: capability },
+    })
+    fireEvent.change(screen.getByLabelText('How to create'), {
+      target: { value: 'blank' },
+    })
+  })()
+}
+
+// AUDIO-GENERATE-001: only a type that takes images offers a second submit for them.
+describe('Submit with reference images', () => {
+  it('is offered to an image Channel', async () => {
+    await renderBlankChannel('image.generate')
+    expect(
+      await screen.findByText('Use another submit with reference images')
+    ).toBeInTheDocument()
+  })
+
+  it('is not offered to an audio Channel', async () => {
+    await renderBlankChannel('audio.generate')
+    await screen.findByText('Request fields')
+    expect(
+      screen.queryByText('Use another submit with reference images')
+    ).toBeNull()
   })
 })

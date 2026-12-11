@@ -698,7 +698,6 @@ function LoadedChannelEditor(props: {
     },
     'audio.generate': {
       submit: '/v1/audio/speech',
-      images: '/v1/audio/speech',
       poll: '/v1/audio/tasks/{taskId}',
       prepareAsset: '/v1/assets',
       pollAsset: '/v1/assets/{assetId}',
@@ -1521,7 +1520,9 @@ function LoadedChannelEditor(props: {
                           )}
                         </p>
                       </div>
-                    ) : (
+                    ) : null}
+                    {/* Only a type that takes images can submit them to another address. */}
+                    {mediaKinds.includes('image') ? (
                       <div className='md:col-span-2'>
                         <SwitchField
                           label={t('Use another submit with reference images')}
@@ -1548,7 +1549,7 @@ function LoadedChannelEditor(props: {
                           )}
                         </p>
                       </div>
-                    )}
+                    ) : null}
                     {draft.images ? (
                       <OperationFields
                         error={errorOf('images.path')}
