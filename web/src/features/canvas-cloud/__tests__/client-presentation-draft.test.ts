@@ -143,6 +143,32 @@ describe('client presentation draft', () => {
     })
   })
 
+  it('publishes a reordered audio type like the other types', () => {
+    let state = initialDraftState({
+      ...data,
+      models: [
+        model({ modelKey: 'audio.a', capability: 'audio.generate' }),
+        model({
+          modelKey: 'audio.b',
+          capability: 'audio.generate',
+          position: 2,
+        }),
+      ],
+    })
+    state = presentationDraftReducer(state, {
+      type: 'moveMany',
+      capability: 'audio.generate',
+      modelKeys: ['audio.b'],
+      target: 'top',
+    })
+    const changes = presentationChanges(state)
+
+    expect(changes.capabilities).toEqual(['audio.generate'])
+    expect(buildPublication(state, changes).orders).toEqual([
+      { capability: 'audio.generate', modelKeys: ['audio.b', 'audio.a'] },
+    ])
+  })
+
   it('publishes the icon switches only when they changed', () => {
     let state = initialDraftState(data)
     const hidden = { categories: false, models: true }

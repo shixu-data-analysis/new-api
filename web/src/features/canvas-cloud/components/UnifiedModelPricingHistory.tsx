@@ -32,6 +32,7 @@ import {
 } from '../api'
 import { isCanvasDateRangeValid } from '../date-range'
 import { formatCanvasDateTime } from '../formatters'
+import { recordedBillingUnitLabelKey } from '../lib/billing-unit-labels'
 import {
   tokenCategoryLabelKey,
   tokenCategoryOrder,
@@ -1340,13 +1341,8 @@ function legacyProviderSummary(
     : t('Not recorded')
 }
 function billingUnitLabel(value: string, t: (value: string) => string) {
-  const keys: Record<string, string> = {
-    REQUEST: 'per request',
-    SECOND: 'per second',
-    MILLION_TOKENS: 'per million tokens',
-    THOUSAND_CHARACTERS: 'per thousand characters',
-  }
-  return keys[value] ? t(keys[value]) : t('Unknown')
+  const key = recordedBillingUnitLabelKey(value)
+  return key ? t(key) : t('Unknown')
 }
 function tokenRateSummary(
   rates: CanvasModelPricingProviderRate['tokenRates'],

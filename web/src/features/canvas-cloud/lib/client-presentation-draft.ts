@@ -14,6 +14,7 @@ import type {
   CanvasClientPresentationPublicationRequest,
 } from '../types'
 import {
+  CLIENT_CAPABILITY_ORDER,
   UNTAGGED_CATEGORY,
   categoryNameError,
   orderCategories,
@@ -31,11 +32,6 @@ import {
 } from './model-icons'
 
 export type PresentationCapability = CanvasClientPresentationModel['capability']
-export const PRESENTATION_CAPABILITIES: PresentationCapability[] = [
-  'image.generate',
-  'video.generate',
-  'chat.generate',
-]
 
 export interface DraftModel {
   modelKey: string
@@ -219,7 +215,7 @@ export function snapshotFromServer(
       )
     }
   }
-  for (const capability of PRESENTATION_CAPABILITIES) {
+  for (const capability of CLIENT_CAPABILITY_ORDER) {
     const used = new Set(
       Object.values(models)
         .filter((model) => model.capability === capability)
@@ -372,7 +368,7 @@ function withoutCategory(
   }
   const categoryOrders = emptyByCapability<string[]>(() => [])
   const categoryDefaults = { ...snapshot.categoryDefaults }
-  for (const capability of PRESENTATION_CAPABILITIES) {
+  for (const capability of CLIENT_CAPABILITY_ORDER) {
     categoryOrders[capability] = snapshot.categoryOrders[capability].filter(
       (tagId) => tagId !== id
     )
@@ -690,7 +686,7 @@ export function presentationChanges(
         const published = publishedCategories.get(category.id)
         return !published || !sameCategory(published, category)
       }),
-    categoryCapabilities: PRESENTATION_CAPABILITIES.filter(
+    categoryCapabilities: CLIENT_CAPABILITY_ORDER.filter(
       (capability) =>
         !sameKeys(
           state.draft.categoryOrders[capability],
@@ -699,14 +695,14 @@ export function presentationChanges(
           )
         )
     ),
-    defaultCapabilities: PRESENTATION_CAPABILITIES.filter((capability) => {
+    defaultCapabilities: CLIENT_CAPABILITY_ORDER.filter((capability) => {
       const draft = state.draft.categoryDefaults[capability]
       const published = publishedDefault(capability)
       return (
         draft.tagId !== published.tagId || draft.untagged !== published.untagged
       )
     }),
-    capabilities: PRESENTATION_CAPABILITIES.filter(
+    capabilities: CLIENT_CAPABILITY_ORDER.filter(
       (capability) =>
         !sameKeys(
           state.draft.orders[capability],

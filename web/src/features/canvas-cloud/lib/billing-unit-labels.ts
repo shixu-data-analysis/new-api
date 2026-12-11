@@ -9,11 +9,22 @@ License, or (at your option) any later version.
 import type { CanvasBillingUnit } from '../types'
 
 // Translation keys of a billing unit name, such as "每次请求".
+const BILLING_UNIT_LABEL_KEYS: Record<CanvasBillingUnit, string> = {
+  REQUEST: 'per request',
+  SECOND: 'per second',
+  MILLION_TOKENS: 'per million tokens',
+  THOUSAND_CHARACTERS: 'per thousand characters',
+}
+
 export function billingUnitLabelKey(unit: CanvasBillingUnit): string {
-  if (unit === 'REQUEST') return 'per request'
-  if (unit === 'SECOND') return 'per second'
-  if (unit === 'THOUSAND_CHARACTERS') return 'per thousand characters'
-  return 'per million tokens'
+  return BILLING_UNIT_LABEL_KEYS[unit]
+}
+
+// A recorded unit is plain text: one this page does not know has no key.
+export function recordedBillingUnitLabelKey(value: string): string | undefined {
+  return Object.hasOwn(BILLING_UNIT_LABEL_KEYS, value)
+    ? BILLING_UNIT_LABEL_KEYS[value as CanvasBillingUnit]
+    : undefined
 }
 
 // Customer price unit mirrors Canvas Web ("积分／次"); unknown units stay plain points.
