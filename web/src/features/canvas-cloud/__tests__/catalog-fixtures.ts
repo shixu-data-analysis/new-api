@@ -6,7 +6,8 @@ import { channelDraftFrom, type ChannelDraft } from '../catalog-channel-draft'
 import { withMeasuredAccepts } from '../catalog-channel-materials'
 import type { CatalogJson } from '../catalog-edit-types'
 
-// Channels copied from pixmiao-catalog 3ad71fd, so these tests run where only this repository is mounted.
+// Channels copied from pixmiao-catalog (3ad71fd; IndexTTS2 and ManChuang MJ from ac0e0e7, AUDIO-GENERATE-001), so these
+// tests run where only this repository is mounted.
 const fixtures = path.join(
   path.dirname(fileURLToPath(import.meta.url)),
   'fixtures',

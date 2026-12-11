@@ -1,6 +1,3 @@
-import { readFileSync } from 'node:fs'
-import path from 'node:path'
-
 import { describe, expect, it } from 'vitest'
 
 import {
@@ -22,6 +19,7 @@ import {
   withStoredChoiceOrder,
 } from '../catalog-edit-logic'
 import type { CatalogModelDefinition } from '../catalog-edit-types'
+import { catalogChannel } from './catalog-fixtures'
 
 describe('product key', () => {
   it('follows the provider, type and upstream model ID', () => {
@@ -555,20 +553,15 @@ describe('product key shape', () => {
 
 // AUDIO-GENERATE-001: a model's own value read inside an expression still has a form row, so the admin can edit it.
 describe('model fields inside an expression', () => {
-  const root = path.resolve(process.cwd(), '../../pixmiao-catalog')
-  const read = (file: string) =>
-    JSON.parse(readFileSync(path.join(root, file), 'utf8'))
-
   it('reads the IndexTTS2 emotion from the workflow node list', () => {
-    const profile = read('profiles/runninghub-indextts2-audio.profile.json')
-    const contract = read('openapi/runninghub-indextts2-audio.openapi.json')
+    const { profile, contract } = catalogChannel('runninghub-indextts2-audio')
     expect(sentFieldsOf(profile, contract).modelFields).toEqual([
       { key: 'emotion', field: 'nodeInfoList', type: 'string' },
     ])
   })
 
   it('reads the Midjourney parameters written into the prompt', () => {
-    const profile = read('profiles/manchuangai-mj-image.profile.json')
+    const { profile } = catalogChannel('manchuangai-mj-image')
     expect(sentFieldsOf(profile).modelFields.map((field) => field.key)).toEqual(
       ['mjVersion', 'mjStylize', 'mjChaos', 'mjRefWeight']
     )

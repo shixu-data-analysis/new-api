@@ -1,6 +1,3 @@
-import { readFileSync } from 'node:fs'
-import path from 'node:path'
-
 import { describe, expect, it } from 'vitest'
 
 import {
@@ -687,11 +684,7 @@ describe('a text Channel', () => {
 
 // AUDIO-GENERATE-001: an audio Channel is filled in by mode like image and video, with reference audio its one material.
 describe('an audio Channel', () => {
-  const catalogRoot = path.resolve(process.cwd(), '../../pixmiao-catalog')
-  const read = (file: string) =>
-    JSON.parse(readFileSync(path.join(catalogRoot, file), 'utf8'))
-  const profile = read('profiles/runninghub-indextts2-audio.profile.json')
-  const contract = read('openapi/runninghub-indextts2-audio.openapi.json')
+  const { profile, contract } = catalogChannel('runninghub-indextts2-audio')
 
   it('measures the reference audio the RunningHub IndexTTS2 expression sends, and nothing else', () => {
     expect(isModeView('audio.generate')).toBe(true)
