@@ -696,6 +696,13 @@ function LoadedChannelEditor(props: {
       prepareAsset: '/v1/assets',
       pollAsset: '/v1/assets/{assetId}',
     },
+    'audio.generate': {
+      submit: '/v1/audio/speech',
+      images: '/v1/audio/speech',
+      poll: '/v1/audio/tasks/{taskId}',
+      prepareAsset: '/v1/assets',
+      pollAsset: '/v1/assets/{assetId}',
+    },
     'chat.generate': {
       submit: '/v1/chat/completions',
       images: '/v1/chat/completions',
@@ -1332,6 +1339,7 @@ function LoadedChannelEditor(props: {
                               'video.generate': 'wan-video',
                               'image.generate': 'gpt-image',
                               'chat.generate': 'deepseek-chat',
+                              'audio.generate': 'indextts2-audio',
                             }[draft.capability] ?? '',
                         })}
                         value={channelName}

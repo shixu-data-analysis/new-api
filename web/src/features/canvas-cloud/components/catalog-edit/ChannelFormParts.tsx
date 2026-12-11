@@ -16,6 +16,7 @@ import { Textarea } from '@/components/ui/textarea'
 
 import type { OperationDraft, RequestRow } from '../../catalog-channel-draft'
 import { MATERIAL_SOURCES } from '../../catalog-channel-materials'
+import { offersSource } from '../../catalog-channel-sources'
 import type { CatalogModelDefinition } from '../../catalog-edit-types'
 import { EditField } from './EditFields'
 
@@ -52,54 +53,6 @@ const USER_SOURCES = [
   'lastFrame',
 ]
 const FIXED_SOURCES = ['fixed', 'expr', 'orientation']
-const CHAT_SOURCES = new Set([
-  'upstreamId',
-  'prompt',
-  'messages',
-  'maxTokens',
-  'fixed',
-  'expr',
-])
-const NOT_OFFERED: Record<string, string[]> = {
-  'video.generate': [
-    'promptOptional',
-    'imageOne',
-    'background',
-    'messages',
-    'maxTokens',
-    'size',
-    'apiQuality',
-    'count',
-    'ratio',
-    'imageFiles',
-    'imagesBase64',
-    'imagesAlways',
-    'imagesByRole',
-    'modelSize',
-    'batchSize',
-  ],
-  'image.generate': [
-    'videoFiles',
-    'videosBase64',
-    'audioFiles',
-    'audiosBase64',
-    'messages',
-    'maxTokens',
-    'durationSeconds',
-    'generateAudio',
-    'watermark',
-    'videos',
-    'audios',
-    'firstFrame',
-    'lastFrame',
-    'orientation',
-    'modelSize',
-    'ratio',
-    'imagesByRole',
-    'imagesAlways',
-  ],
-}
-
 type Group = 'model' | 'user' | 'fixed'
 
 function groupOf(source: string): Group {
@@ -124,11 +77,7 @@ function sourcesFor(
   }
   const all = allByGroup[group] ?? modelSources
   return all.filter(
-    (source) =>
-      source === current ||
-      (capability === 'chat.generate'
-        ? CHAT_SOURCES.has(source)
-        : !NOT_OFFERED[capability]?.includes(source))
+    (source) => source === current || offersSource(capability, source)
   )
 }
 

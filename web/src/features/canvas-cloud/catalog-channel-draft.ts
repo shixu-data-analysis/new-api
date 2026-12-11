@@ -850,6 +850,14 @@ export const CHANNEL_MEDIA_KINDS: Record<
   'audio.generate': ['audio'],
 }
 
+// The materials a Channel form of each generation type edits by canvas mode; a text Channel keeps its user-input rows.
+export const MODE_MATERIALS: Partial<Record<string, readonly MaterialKind[]>> =
+  {
+    'image.generate': ['reference'],
+    'video.generate': ['first', 'last', 'reference', 'video', 'audio'],
+    'audio.generate': ['audio'],
+  }
+
 // The reference media a model of each generation type takes: a text model takes images inside its messages.
 export function modelMediaKinds(
   capability: string
@@ -861,6 +869,7 @@ export function modelMediaKinds(
 export function blankChannelDraft(capability: string): ChannelDraft {
   const isChat = capability === 'chat.generate'
   const isImage = capability === 'image.generate'
+  const isAudio = capability === 'audio.generate'
   const row = (field: string, source: string): RequestRow => ({
     field,
     source,
@@ -896,6 +905,13 @@ export function blankChannelDraft(capability: string): ChannelDraft {
           transform: '',
         },
         STREAM_OPTIONS,
+      ]
+    }
+    if (isAudio) {
+      return [
+        row('model', 'upstreamId'),
+        row('text', 'prompt'),
+        row('reference_audio', 'audios'),
       ]
     }
     return [
@@ -981,9 +997,8 @@ export function channelDraftFrom(
   let taskIdIn: PollDraft['taskIdIn'] = 'path'
   if (queryName) taskIdIn = 'query'
   if (bodyName) taskIdIn = 'body'
-  // Video and image forms edit materials by mode, which reads send content and lists from the templates.
-  const shapes =
-    profile.kind === 'video.generate' || profile.kind === 'image.generate'
+  // Forms that edit materials by mode read send content and lists from the templates.
+  const shapes = MODE_MATERIALS[String(profile.kind)] !== undefined
   const parsed = parseRows(
     request.body,
     (request.parameterPolicy ?? {}) as CatalogJson,

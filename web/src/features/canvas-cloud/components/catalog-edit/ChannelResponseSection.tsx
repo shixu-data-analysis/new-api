@@ -121,6 +121,7 @@ export function ChannelResponseSection(props: {
   const resultPlaceholder = {
     'chat.generate': 'choices[].message.content',
     'video.generate': 'video_url',
+    'audio.generate': 'audio_url',
   }[draft.capability]
   return (
     <EditSection

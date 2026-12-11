@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs'
+import path from 'node:path'
+
 import { describe, expect, it } from 'vitest'
 
 import {
@@ -13,9 +16,11 @@ import {
   editMaterials,
   exprSegments,
   materialIssues,
+  isModeView,
   materialsOf,
   measuredForProfile,
   measuredSupport,
+  withMeasuredAccepts,
 } from '../catalog-channel-materials'
 import { shapeIssue } from '../catalog-channel-shapes'
 import { chatContract, chatProfile } from './catalog-chat-fixture'
@@ -677,5 +682,43 @@ describe('a text Channel', () => {
       },
     }
     expect(measuredForProfile(textOnly, chatContract).reference).toBeFalsy()
+  })
+})
+
+// AUDIO-GENERATE-001: an audio Channel is filled in by mode like image and video, with reference audio its one material.
+describe('an audio Channel', () => {
+  const catalogRoot = path.resolve(process.cwd(), '../../pixmiao-catalog')
+  const read = (file: string) =>
+    JSON.parse(readFileSync(path.join(catalogRoot, file), 'utf8'))
+  const profile = read('profiles/runninghub-indextts2-audio.profile.json')
+  const contract = read('openapi/runninghub-indextts2-audio.openapi.json')
+
+  it('measures the reference audio the RunningHub IndexTTS2 expression sends, and nothing else', () => {
+    expect(isModeView('audio.generate')).toBe(true)
+    expect(measuredForProfile(profile, contract)).toEqual({ audio: true })
+    const view = materialsOf(
+      withMeasuredAccepts(channelDraftFrom(profile, contract)),
+      'rows'
+    )
+    expect(view.mediaStyle()).toBe('expr')
+    expect(view.singleMaterial).toBe('audio')
+    expect(view.bodyKinds()).toEqual(['audio'])
+    expect(view.bodyModes()).toEqual(['text', 'reference'])
+    expect(view.allowedModes()).toEqual(['text', 'reference'])
+    expect(view.modeSamples('reference')).toEqual(['audio'])
+  })
+
+  it('starts a blank form with the line and a reference audio field, the audio switch on', () => {
+    const draft = blankChannelDraft('audio.generate')
+    draft.submit.path = '/v1/audio/speech'
+    expect(draft.rows.map((item) => item.source)).toEqual([
+      'upstreamId',
+      'prompt',
+      'audios',
+    ])
+    const view = materialsOf(withMeasuredAccepts(draft), 'rows')
+    expect(view.accepts()).toEqual({ audio: true })
+    expect(view.slotField('audios')).toBe('reference_audio')
+    expect(view.currentMode()).toBe('reference')
   })
 })
