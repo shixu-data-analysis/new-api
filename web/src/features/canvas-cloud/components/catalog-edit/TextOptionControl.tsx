@@ -32,12 +32,15 @@ export function TextOptionControl(props: {
   option: TextOption
   value: unknown
   error?: string
-  suggestionsError?: string
+  errorOf?: (part: 'label' | 'maxLength' | 'values') => string | undefined
   onOption: (option: TextOption) => void
   onDefault: (value: string) => void
   onStop: () => void
 }) {
   const { t } = useTranslation()
+  const labelError = props.errorOf?.('label')
+  const maxLengthError = props.errorOf?.('maxLength')
+  const suggestionsError = props.errorOf?.('values')
   // Suggestions have no identity of their own, and a row must keep its focus while it is typed.
   const rowIds = useRef<string[]>([])
   const suggestions = props.option.values ?? []
@@ -51,10 +54,12 @@ export function TextOptionControl(props: {
     })
   return (
     <div className='grid gap-3 sm:grid-cols-[minmax(0,1fr)_11rem] md:col-span-2'>
-      <EditField label={t('Name on the canvas')}>
-        {(id) => (
+      <EditField label={t('Name on the canvas')} error={labelError}>
+        {(id, describedBy) => (
           <Input
             id={id}
+            aria-describedby={describedBy}
+            aria-invalid={labelError ? true : undefined}
             value={props.option.label}
             onChange={(event) =>
               props.onOption({ ...props.option, label: event.target.value })
@@ -62,10 +67,12 @@ export function TextOptionControl(props: {
           />
         )}
       </EditField>
-      <EditField label={t('Maximum characters')}>
-        {(id) => (
+      <EditField label={t('Maximum characters')} error={maxLengthError}>
+        {(id, describedBy) => (
           <Input
             id={id}
+            aria-describedby={describedBy}
+            aria-invalid={maxLengthError ? true : undefined}
             type='number'
             min={1}
             max={TEXT_OPTION_MAX_LENGTH}
@@ -163,9 +170,9 @@ export function TextOptionControl(props: {
             {t('Use a fixed value')}
           </button>
         </div>
-        {props.suggestionsError ? (
+        {suggestionsError ? (
           <p className='text-destructive text-xs' role='alert'>
-            {props.suggestionsError}
+            {suggestionsError}
           </p>
         ) : null}
       </div>

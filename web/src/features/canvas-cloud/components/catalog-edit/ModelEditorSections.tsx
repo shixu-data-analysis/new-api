@@ -185,7 +185,10 @@ function CustomFieldControl(props: {
   draft: CatalogModelDefinition
   set: SectionProps['set']
   error?: string
-  suggestionsError?: string
+  /** What the form found in a text option's own part: its name, maximum characters or suggestions. */
+  textOptionError?: (
+    part: 'label' | 'maxLength' | 'values'
+  ) => string | undefined
 }) {
   const rowIds = useRef<string[]>([])
   const { t } = useTranslation()
@@ -277,7 +280,7 @@ function CustomFieldControl(props: {
         option={option}
         value={value}
         error={props.error}
-        suggestionsError={props.suggestionsError}
+        errorOf={props.textOptionError}
         onOption={setOption}
         onDefault={(next) => set(['defaultParams', field.key], next)}
         onStop={() => {
@@ -1115,12 +1118,9 @@ export function ModelParametersSection(props: SectionProps) {
           draft={draft}
           set={set}
           error={errorAt('defaultParams', field.key)}
-          suggestionsError={errorAt(
-            'paramSchema',
-            'options',
-            field.key,
-            'values'
-          )}
+          textOptionError={(part) =>
+            errorAt('paramSchema', 'options', field.key, part)
+          }
         />
       ),
     })

@@ -10,7 +10,11 @@ License, or (at your option) any later version.
 // without being opened is checked before the page publishes it.
 import {
   defaultParamsIssues,
+  OPTION_LABEL_MAX_LENGTH,
+  optionLabelAccepts,
+  TEXT_OPTION_MAX_LENGTH,
   textOptionAccepts,
+  textOptionMaxLengthAccepts,
 } from '@pixmiao/model-catalog/request-validator'
 import type { TFunction } from 'i18next'
 
@@ -202,22 +206,40 @@ export function modelFormIssues(
       found[`defaultParams.${field.key}`] = t('Please fill in')
     }
   }
-  // A text option's suggestions take the shared rule its default and a task's value take, and each needs a name.
+  // A text option's shape takes the shared validator's rules, which the Cloud applies on save: its name, its maximum
+  // characters, and suggestions written once with the rule its default and a task's value take, each with a name.
   for (const option of (interaction.paramSchema.options ?? []) as Array<{
     key: string
+    label: string
     type: string
     maxLength?: number
     values?: Array<{ value: string; label: string }>
   }>) {
     if (option.type !== 'text') continue
-    const incomplete = (option.values ?? []).some(
-      (entry) =>
-        !textOptionAccepts(entry.value, option.maxLength ?? 0) ||
-        !entry.label.trim()
-    )
+    const at = `paramSchema.options.${option.key}`
+    if (!optionLabelAccepts(option.label)) {
+      found[`${at}.label`] = t('Write a name of at most {{max}} characters', {
+        max: OPTION_LABEL_MAX_LENGTH,
+      })
+    }
+    if (!textOptionMaxLengthAccepts(option.maxLength)) {
+      found[`${at}.maxLength`] = t('Write a whole number from 1 to {{max}}', {
+        max: TEXT_OPTION_MAX_LENGTH,
+      })
+    }
+    const suggestions = option.values ?? []
+    const incomplete =
+      new Set(suggestions.map((entry) => entry.value)).size <
+        suggestions.length ||
+      suggestions.some(
+        (entry) =>
+          !textOptionAccepts(entry.value, option.maxLength ?? 0) ||
+          !optionLabelAccepts(entry.label)
+      )
     if (incomplete) {
-      found[`paramSchema.options.${option.key}.values`] = t(
-        'Write each suggestion within the maximum characters and give it a name on the canvas'
+      found[`${at}.values`] = t(
+        'Write each suggestion once within the maximum characters, with a name on the canvas of at most {{max}} characters',
+        { max: OPTION_LABEL_MAX_LENGTH }
       )
     }
   }
