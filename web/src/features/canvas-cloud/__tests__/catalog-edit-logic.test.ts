@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs'
+import path from 'node:path'
+
 import { describe, expect, it } from 'vitest'
 
 import {
@@ -547,5 +550,27 @@ describe('product key shape', () => {
     }
     expect(isProductKeyShape('provider.speech.model')).toBe(false)
     expect(isProductKeyShape('Provider.audio.model')).toBe(false)
+  })
+})
+
+// AUDIO-GENERATE-001: a model's own value read inside an expression still has a form row, so the admin can edit it.
+describe('model fields inside an expression', () => {
+  const root = path.resolve(process.cwd(), '../../pixmiao-catalog')
+  const read = (file: string) =>
+    JSON.parse(readFileSync(path.join(root, file), 'utf8'))
+
+  it('reads the IndexTTS2 emotion from the workflow node list', () => {
+    const profile = read('profiles/runninghub-indextts2-audio.profile.json')
+    const contract = read('openapi/runninghub-indextts2-audio.openapi.json')
+    expect(sentFieldsOf(profile, contract).modelFields).toEqual([
+      { key: 'emotion', field: 'nodeInfoList', type: 'string' },
+    ])
+  })
+
+  it('reads the Midjourney parameters written into the prompt', () => {
+    const profile = read('profiles/manchuangai-mj-image.profile.json')
+    expect(sentFieldsOf(profile).modelFields.map((field) => field.key)).toEqual(
+      ['mjVersion', 'mjStylize', 'mjChaos', 'mjRefWeight']
+    )
   })
 })
