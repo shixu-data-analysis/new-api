@@ -105,6 +105,8 @@ export declare function estimateTokensByModel(model: string, text: string): stri
 export declare function openAiImageOutputTokens(width: number, height: number, base: number): string;
 export declare function estimateImageTokenUsage(input?: { interaction?: CatalogInteraction; request?: Record<string, unknown>; imageReferenceCount?: number }): Partial<Record<TokenUsageCategory, string>>;
 export declare function tokenUsagePoints(usage: Partial<Record<string, string | number | bigint>>, rates: Partial<Record<string, string>>, multiplierHundredths?: bigint | number): string;
+export declare function billedCharacters(text: unknown): number;
+export declare function thousandCharacterPoints(unitPoints: string | number | bigint, characters: number): string;
 export declare function splitEvenly(total: string | number | bigint, count: number): string[];
 export declare function imageTokenEstimateIssue(interaction: CatalogInteraction): string | undefined;
 export declare const VIDEO_ESTIMATE_METHODS: readonly string[];

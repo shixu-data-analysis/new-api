@@ -835,6 +835,16 @@ export function tokenUsagePoints(usage, rates, multiplierHundredths = 100n) {
   return ((numerator + TOKEN_POINTS_DENOMINATOR - 1n) / TOKEN_POINTS_DENOMINATOR).toString();
 }
 
+/** The characters an audio model is billed for: the text it reads, in code points like the prompt limits (AUDIO-GENERATE-001). */
+export function billedCharacters(text) {
+  return typeof text === "string" ? Array.from(text).length : 0;
+}
+
+/** Points of some characters at a price in points per thousand characters, rounded up once. */
+export function thousandCharacterPoints(unitPoints, characters) {
+  return ((BigInt(unitPoints) * BigInt(characters) + 999n) / 1000n).toString();
+}
+
 /** Splits a whole amount over positions as evenly as possible; the remainder adds one each from the first position. */
 export function splitEvenly(total, count) {
   if (!positiveInteger(count)) throw new Error("The position count must be a positive integer");
