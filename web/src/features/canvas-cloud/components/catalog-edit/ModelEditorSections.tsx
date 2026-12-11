@@ -1161,7 +1161,9 @@ export function ModelParametersSection(props: SectionProps) {
   )
 }
 
-const TOKEN_CATEGORIES: Record<CatalogCapability, string[]> = {
+// The Token categories each generation type prices. An audio model is priced per request or per thousand characters,
+// never by Token (the Cloud refuses its tokenUsageCategories), so it has none and no Token section.
+const TOKEN_CATEGORIES: Partial<Record<CatalogCapability, string[]>> = {
   'chat.generate': ['input', 'output', 'cacheRead', 'cacheWrite'],
   'image.generate': [
     'input',
@@ -1171,8 +1173,6 @@ const TOKEN_CATEGORIES: Record<CatalogCapability, string[]> = {
     'imageInput',
   ],
   'video.generate': ['total', 'totalWithVideoInput'],
-  // An audio model is priced per request or per thousand characters, never by Token.
-  'audio.generate': [],
 }
 
 export function ModelTokenSection(
@@ -1184,6 +1184,8 @@ export function ModelTokenSection(
   const { t } = useTranslation()
   const { draft, set, was, usageProtocol, errors } = props
   const cap = draft.capability
+  const tokenCategories = TOKEN_CATEGORIES[cap]
+  if (!tokenCategories) return null
   if (!usageProtocol && cap !== 'chat.generate') return null
   const errorAt = (key: string) => fieldError(errors, ['paramSchema', key])
   const schema = interactionOf(draft).paramSchema
@@ -1194,13 +1196,13 @@ export function ModelTokenSection(
       t(tokenCategoryLabelKey(category as CanvasTokenCategory, priced))
     )
   const labels = Object.fromEntries(
-    TOKEN_CATEGORIES[cap].map((category) => [
+    tokenCategories.map((category) => [
       category,
       t(tokenCategoryLabelKey(category as CanvasTokenCategory, categories)),
     ])
   )
   // What to price, by type: the rules of IMAGE-TOKEN-BILLING-001 and VIDEO-TOKEN-BILLING-001.
-  const categoryGuide: Record<CatalogCapability, string> = {
+  const categoryGuide: Partial<Record<CatalogCapability, string>> = {
     'chat.generate': t(
       'Input and output are always priced. Add cache read and cache write when the API you call prices them apart.'
     ),
@@ -1210,7 +1212,6 @@ export function ModelTokenSection(
     'video.generate': t(
       'Without video input is always priced. Add with video input only when the upstream prices a task with a reference video apart: each quality then has two prices, and a task uses the one that fits whether it has a reference video. Without it, a task with a reference video is priced as without video input.'
     ),
-    'audio.generate': '',
   }
   return (
     <EditSection
@@ -1272,7 +1273,7 @@ export function ModelTokenSection(
           {() => (
             <ValuePills
               label={t('Priced categories')}
-              options={TOKEN_CATEGORIES[cap]}
+              options={tokenCategories}
               labels={labels}
               selected={categories}
               onToggle={(value) =>
