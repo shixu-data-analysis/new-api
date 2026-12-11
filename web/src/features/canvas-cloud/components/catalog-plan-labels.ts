@@ -97,6 +97,7 @@ export function catalogSharedChangeLabel(
   return {
     CREATE: t('New'),
     NEW_VERSION: t('New version'),
+    ADMIN_KEPT: t('Admin version kept'),
     CONFLICT: t('In conflict'),
     UNCHANGED: t('Unchanged'),
   }[kind]

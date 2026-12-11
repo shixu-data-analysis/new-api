@@ -25,7 +25,9 @@ import {
   catalogModelTabCounts,
   catalogPlanStops,
   catalogProfileUnsupported,
+  catalogSharedChangeKind,
   catalogSharedChanges,
+  catalogSharedHasChange,
   catalogSharedImpact,
   emptyCatalogModelFilters,
   matchesCatalogModelFilters,
@@ -271,7 +273,7 @@ describe('catalog plan model review', () => {
     expect(order).toEqual(['b.decided', 'a.new'])
   })
 
-  it('keeps a shared resource with an admin decision in place when the Bundle version is selected', () => {
+  it('leads with a shared resource with an admin decision, kept or selected', () => {
     const decision = (overridden: boolean) => ({
       resourceType: 'PROVIDER_CHANNEL' as const,
       key: 'c.channel',
@@ -308,7 +310,36 @@ describe('catalog plan model review', () => {
       ).map((change) => change.key)
 
     expect(order(false)).toEqual(order(true))
-    expect(order(false)).toEqual(['b.version', 'a.new', 'c.channel', 'd.same'])
+    expect(order(false)).toEqual(['c.channel', 'b.version', 'a.new', 'd.same'])
+  })
+
+  it('reads a shared resource whose admin version is kept as kept, not unchanged', () => {
+    const channel = catalogChange({
+      resourceType: 'PROVIDER_CHANNEL',
+      key: 'c.channel',
+      action: 'REUSE',
+    })
+    const decision = (overridden: boolean) => ({
+      resourceType: 'PROVIDER_CHANNEL' as const,
+      key: 'c.channel',
+      overridden,
+      currentVersion: 2,
+      impact: [],
+      definition: { current: {}, proposed: {} },
+    })
+    expect(catalogSharedChangeKind(channel)).toBe('UNCHANGED')
+    expect(catalogSharedChangeKind(channel, [decision(false)])).toBe(
+      'ADMIN_KEPT'
+    )
+    // Selected, the resource reads as the version the Bundle publishes.
+    expect(
+      catalogSharedChangeKind({ ...channel, action: 'CREATE_VERSION' }, [
+        decision(true),
+      ])
+    ).toBe('NEW_VERSION')
+    // A kept admin version publishes nothing, as for a model.
+    expect(catalogSharedHasChange('ADMIN_KEPT')).toBe(false)
+    expect(catalogSharedHasChange('NEW_VERSION')).toBe(true)
   })
 
   it('filters by capability, API provider, change and attention state', () => {

@@ -10,6 +10,7 @@ import {
   catalogSharedChanges,
   reviewCatalogModel,
 } from '../../catalog-plan-review'
+import { CatalogDecisionProvider } from '../catalog-decision-context'
 import { CatalogSharedResources } from '../CatalogSharedResources'
 
 const channel = catalogChange({
@@ -80,6 +81,46 @@ function rowFor(key: string) {
 }
 
 describe('Catalog shared resources', () => {
+  it('leads with an admin-changed channel the Bundle would replace, as kept with its choice', () => {
+    const kept = catalogChange({
+      resourceType: 'PROVIDER_CHANNEL',
+      key: 'kept-channel',
+      action: 'REUSE',
+    })
+    const decision = {
+      resourceType: 'PROVIDER_CHANNEL' as const,
+      key: 'kept-channel',
+      overridden: false,
+      currentVersion: 3,
+      impact: [],
+      definition: { current: {}, proposed: {} },
+    }
+    const all = [...changes, kept]
+    render(
+      <CatalogDecisionProvider
+        value={{ decisions: [decision], onToggle: () => undefined }}
+      >
+        <CatalogSharedResources
+          plan={{ changes: all, models, diagnostics, decisions: [decision] }}
+          changes={catalogSharedChanges(all)}
+          reviews={models.map((model) => reviewCatalogModel(model, all))}
+          focus={null}
+        />
+      </CatalogDecisionProvider>
+    )
+
+    const keys = screen
+      .getAllByRole('row')
+      .slice(1)
+      .map((row) => row.querySelectorAll('td')[1]?.textContent)
+    expect(keys[0]).toBe('kept-channel')
+    expect(rowFor('kept-channel')).toHaveTextContent('Admin version kept')
+    expect(rowFor('kept-channel')).not.toHaveTextContent('Unchanged')
+    expect(rowFor('kept-channel')).toHaveTextContent(
+      'Overwrite with the Bundle'
+    )
+  })
+
   it('puts conflicts first and explains each row impact', () => {
     renderShared()
 

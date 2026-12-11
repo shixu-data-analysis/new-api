@@ -26,6 +26,7 @@ import {
   catalogModelTabCounts,
   catalogSharedChanges,
   catalogSharedChangeKind,
+  catalogSharedHasChange,
   reviewCatalogModel,
 } from '../../catalog-plan-review'
 import { CatalogModelPreview } from '../CatalogModelPreview'
@@ -94,8 +95,8 @@ export function ModelPublishPreview(props: {
   )
   const shared = useMemo(() => catalogSharedChanges(plan.changes), [plan])
   const counts = catalogModelTabCounts(reviews)
-  const sharedChanged = shared.filter(
-    (change) => catalogSharedChangeKind(change) !== 'UNCHANGED'
+  const sharedChanged = shared.filter((change) =>
+    catalogSharedHasChange(catalogSharedChangeKind(change))
   ).length
   const blockers = plan.diagnostics.filter(
     (diagnostic) => diagnostic.severity !== 'WARNING'
