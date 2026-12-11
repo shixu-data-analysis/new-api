@@ -2,7 +2,7 @@
  * What the canvas generation panel shows for a model. Canvas Web renders it and the admin form previews it, so one rule
  * change takes effect in both; each side keeps its own controls and styles.
  */
-import { declaredDurations, declaresDuration, durationRangeForQuality, sourceVideoBilledSeconds, sourceVideoLengthProblem, videoDepthOperation, videoQualityShortEdge, videoToolOperation, videoUpscaleOperation, videoUpscaleTierBlock } from "../request-validator/index.mjs";
+import { declaredDurations, declaresDuration, durationRangeForQuality, sourceVideoBilledSeconds, sourceVideoLengthProblem, textOptionMaxLengthAccepts, videoDepthOperation, videoQualityShortEdge, videoToolOperation, videoUpscaleOperation, videoUpscaleTierBlock } from "../request-validator/index.mjs";
 
 const object = (value) => (value && typeof value === "object" && !Array.isArray(value) ? value : {});
 const stringList = (value) => (Array.isArray(value) ? value.filter((entry) => typeof entry === "string") : []);
@@ -84,8 +84,9 @@ export function modelOptionsFromSchema(schema) {
     if (!entry || typeof entry !== "object" || typeof entry.key !== "string" || !entry.key || typeof entry.label !== "string") return [];
     if (entry.type === "boolean") return [{ key: entry.key, label: entry.label, type: "boolean" }];
     const values = Array.isArray(entry.values) ? entry.values.filter((value) => value && typeof value === "object" && typeof value.value === "string" && typeof value.label === "string").map((value) => ({ value: value.value, label: value.label })) : [];
-    // A text option is written freely; its values are only suggestions, so it may have none.
-    if (entry.type === "text") return Number.isInteger(entry.maxLength) && entry.maxLength > 0 ? [{ key: entry.key, label: entry.label, type: "text", maxLength: entry.maxLength, values }] : [];
+    // A text option is written freely within a maxLength the validator allows; its values are only suggestions, so it
+    // may have none.
+    if (entry.type === "text") return textOptionMaxLengthAccepts(entry.maxLength) ? [{ key: entry.key, label: entry.label, type: "text", maxLength: entry.maxLength, values }] : [];
     return entry.type === "enum" && values.length ? [{ key: entry.key, label: entry.label, type: "enum", values }] : [];
   });
 }
