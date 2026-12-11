@@ -65,7 +65,6 @@ import {
   unsupportedModelFields,
   usageProtocolOf,
   writePath,
-  CAPABILITY_NAME_KEYS,
 } from '../../catalog-edit-logic'
 import type {
   CatalogCapability,
@@ -892,7 +891,7 @@ function LoadedEditor(props: {
       <ModelPublishPreview
         plan={plan}
         title={`${title} · ${draft.displayName}`}
-        capability={t(CAPABILITY_NAME_KEYS[draft.capability])}
+        capability={t(draft.capability)}
         sourceLabel={
           { edit: t('Admin edit'), new: t('Admin new'), copy: t('Admin copy') }[
             mode.kind
@@ -941,7 +940,7 @@ function LoadedEditor(props: {
       ? channelsPlaceholder
       : t('Choose an API provider first')
 
-  const capabilityName = t(CAPABILITY_NAME_KEYS[draft.capability])
+  const capabilityName = t(draft.capability)
   const modelSource = sourceKey ? catalog.sources.models[sourceKey] : undefined
   const bundleVersion = sourceKey
     ? catalog.modelBundleVersions[sourceKey]
@@ -1187,7 +1186,7 @@ function LoadedEditor(props: {
                               key={capability}
                               value={capability}
                             >
-                              {t(CAPABILITY_NAME_KEYS[capability])}
+                              {t(capability)}
                             </NativeSelectOption>
                           ))}
                         </NativeSelect>

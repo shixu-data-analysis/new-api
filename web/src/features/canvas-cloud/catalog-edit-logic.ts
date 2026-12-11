@@ -27,14 +27,6 @@ const CAPABILITY_TYPE: Record<CatalogCapability, string> = {
   'audio.generate': 'audio',
 }
 
-// Translation keys of the generation type names shown across the catalog editor; Profile kinds arrive as plain text.
-export const CAPABILITY_NAME_KEYS: Record<string, string> = {
-  'image.generate': 'Image generation',
-  'video.generate': 'Video generation',
-  'chat.generate': 'Text generation',
-  'audio.generate': 'Audio generation',
-} satisfies Record<CatalogCapability, string>
-
 /** Design 7.2: provider id, type and upstream model ID; other characters become hyphens. */
 export function generatedProductKey(
   providerId: string,
@@ -412,7 +404,7 @@ export interface SentFields {
   watermark: string[]
   batchSize: string[]
   background: string[]
-  /** Fields whose value each model sets: a direct reference to a request.rawParams key. */
+  /** Each request.rawParams key the template reads, directly or inside an expression, with the field that carries it. */
   modelFields: Array<{
     key: string
     field: string

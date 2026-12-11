@@ -14,6 +14,8 @@ import { promptRequired } from '@pixmiao/model-catalog/request-validator'
 import {
   buildProfile,
   channelDraftFrom,
+  channelMaterials,
+  isModeView,
   MODE_MATERIALS,
   requestRowTemplate,
   sampleRequest,
@@ -232,10 +234,6 @@ const MEASURED: Array<[MaterialKind, SampleKind, string]> = [
   ['video', 'video', 'video-reference-1'],
   ['audio', 'audio', 'audio-reference-1'],
 ]
-/** The materials measured on a Channel: those its form edits, and on a text Channel the images (TEXT-IMAGE-INPUT-001). */
-const measuredMaterials = (capability: string): readonly MaterialKind[] =>
-  MODE_MATERIALS[capability] ??
-  (capability === 'chat.generate' ? ['reference'] : [])
 const measuredCache = new Map<string, Accepts>()
 /**
  * What an interface accepts, measured: each material is rendered on its own by the Executor's template language, and
@@ -255,7 +253,7 @@ export function measuredSupport(draft: ChannelDraft): Accepts {
   const cached = measuredCache.get(key)
   if (cached) return cached
   const profile = buildProfile(draft, null, 'measure')
-  const materials = measuredMaterials(draft.capability)
+  const materials = channelMaterials(draft.capability)
   const kinds = MEASURED.filter(([kind]) => materials.includes(kind))
   const value: Accepts = Object.fromEntries(
     kinds.map(([kind, sample, marker]) => {
@@ -284,7 +282,7 @@ export function measuredForProfile(
   if (!profile || !contract) return {}
   const cached = profileMeasures.get(profile)
   if (cached) return cached
-  const value = measuredMaterials(String(profile.kind)).length
+  const value = channelMaterials(String(profile.kind)).length
     ? measuredSupport(channelDraftFrom(profile, contract))
     : {}
   profileMeasures.set(profile, value)
@@ -335,9 +333,6 @@ export function withMeasuredAccepts(draft: ChannelDraft): ChannelDraft {
 /** The request bodies a draft sends: the submit request, and the one with images when the interface has it. */
 const bodiesOf = (draft: ChannelDraft): BodyName[] =>
   draft.images ? ['rows', 'imageRows'] : ['rows']
-
-export const isModeView = (capability: string) =>
-  MODE_MATERIALS[capability] !== undefined
 
 const FRAME_KINDS = new Set<MaterialKind>(['first', 'last'])
 const IMAGE_KINDS = new Set<MaterialKind>([...FRAME_KINDS, 'reference'])

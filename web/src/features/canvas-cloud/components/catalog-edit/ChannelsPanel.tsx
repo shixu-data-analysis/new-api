@@ -23,11 +23,7 @@ import {
 
 import { unsupportedProfileFields } from '../../catalog-channel-draft'
 import { getCurrentCatalog } from '../../catalog-edit-api'
-import {
-  CAPABILITY_NAME_KEYS,
-  contractOfProfile,
-  profileOfChannel,
-} from '../../catalog-edit-logic'
+import { contractOfProfile, profileOfChannel } from '../../catalog-edit-logic'
 import { useOptionalModelManagementNavigation } from '../../model-management-navigation-hooks'
 import { initialListState } from '../../model-management-navigation-state'
 import { CanvasRowAction } from '../CanvasRowAction'
@@ -155,10 +151,7 @@ export function ChannelsPanel(props: {
         ['all', t('All types')],
         ...present(
           bundle.channels.map((channel) => profileOf(channel.id)?.kind)
-        ).map((kind): [string, string] => [
-          kind,
-          t(CAPABILITY_NAME_KEYS[kind] ?? kind),
-        ]),
+        ).map((kind): [string, string] => [kind, t(kind)]),
       ],
     },
     {
@@ -287,11 +280,7 @@ export function ChannelsPanel(props: {
               id: 'type',
               header: t('Generation type'),
               cell: (channel) =>
-                t(
-                  CAPABILITY_NAME_KEYS[
-                    String(profileOfChannel(catalog.data, channel.id)?.kind)
-                  ]
-                ),
+                t(String(profileOfChannel(catalog.data, channel.id)?.kind)),
             },
             {
               id: 'workflow',

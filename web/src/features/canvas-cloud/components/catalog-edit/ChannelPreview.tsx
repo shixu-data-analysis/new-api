@@ -13,12 +13,9 @@ import {
   type BodyName,
   type ChannelDraft,
   type SampleKind,
-} from '../../catalog-channel-draft'
-import {
   isModeView,
-  materialsOf,
-  type MediaMode,
-} from '../../catalog-channel-materials'
+} from '../../catalog-channel-draft'
+import { materialsOf, type MediaMode } from '../../catalog-channel-materials'
 import type { CatalogJson } from '../../catalog-edit-types'
 import { MediaModeTabs } from './ChannelMaterialsSection'
 import {

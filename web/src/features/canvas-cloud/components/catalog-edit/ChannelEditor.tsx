@@ -31,9 +31,9 @@ import {
   withChatStreaming,
   type BodyName,
   type ChannelDraft,
+  isModeView,
 } from '../../catalog-channel-draft'
 import {
-  isModeView,
   materialIssues,
   withMeasuredAccepts,
   type MediaMode,
@@ -45,11 +45,7 @@ import {
   publishCatalogEdit,
   type CatalogEditPlan,
 } from '../../catalog-edit-api'
-import {
-  CAPABILITY_NAME_KEYS,
-  contractOfProfile,
-  profileOfChannel,
-} from '../../catalog-edit-logic'
+import { contractOfProfile, profileOfChannel } from '../../catalog-edit-logic'
 import type {
   CatalogEditDraft,
   CatalogEditDraftModel,
@@ -604,7 +600,7 @@ function LoadedChannelEditor(props: {
       <ModelPublishPreview
         plan={plan}
         title={t('New Channel configuration')}
-        capability={t(CAPABILITY_NAME_KEYS[draft.capability])}
+        capability={t(draft.capability)}
         sourceLabel={t('Admin new')}
         modelKey={null}
         changes={[]}
@@ -667,13 +663,13 @@ function LoadedChannelEditor(props: {
   }
   const summary = isEdit
     ? [
-        t(CAPABILITY_NAME_KEYS[draft.capability]),
+        t(draft.capability),
         t('Current v{{version}}', {
           version: String(baseProfile?.version ?? ''),
         }),
         t('{{count}} models in use', { count: onChannel.length }),
       ].join(' · ')
-    : t(CAPABILITY_NAME_KEYS[draft.capability])
+    : t(draft.capability)
   const isChat = draft.capability === 'chat.generate'
   const polls = draft.workflow !== 'sync'
   const ready =
@@ -1052,11 +1048,7 @@ function LoadedChannelEditor(props: {
             options: catalog.bundle.channels.map((channel) => ({
               value: channel.id,
               label: `${channel.id}${t('({{note}})', {
-                note: t(
-                  CAPABILITY_NAME_KEYS[
-                    String(profileOfChannel(catalog, channel.id)?.kind)
-                  ]
-                ),
+                note: t(String(profileOfChannel(catalog, channel.id)?.kind)),
               })}`,
             })),
             make: (id) => channelJsonExample(catalog, id),
@@ -1116,7 +1108,7 @@ function LoadedChannelEditor(props: {
                             key={capability}
                             value={capability}
                           >
-                            {t(CAPABILITY_NAME_KEYS[capability])}
+                            {t(capability)}
                           </NativeSelectOption>
                         ))}
                       </NativeSelect>
@@ -1263,7 +1255,7 @@ function LoadedChannelEditor(props: {
                   <EditField label={t('Generation type')}>
                     {() => (
                       <p className='min-h-8 py-1.5 text-sm'>
-                        {t(CAPABILITY_NAME_KEYS[draft.capability])}
+                        {t(draft.capability)}
                       </p>
                     )}
                   </EditField>

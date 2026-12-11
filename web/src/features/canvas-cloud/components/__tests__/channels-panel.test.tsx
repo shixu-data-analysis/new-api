@@ -86,7 +86,7 @@ describe('Channels list', () => {
     await open()
     fireEvent.click(screen.getByRole('button', { name: 'Acme' }))
     expect(shown()).toEqual(['acme.image', 'acme.video'])
-    fireEvent.click(screen.getByRole('button', { name: 'Video generation' }))
+    fireEvent.click(screen.getByRole('button', { name: 'video.generate' }))
     expect(shown()).toEqual(['acme.video'])
     fireEvent.click(screen.getByRole('button', { name: 'All types' }))
     fireEvent.click(screen.getByRole('button', { name: 'All API providers' }))

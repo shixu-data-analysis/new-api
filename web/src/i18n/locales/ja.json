@@ -11387,7 +11387,6 @@
     "points per thousand characters": "ポイント／1,000 文字",
     "characters": "文字",
     "audio.generate": "音声生成",
-    "Audio generation": "音声生成",
     "Audio order": "音声の順序",
     "Audio {{count}}": "音声 {{count}}",
     "No published audio models": "公開済みの音声モデルはありません",

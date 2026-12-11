@@ -7,13 +7,13 @@ import {
   sampleRequest,
   type ChannelDraft,
   type RequestRow,
+  isModeView,
 } from '../catalog-channel-draft'
 import {
   composeSegments,
   editMaterials,
   exprSegments,
   materialIssues,
-  isModeView,
   materialsOf,
   measuredForProfile,
   measuredSupport,

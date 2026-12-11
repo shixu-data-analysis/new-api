@@ -840,16 +840,6 @@ export function withChatStreaming(
   }
 }
 
-// The reference media a Channel of each generation type takes; a text Channel takes none.
-export const CHANNEL_MEDIA_KINDS: Record<
-  string,
-  ReadonlyArray<'image' | 'video' | 'audio'>
-> = {
-  'image.generate': ['image'],
-  'video.generate': ['image', 'video', 'audio'],
-  'audio.generate': ['audio'],
-}
-
 // The materials a Channel form of each generation type edits by canvas mode; a text Channel keeps its user-input rows.
 export const MODE_MATERIALS: Partial<Record<string, readonly MaterialKind[]>> =
   {
@@ -858,12 +848,44 @@ export const MODE_MATERIALS: Partial<Record<string, readonly MaterialKind[]>> =
     'audio.generate': ['audio'],
   }
 
-// The reference media a model of each generation type takes: a text model takes images inside its messages.
+export const isModeView = (capability: string) =>
+  MODE_MATERIALS[capability] !== undefined
+
+const MATERIAL_MEDIA: Record<MaterialKind, 'image' | 'video' | 'audio'> = {
+  first: 'image',
+  last: 'image',
+  reference: 'image',
+  video: 'video',
+  audio: 'audio',
+}
+const mediaOf = (materials: readonly MaterialKind[]) => [
+  ...new Set(materials.map((material) => MATERIAL_MEDIA[material])),
+]
+
+// The reference media a Channel form edits by mode, which its delivery settings follow. A text Channel's images are
+// inside its messages, so it has none here.
+export const CHANNEL_MEDIA_KINDS: Partial<
+  Record<string, ReadonlyArray<'image' | 'video' | 'audio'>>
+> = Object.fromEntries(
+  Object.entries(MODE_MATERIALS).map(([capability, materials]) => [
+    capability,
+    mediaOf(materials ?? []),
+  ])
+)
+
+/** The materials a Channel of each type sends: those its form edits, and on a text Channel images (TEXT-IMAGE-INPUT-001). */
+export function channelMaterials(capability: string): readonly MaterialKind[] {
+  return (
+    MODE_MATERIALS[capability] ??
+    (capability === 'chat.generate' ? ['reference'] : [])
+  )
+}
+
+// The reference media a model of each generation type takes, as its Channel sends them.
 export function modelMediaKinds(
   capability: string
 ): ReadonlyArray<'image' | 'video' | 'audio'> {
-  if (capability === 'chat.generate') return ['image']
-  return CHANNEL_MEDIA_KINDS[capability] ?? []
+  return mediaOf(channelMaterials(capability))
 }
 
 export function blankChannelDraft(capability: string): ChannelDraft {
@@ -998,7 +1020,7 @@ export function channelDraftFrom(
   if (queryName) taskIdIn = 'query'
   if (bodyName) taskIdIn = 'body'
   // Forms that edit materials by mode read send content and lists from the templates.
-  const shapes = MODE_MATERIALS[String(profile.kind)] !== undefined
+  const shapes = isModeView(String(profile.kind))
   const parsed = parseRows(
     request.body,
     (request.parameterPolicy ?? {}) as CatalogJson,
