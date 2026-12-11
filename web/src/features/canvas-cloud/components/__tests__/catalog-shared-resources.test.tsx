@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 
 import {
@@ -114,11 +114,75 @@ describe('Catalog shared resources', () => {
       .slice(1)
       .map((row) => row.querySelectorAll('td')[1]?.textContent)
     expect(keys[0]).toBe('kept-channel')
-    expect(rowFor('kept-channel')).toHaveTextContent('Admin version kept')
-    expect(rowFor('kept-channel')).not.toHaveTextContent('Unchanged')
-    expect(rowFor('kept-channel')).toHaveTextContent(
-      'Overwrite with the Bundle'
+    const row = rowFor('kept-channel')
+    expect(row).toHaveTextContent('Admin version kept')
+    expect(row).not.toHaveTextContent('Unchanged')
+    expect(row).toHaveTextContent('Overwrite with the Bundle')
+    // A kept version publishes nothing: the decision's own details are the row's only ones.
+    expect(
+      within(row).getAllByRole('button', { name: 'View details' })
+    ).toHaveLength(1)
+    expect(row).not.toHaveTextContent('imported as they are')
+  })
+
+  it('offers kept admin versions as a change filter, and reads a selected Bundle version as new but keeps it first', () => {
+    const kept = catalogChange({
+      resourceType: 'PROVIDER_CHANNEL',
+      key: 'kept-channel',
+      action: 'REUSE',
+    })
+    const decision = (overridden: boolean) => ({
+      resourceType: 'PROVIDER_CHANNEL' as const,
+      key: 'kept-channel',
+      overridden,
+      currentVersion: 3,
+      impact: [],
+      definition: { current: {}, proposed: {} },
+    })
+    const renderWith = (overridden: boolean) => {
+      const all = [
+        ...changes,
+        overridden ? { ...kept, action: 'CREATE_VERSION' as const } : kept,
+      ]
+      return render(
+        <CatalogDecisionProvider
+          value={{
+            decisions: [decision(overridden)],
+            onToggle: () => undefined,
+          }}
+        >
+          <CatalogSharedResources
+            plan={{
+              changes: all,
+              models,
+              diagnostics,
+              decisions: [decision(overridden)],
+            }}
+            changes={catalogSharedChanges(all)}
+            reviews={models.map((model) => reviewCatalogModel(model, all))}
+            focus={null}
+          />
+        </CatalogDecisionProvider>
+      )
+    }
+
+    const keptView = renderWith(false)
+    fireEvent.click(screen.getByRole('button', { name: /Column filters/ }))
+    fireEvent.click(
+      screen.getByRole('combobox', { name: 'Change in this Bundle' })
     )
+    expect(
+      screen.getByRole('option', { name: 'Admin version kept' })
+    ).toBeInTheDocument()
+    keptView.unmount()
+
+    renderWith(true)
+    const keys = screen
+      .getAllByRole('row')
+      .slice(1)
+      .map((row) => row.querySelectorAll('td')[1]?.textContent)
+    expect(keys[0]).toBe('kept-channel')
+    expect(rowFor('kept-channel')).toHaveTextContent('New version')
   })
 
   it('puts conflicts first and explains each row impact', () => {

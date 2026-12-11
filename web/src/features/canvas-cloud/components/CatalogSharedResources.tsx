@@ -589,7 +589,7 @@ export function CatalogSharedResources(props: {
                     plan={props.plan}
                     reviews={props.reviews}
                   />
-                  {kind === 'UNCHANGED' ? null : (
+                  {!catalogSharedHasChange(kind) ? null : (
                     <UnsupportedImportNote
                       paths={catalogProfileUnsupported(
                         change,
@@ -599,7 +599,7 @@ export function CatalogSharedResources(props: {
                   )}
                 </TableCell>
                 <TableCell className='align-top'>
-                  {kind === 'UNCHANGED' ? (
+                  {!catalogSharedHasChange(kind) ? (
                     '—'
                   ) : (
                     <CanvasRowAction
@@ -612,7 +612,7 @@ export function CatalogSharedResources(props: {
                   )}
                 </TableCell>
               </TableRow>
-              {expanded && kind !== 'UNCHANGED' && (
+              {expanded && catalogSharedHasChange(kind) && (
                 <TableRow id={detailId}>
                   <TableCell colSpan={5} className='align-top'>
                     <TableRowPanel>

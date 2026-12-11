@@ -1561,6 +1561,46 @@ describe('Canvas model catalog folder upload', () => {
       expect(mocks.toastSuccess).toHaveBeenCalledWith('Model catalog published')
     )
   })
+  it('counts a kept admin channel on the shared resources tab, not as changed', async () => {
+    mocks.plan.mockResolvedValue(
+      catalogPlan({
+        changes: [
+          {
+            resourceType: 'PROVIDER_CHANNEL',
+            key: 'kept-channel',
+            action: 'REUSE',
+            currentVersion: 3,
+            proposedVersion: 3,
+            detail: {},
+          },
+        ],
+        decisions: [
+          {
+            resourceType: 'PROVIDER_CHANNEL',
+            key: 'kept-channel',
+            overridden: false,
+            currentVersion: 3,
+            impact: [],
+            definition: { current: {}, proposed: {} },
+          },
+        ],
+      })
+    )
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <AdminModelCatalog principalId={ADMIN_ONE_ID} />
+      </QueryClientProvider>
+    )
+    fireEvent.click(screen.getByRole('tab', { name: 'Import and publish' }))
+    fireEvent.change(screen.getByLabelText('Choose Bundle folder'), {
+      target: { files: bundleFiles(modelDefinition) },
+    })
+    expect(
+      await screen.findByRole('tab', {
+        name: 'Shared resources 0 resources changed 1 admin versions kept',
+      })
+    ).toBeInTheDocument()
+  })
   it('lists admin versions kept apart from the models to publish', async () => {
     mocks.plan.mockResolvedValue(keptAdminPlan())
     render(
