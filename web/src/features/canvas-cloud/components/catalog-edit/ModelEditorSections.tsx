@@ -185,6 +185,7 @@ function CustomFieldControl(props: {
   draft: CatalogModelDefinition
   set: SectionProps['set']
   error?: string
+  suggestionsError?: string
 }) {
   const rowIds = useRef<string[]>([])
   const { t } = useTranslation()
@@ -276,6 +277,7 @@ function CustomFieldControl(props: {
         option={option}
         value={value}
         error={props.error}
+        suggestionsError={props.suggestionsError}
         onOption={setOption}
         onDefault={(next) => set(['defaultParams', field.key], next)}
         onStop={() => {
@@ -1113,6 +1115,12 @@ export function ModelParametersSection(props: SectionProps) {
           draft={draft}
           set={set}
           error={errorAt('defaultParams', field.key)}
+          suggestionsError={errorAt(
+            'paramSchema',
+            'options',
+            field.key,
+            'values'
+          )}
         />
       ),
     })

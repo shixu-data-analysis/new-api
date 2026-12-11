@@ -11396,6 +11396,7 @@
     "Maximum characters": "最多字數",
     "Default text": "預設文字",
     "Suggestions are shown on the canvas as common choices; the user can still write other text.": "建議在畫布上作為常用選項顯示；使用者仍可寫其他文字。",
+    "Write each suggestion within the maximum characters and give it a name on the canvas": "每個建議都要在最多字數以內，並填寫畫布上的名稱",
     "Suggested text": "建議文字",
     "Add a suggestion": "新增建議",
     "Use a fixed value": "使用固定值",

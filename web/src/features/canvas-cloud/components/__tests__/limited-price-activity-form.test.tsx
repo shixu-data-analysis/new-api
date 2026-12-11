@@ -240,4 +240,66 @@ describe('LimitedPriceActivityForm', () => {
       await screen.findByText(/^Reference images · Up to 1 free, beyond that/)
     ).toBeVisible()
   })
+
+  // Cloud refuses a special on a per-thousand-character price (AUDIO-GENERATE-001), so the form offers none.
+  it('offers no per-thousand-character price as the applicable price', async () => {
+    pricingApi.getCanvasModelPricingWorkspace.mockResolvedValue({
+      models: [
+        {
+          id: 'model-voice',
+          effectiveDisplayName: 'IndexTTS2',
+          catalogDefaultName: 'IndexTTS2',
+          modelKey: 'runninghub.audio.indextts2-voice-clone',
+          hasPublishedPricing: true,
+        },
+      ],
+    })
+    const published = (id: string, billingUnit: string, group: string) => ({
+      priceGroupName: group,
+      current: {
+        id,
+        status: 'PUBLISHED',
+        billingUnit,
+        points: '30',
+        tokenRates: null,
+        calculation: { baseRatePointsPerRmb: '100' },
+        assumptions: {},
+      },
+    })
+    pricingApi.getCanvasModelPricingModel.mockResolvedValue({
+      pricingScopes: [
+        {
+          combinationKey: 'default',
+          parameters: {},
+          prices: [
+            published('price-run', 'REQUEST', 'Per run'),
+            published('price-characters', 'THOUSAND_CHARACTERS', 'Per text'),
+          ],
+        },
+      ],
+    })
+    const user = userEvent.setup()
+    render(
+      <QueryClientProvider
+        client={
+          new QueryClient({ defaultOptions: { queries: { retry: false } } })
+        }
+      >
+        <LimitedPriceActivityForm onBack={vi.fn()} onSaved={vi.fn()} />
+      </QueryClientProvider>
+    )
+    await user.click(screen.getByRole('combobox', { name: 'Model' }))
+    await user.click(
+      await screen.findByRole('option', {
+        name: 'IndexTTS2 · runninghub.audio.indextts2-voice-clone',
+      })
+    )
+    await user.click(
+      await screen.findByRole('combobox', { name: 'Applicable price' })
+    )
+    const options = await screen.findAllByRole('option')
+    expect(options.map((option) => option.textContent)).toEqual([
+      expect.stringMatching(/^Per run/),
+    ])
+  })
 })

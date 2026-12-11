@@ -11396,6 +11396,7 @@
     "Maximum characters": "Maximum characters",
     "Default text": "Default text",
     "Suggestions are shown on the canvas as common choices; the user can still write other text.": "Suggestions are shown on the canvas as common choices; the user can still write other text.",
+    "Write each suggestion within the maximum characters and give it a name on the canvas": "Write each suggestion within the maximum characters and give it a name on the canvas",
     "Suggested text": "Suggested text",
     "Add a suggestion": "Add a suggestion",
     "Use a fixed value": "Use a fixed value",

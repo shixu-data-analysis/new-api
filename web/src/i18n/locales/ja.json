@@ -11396,6 +11396,7 @@
     "Maximum characters": "最大文字数",
     "Default text": "既定のテキスト",
     "Suggestions are shown on the canvas as common choices; the user can still write other text.": "候補はキャンバスによく使う選択肢として表示されます。ユーザーは他のテキストも入力できます。",
+    "Write each suggestion within the maximum characters and give it a name on the canvas": "各候補は最大文字数以内で書き、キャンバス上の名前を付けてください",
     "Suggested text": "候補のテキスト",
     "Add a suggestion": "候補を追加",
     "Use a fixed value": "固定値を使う",

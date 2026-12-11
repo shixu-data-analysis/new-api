@@ -11396,6 +11396,7 @@
     "Maximum characters": "Số ký tự tối đa",
     "Default text": "Văn bản mặc định",
     "Suggestions are shown on the canvas as common choices; the user can still write other text.": "Gợi ý hiển thị trên canvas như các lựa chọn thường dùng; người dùng vẫn có thể viết văn bản khác.",
+    "Write each suggestion within the maximum characters and give it a name on the canvas": "Mỗi gợi ý phải trong số ký tự tối đa và có tên trên canvas",
     "Suggested text": "Văn bản gợi ý",
     "Add a suggestion": "Thêm gợi ý",
     "Use a fixed value": "Dùng giá trị cố định",

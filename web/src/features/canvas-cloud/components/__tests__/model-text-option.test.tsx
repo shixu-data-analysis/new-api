@@ -54,7 +54,10 @@ function audioModel(
   } as unknown as CatalogModelDefinition
 }
 
-function renderParameters(initial: CatalogModelDefinition) {
+function renderParameters(
+  initial: CatalogModelDefinition,
+  errors: Record<string, string> = {}
+) {
   const latest: { draft: CatalogModelDefinition } = { draft: initial }
   function Harness() {
     const [draft, setDraft] = useState(initial)
@@ -65,7 +68,7 @@ function renderParameters(initial: CatalogModelDefinition) {
         base={null}
         sent={sent}
         catalogValues={() => []}
-        errors={{}}
+        errors={errors}
         set={(keys, value) =>
           setDraft((current) =>
             writePath(
@@ -149,5 +152,27 @@ describe('a field the user writes', () => {
     )
     expect(view.schema().options).toBeUndefined()
     expect(view.defaults().emotion).toBeUndefined()
+  })
+
+  // The model form checks suggestions by the shared rule (catalog-model-form-issues); the control shows what it found.
+  it('shows what the form found about the suggestions', () => {
+    renderParameters(
+      audioModel(
+        {
+          options: [
+            {
+              key: 'emotion',
+              label: 'Emotion',
+              type: 'text',
+              maxLength: 100,
+              values: [{ value: 'happy', label: '' }],
+            },
+          ],
+        },
+        { emotion: 'calm' }
+      ),
+      { 'paramSchema.options.emotion.values': 'Name each suggestion' }
+    )
+    expect(screen.getByRole('alert')).toHaveTextContent('Name each suggestion')
   })
 })

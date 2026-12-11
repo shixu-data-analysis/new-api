@@ -48,6 +48,14 @@ export function generatedProductKey(
   return `${providerId}.${CAPABILITY_TYPE[capability]}.${id}`
 }
 
+const PRODUCT_KEY = new RegExp(
+  `^[a-z0-9-]+\\.(${Object.values(CAPABILITY_TYPE).join('|')})\\.[a-z0-9.-]+$`
+)
+/** Design 7.2: a product key is written as generatedProductKey writes one, with the type of a generation type. */
+export function isProductKeyShape(productKey: string): boolean {
+  return PRODUCT_KEY.test(productKey)
+}
+
 /** Same rule as the canvas and the Cloud check: positive numbers on both sides. */
 export function isValidAspectRatio(value: string): boolean {
   const match = /^(\d+(?:\.\d+)?):(\d+(?:\.\d+)?)$/.exec(value)

@@ -6,6 +6,7 @@ it under the terms of the GNU Affero General Public License as
 published by the Free Software Foundation, either version 3 of the
 License, or (at your option) any later version.
 */
+import { TEXT_OPTION_MAX_LENGTH } from '@pixmiao/model-catalog/request-validator'
 import { useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -23,17 +24,15 @@ export type TextOption = {
   values?: Array<{ value: string; label: string }>
 }
 
-/** The shared validator's bound on maxLength (1–500). */
-export const TEXT_OPTION_MAX_LENGTH = 500
-
 /**
  * The controls of a text option: its name on the canvas, its maximum length, the suggestions and the default text. The
- * shared validator checks the values when the model is validated, so these controls only edit them.
+ * model form checks the values by the shared validator's rule, so these controls only edit them and show what it found.
  */
 export function TextOptionControl(props: {
   option: TextOption
   value: unknown
   error?: string
+  suggestionsError?: string
   onOption: (option: TextOption) => void
   onDefault: (value: string) => void
   onStop: () => void
@@ -164,6 +163,11 @@ export function TextOptionControl(props: {
             {t('Use a fixed value')}
           </button>
         </div>
+        {props.suggestionsError ? (
+          <p className='text-destructive text-xs' role='alert'>
+            {props.suggestionsError}
+          </p>
+        ) : null}
       </div>
     </div>
   )

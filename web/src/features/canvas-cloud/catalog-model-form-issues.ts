@@ -8,7 +8,10 @@ License, or (at your option) any later version.
 */
 // The checks of the model form. They run on any model of the page, not only the one on screen, so a model added
 // without being opened is checked before the page publishes it.
-import { defaultParamsIssues } from '@pixmiao/model-catalog/request-validator'
+import {
+  defaultParamsIssues,
+  textOptionAccepts,
+} from '@pixmiao/model-catalog/request-validator'
 import type { TFunction } from 'i18next'
 
 import {
@@ -19,6 +22,7 @@ import {
 } from './catalog-credential-groups'
 import {
   contractOfProfile,
+  isProductKeyShape,
   profileOfChannel,
   sentFieldsOf,
   sizeParamOf,
@@ -133,9 +137,7 @@ export function modelFormIssues(
       )
     }
     if (!draft.productKey) found.productKey = t('Enter a product key')
-    else if (
-      !/^[a-z0-9-]+\.(image|video|chat)\.[a-z0-9.-]+$/.test(draft.productKey)
-    ) {
+    else if (!isProductKeyShape(draft.productKey)) {
       found.productKey = t(
         'Use lowercase letters, numbers, dots and hyphens, as API provider.type.name'
       )
@@ -198,6 +200,25 @@ export function modelFormIssues(
       interaction.defaultParams[field.key] === undefined
     ) {
       found[`defaultParams.${field.key}`] = t('Please fill in')
+    }
+  }
+  // A text option's suggestions take the shared rule its default and a task's value take, and each needs a name.
+  for (const option of (interaction.paramSchema.options ?? []) as Array<{
+    key: string
+    type: string
+    maxLength?: number
+    values?: Array<{ value: string; label: string }>
+  }>) {
+    if (option.type !== 'text') continue
+    const incomplete = (option.values ?? []).some(
+      (entry) =>
+        !textOptionAccepts(entry.value, option.maxLength ?? 0) ||
+        !entry.label.trim()
+    )
+    if (incomplete) {
+      found[`paramSchema.options.${option.key}.values`] = t(
+        'Write each suggestion within the maximum characters and give it a name on the canvas'
+      )
     }
   }
   // The shared request validator, as the Cloud checks a task; only worth reading once the form itself is complete.

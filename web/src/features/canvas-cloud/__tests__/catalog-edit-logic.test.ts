@@ -4,6 +4,7 @@ import {
   changedPaths,
   displayPath,
   generatedProductKey,
+  isProductKeyShape,
   isValidAspectRatio,
   isValidQuality,
   normalizedQuality,
@@ -530,5 +531,21 @@ describe('sentFieldsOf field types', () => {
       ['on', 'boolean'],
       ['width', 'number'],
     ])
+  })
+})
+
+// AUDIO-GENERATE-001: an audio model's product key has the audio type, like the key generatedProductKey writes.
+describe('product key shape', () => {
+  it('takes the type of every generation type and nothing else', () => {
+    expect(
+      isProductKeyShape(
+        generatedProductKey('runninghub', 'audio.generate', 'IndexTTS2')
+      )
+    ).toBe(true)
+    for (const type of ['image', 'video', 'chat']) {
+      expect(isProductKeyShape(`provider.${type}.model`)).toBe(true)
+    }
+    expect(isProductKeyShape('provider.speech.model')).toBe(false)
+    expect(isProductKeyShape('Provider.audio.model')).toBe(false)
   })
 })

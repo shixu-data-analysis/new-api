@@ -11396,6 +11396,7 @@
     "Maximum characters": "Максимум символов",
     "Default text": "Текст по умолчанию",
     "Suggestions are shown on the canvas as common choices; the user can still write other text.": "Подсказки показываются на холсте как частые варианты; пользователь может написать и другой текст.",
+    "Write each suggestion within the maximum characters and give it a name on the canvas": "Каждое предложение должно укладываться в максимальное число символов и иметь название на холсте",
     "Suggested text": "Текст подсказки",
     "Add a suggestion": "Добавить подсказку",
     "Use a fixed value": "Использовать фиксированное значение",

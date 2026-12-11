@@ -11396,6 +11396,7 @@
     "Maximum characters": "Nombre maximal de caractères",
     "Default text": "Texte par défaut",
     "Suggestions are shown on the canvas as common choices; the user can still write other text.": "Les suggestions apparaissent sur le canevas comme choix courants ; l'utilisateur peut toujours écrire un autre texte.",
+    "Write each suggestion within the maximum characters and give it a name on the canvas": "Écrivez chaque suggestion dans la limite de caractères et donnez-lui un nom sur le canevas",
     "Suggested text": "Texte suggéré",
     "Add a suggestion": "Ajouter une suggestion",
     "Use a fixed value": "Utiliser une valeur fixe",
