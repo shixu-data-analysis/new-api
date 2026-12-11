@@ -1,5 +1,5 @@
 /** Catalog definition rules shared by the repository check and Cloud. */
-import { collapsePromptWhitespaceIssue, rewriteFramePromptReferencesIssue, defaultParamsIssues, credentialHeaderName, idempotencyHeaderIssue, imageTokenEstimateIssue, isAspectRatio, isPromptReferenceFormat, profileStatesIssue, videoTokenEstimateIssue, VIDEO_ESTIMATE_METHODS, IMAGE_OUTPUT_ESTIMATE_METHODS, IMAGE_REFERENCE_ESTIMATE_METHODS, PROMPT_TOKENIZERS, REQUEST_VALIDATOR_DURATION_FIELDS, REQUEST_VALIDATOR_MEDIA_CONSTRAINT_FIELDS, REQUEST_VALIDATOR_OPTION_FIELDS, REQUEST_VALIDATOR_OPTION_TYPES, REQUEST_VALIDATOR_OPTION_VALUE_FIELDS, REQUEST_VALIDATOR_PARAM_SCHEMA_FIELDS, REQUEST_VALIDATOR_REFERENCE_LIMIT_FIELDS, TOKEN_USAGE_CATEGORIES, modelTakesMedia, videoQualityShortEdge, videoToolOperation } from "./index.mjs";
+import { collapsePromptWhitespaceIssue, rewriteFramePromptReferencesIssue, defaultParamsIssues, credentialHeaderName, idempotencyHeaderIssue, imageTokenEstimateIssue, isAspectRatio, isPromptReferenceFormat, profileStatesIssue, videoTokenEstimateIssue, VIDEO_ESTIMATE_METHODS, IMAGE_OUTPUT_ESTIMATE_METHODS, IMAGE_REFERENCE_ESTIMATE_METHODS, PROMPT_TOKENIZERS, REQUEST_VALIDATOR_DURATION_FIELDS, REQUEST_VALIDATOR_MEDIA_CONSTRAINT_FIELDS, REQUEST_VALIDATOR_OPTION_FIELDS, REQUEST_VALIDATOR_OPTION_TYPES, REQUEST_VALIDATOR_OPTION_VALUE_FIELDS, REQUEST_VALIDATOR_PARAM_SCHEMA_FIELDS, REQUEST_VALIDATOR_REFERENCE_LIMIT_FIELDS, TEXT_OPTION_MAX_LENGTH, TOKEN_USAGE_CATEGORIES, modelTakesMedia, textOptionAccepts, videoQualityShortEdge, videoToolOperation } from "./index.mjs";
 
 const ID = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
 const PROFILE_ID = /^[a-z0-9]+(?:[.-][a-z0-9]+)*$/;
@@ -471,9 +471,6 @@ const RESERVED_OPTION_KEYS = new Set([
   "useBaseUrlOrigin", "maxImageReferences",
 ]);
 
-// The admin form and the canvas show a text option in a few lines; a longer limit would be a second prompt.
-const TEXT_OPTION_MAX_LENGTH = 500;
-
 // Cloud looks the size up by aspect ratio and quality, and a miss would send the provider a made-up value instead of failing.
 function validateSizeMapShape(raw, location) {
   const sizeMap = object(raw, location);
@@ -526,7 +523,8 @@ function validateOptionShapes(raw, location) {
       const valueLocation = `${optionLocation}.values[${valueIndex}]`;
       const entry = object(rawValue, valueLocation);
       exactKeys(entry, REQUEST_VALIDATOR_OPTION_VALUE_FIELDS, valueLocation);
-      string(entry.value, `${valueLocation}.value`, option.type === "text" ? option.maxLength : 128);
+      if (option.type !== "text") string(entry.value, `${valueLocation}.value`, 128);
+      else if (!textOptionAccepts(entry.value, option.maxLength)) fail(`${valueLocation}.value must be non-empty text of at most maxLength characters`);
       string(entry.label, `${valueLocation}.label`, 40);
     });
     unique(values, (entry) => entry.value, `${optionLocation}.values`);
@@ -543,8 +541,7 @@ function validateOptionDefaults(options, defaultParams, location) {
       return;
     }
     if (option.type === "text") {
-      const value = defaultParams[option.key];
-      if (typeof value !== "string" || !value.trim() || Array.from(value).length > option.maxLength) fail(`${optionLocation} default must be non-empty text of at most maxLength characters`);
+      if (!textOptionAccepts(defaultParams[option.key], option.maxLength)) fail(`${optionLocation} default must be non-empty text of at most maxLength characters`);
       return;
     }
     if (!option.values.some((entry) => entry.value === defaultParams[option.key])) fail(`${optionLocation} default must be one of its values`);

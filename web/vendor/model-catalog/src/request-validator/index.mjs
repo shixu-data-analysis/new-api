@@ -36,6 +36,8 @@ export const REQUEST_VALIDATOR_DURATION_FIELDS = Object.freeze(["min", "max", "s
 export const REQUEST_VALIDATOR_OPTION_FIELDS = Object.freeze(["key", "label", "type", "values", "maxLength"]);
 export const REQUEST_VALIDATOR_OPTION_VALUE_FIELDS = Object.freeze(["value", "label"]);
 export const REQUEST_VALIDATOR_OPTION_TYPES = Object.freeze(["enum", "boolean", "text"]);
+// The admin form and the canvas show a text option in a few lines; a longer limit would be a second prompt.
+export const TEXT_OPTION_MAX_LENGTH = 500;
 export const REQUEST_VALIDATOR_REFERENCE_LIMIT_FIELDS = Object.freeze([
   "minImageReferences", "maxImageReferences", "maxVideoReferences", "minAudioReferences", "maxAudioReferences", "maxTotalReferences", "maxImagesWithResults", "minPromptCharacters",
   "maxPromptCharacters", "maxTotalAudioVideoDurationMs",
@@ -285,14 +287,20 @@ function checkOptions(schema, request, issues) {
     } else if (option.type === "enum") {
       const allowed = Array.isArray(option.values) ? option.values.map((entry) => entry?.value) : [];
       if (!allowed.includes(actual)) add(issues, CatalogRequestIssueCode.PARAMETER_VALUE_UNSUPPORTED, `rawParams.${key}`, { actual: issueValue(actual), allowed });
-    } else if (option.type === "text") {
-      // A text option takes any wording; its values are only suggestions the canvas offers. The Provider receives the text as
-      // written, so an empty one would send nothing to act on.
-      const length = typeof actual === "string" ? Array.from(actual.trim()).length : 0;
-      if (typeof actual !== "string" || length === 0) add(issues, CatalogRequestIssueCode.PARAMETER_VALUE_UNSUPPORTED, `rawParams.${key}`, { actual: issueValue(actual), minimum: 1 });
-      else if (nonNegativeInteger(option.maxLength) && Array.from(actual).length > option.maxLength) add(issues, CatalogRequestIssueCode.PARAMETER_VALUE_UNSUPPORTED, `rawParams.${key}`, { actual: Array.from(actual).length, maximum: option.maxLength });
+    } else if (option.type === "text" && !textOptionAccepts(actual, option.maxLength)) {
+      const written = typeof actual === "string" && actual.trim() !== "";
+      add(issues, CatalogRequestIssueCode.PARAMETER_VALUE_UNSUPPORTED, `rawParams.${key}`, written ? { actual: Array.from(actual).length, maximum: option.maxLength } : { actual: issueValue(actual), minimum: 1 });
     }
   }
+}
+
+/**
+ * Whether a text option takes this text (its default, a suggestion or a request's value): written, not only blanks, and
+ * at most maxLength characters counted as the user sees them (code points). The Provider receives the text as written,
+ * so an empty one would send nothing to act on.
+ */
+export function textOptionAccepts(value, maxLength) {
+  return typeof value === "string" && value.trim() !== "" && Array.from(value).length <= maxLength;
 }
 
 function rawParamsObject(value) {
