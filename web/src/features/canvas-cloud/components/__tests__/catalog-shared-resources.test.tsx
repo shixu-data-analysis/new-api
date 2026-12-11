@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 
 import {
@@ -125,7 +126,8 @@ describe('Catalog shared resources', () => {
     expect(row).not.toHaveTextContent('imported as they are')
   })
 
-  it('offers kept admin versions as a change filter, and reads a selected Bundle version as new but keeps it first', () => {
+  it('offers kept admin versions as a change filter, and reads a selected Bundle version as new but keeps it first', async () => {
+    const user = userEvent.setup()
     const kept = catalogChange({
       resourceType: 'PROVIDER_CHANNEL',
       key: 'kept-channel',
@@ -167,13 +169,25 @@ describe('Catalog shared resources', () => {
     }
 
     const keptView = renderWith(false)
+    const shownKeys = () =>
+      screen
+        .getAllByRole('row')
+        .slice(1)
+        .map((row) => row.querySelectorAll('td')[1]?.textContent)
+    const chooseChange = async (label: string) => {
+      await user.click(
+        screen.getByRole('combobox', { name: 'Change in this Bundle' })
+      )
+      await user.click(await screen.findByRole('option', { name: label }))
+    }
     fireEvent.click(screen.getByRole('button', { name: /Column filters/ }))
-    fireEvent.click(
-      screen.getByRole('combobox', { name: 'Change in this Bundle' })
-    )
-    expect(
-      screen.getByRole('option', { name: 'Admin version kept' })
-    ).toBeInTheDocument()
+    await chooseChange('Admin version kept')
+    expect(shownKeys()).toEqual(['kept-channel'])
+    // A kept version is neither changed nor unchanged.
+    await chooseChange('Changed')
+    expect(shownKeys()).not.toContain('kept-channel')
+    await chooseChange('Unchanged')
+    expect(shownKeys()).toEqual(['other-provider'])
     keptView.unmount()
 
     renderWith(true)
