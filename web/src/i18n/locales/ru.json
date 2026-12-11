@@ -11399,6 +11399,7 @@
     "Write each suggestion once within the maximum characters, with a name on the canvas of at most {{max}} characters": "Каждое предложение пишите один раз в пределах максимального числа символов и дайте ему название на холсте не длиннее {{max}} символов",
     "Write a name of at most {{max}} characters": "Введите название не длиннее {{max}} символов",
     "Write a whole number from 1 to {{max}}": "Введите целое число от 1 до {{max}}",
+    "Write default text within the maximum characters": "Введите текст по умолчанию в пределах максимального числа символов",
     "Suggested text": "Текст подсказки",
     "Add a suggestion": "Добавить подсказку",
     "Use a fixed value": "Использовать фиксированное значение",

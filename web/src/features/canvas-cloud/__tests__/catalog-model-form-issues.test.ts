@@ -40,7 +40,7 @@ const sent: SentFields = {
   modelFields: [{ key: 'emotion', field: 'emotion', type: 'string' }],
 }
 
-function issuesOf(option: Record<string, unknown>) {
+function issuesOf(option: Record<string, unknown>, emotion: unknown = 'calm') {
   const draft = {
     productKey: 'test.audio.voice',
     displayName: 'Test audio',
@@ -50,7 +50,7 @@ function issuesOf(option: Record<string, unknown>) {
       execution: { providerModel: { modelId: 'test-audio' } },
       publicInteraction: {
         paramSchema: { options: [{ key: 'emotion', type: 'text', ...option }] },
-        defaultParams: { emotion: 'calm' },
+        defaultParams: { emotion },
         referenceLimits: {},
       },
     },
@@ -123,5 +123,16 @@ describe('a text option in the model form', () => {
       values: [{ value: 'calm', label: 'x'.repeat(41) }],
     })
     expect(longName['paramSchema.options.emotion.values']).toBeDefined()
+  })
+
+  it('marks a default the Cloud would refuse: blank or past the maximum', () => {
+    const option = { label: 'Emotion', maxLength: 2 }
+    expect(issuesOf(option, 'ok')['defaultParams.emotion']).toBeUndefined()
+    expect(issuesOf(option, ' ')['defaultParams.emotion']).toBe(
+      'Write default text within the maximum characters'
+    )
+    expect(issuesOf(option, 'calm')['defaultParams.emotion']).toBe(
+      'Write default text within the maximum characters'
+    )
   })
 })

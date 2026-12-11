@@ -227,7 +227,7 @@ function CustomFieldControl(props: {
                 if (next === 'choice') {
                   setOption({
                     key: field.key,
-                    label: field.field,
+                    label: field.key,
                     type: 'boolean',
                   })
                   set(['defaultParams', field.key], value === true)
@@ -317,7 +317,7 @@ function CustomFieldControl(props: {
     if (next.length > 1 && field.type === 'string') {
       setOption({
         key: field.key,
-        label: option?.label ?? field.field,
+        label: option?.label ?? field.key,
         type: 'enum',
         values: next,
       })
@@ -345,7 +345,7 @@ function CustomFieldControl(props: {
           className='flex flex-wrap items-center gap-2'
         >
           <Input
-            aria-label={t('Value of {{field}}', { field: field.field })}
+            aria-label={t('Value of {{field}}', { field: field.key })}
             aria-invalid={props.error ? true : undefined}
             className='w-48 font-mono'
             type={field.type === 'number' ? 'number' : 'text'}
@@ -411,7 +411,7 @@ function CustomFieldControl(props: {
               // Several values become suggestions; one becomes the default text.
               setOption({
                 key: field.key,
-                label: option?.label ?? field.field,
+                label: option?.label ?? field.key,
                 type: 'text',
                 maxLength: 100,
                 ...(values.length > 1 ? { values } : {}),
@@ -1110,7 +1110,8 @@ export function ModelParametersSection(props: SectionProps) {
     if (field.key === 'watermark' && cap === 'video.generate') continue
     rows.push({
       key: `field-${field.key}`,
-      name: field.field,
+      // Named by the model's own value: several values can be read inside one field, such as a workflow node list.
+      name: field.key,
       sentTo: field.field,
       body: (
         <CustomFieldControl

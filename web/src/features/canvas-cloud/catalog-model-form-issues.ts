@@ -207,7 +207,7 @@ export function modelFormIssues(
     }
   }
   // A text option's shape takes the shared validator's rules, which the Cloud applies on save: its name, its maximum
-  // characters, and suggestions written once with the rule its default and a task's value take, each with a name.
+  // characters, its default, and suggestions written once with the rule the default and a task's value take, each named.
   for (const option of (interaction.paramSchema.options ?? []) as Array<{
     key: string
     label: string
@@ -217,6 +217,16 @@ export function modelFormIssues(
   }>) {
     if (option.type !== 'text') continue
     const at = `paramSchema.options.${option.key}`
+    if (
+      !textOptionAccepts(
+        interaction.defaultParams[option.key],
+        option.maxLength ?? 0
+      )
+    ) {
+      found[`defaultParams.${option.key}`] = t(
+        'Write default text within the maximum characters'
+      )
+    }
     if (!optionLabelAccepts(option.label)) {
       found[`${at}.label`] = t('Write a name of at most {{max}} characters', {
         max: OPTION_LABEL_MAX_LENGTH,

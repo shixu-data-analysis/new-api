@@ -11399,6 +11399,7 @@
     "Write each suggestion once within the maximum characters, with a name on the canvas of at most {{max}} characters": "Write each suggestion once within the maximum characters, with a name on the canvas of at most {{max}} characters",
     "Write a name of at most {{max}} characters": "Write a name of at most {{max}} characters",
     "Write a whole number from 1 to {{max}}": "Write a whole number from 1 to {{max}}",
+    "Write default text within the maximum characters": "Write default text within the maximum characters",
     "Suggested text": "Suggested text",
     "Add a suggestion": "Add a suggestion",
     "Use a fixed value": "Use a fixed value",

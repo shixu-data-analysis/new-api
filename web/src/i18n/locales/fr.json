@@ -11399,6 +11399,7 @@
     "Write each suggestion once within the maximum characters, with a name on the canvas of at most {{max}} characters": "Écrivez chaque suggestion une seule fois dans la limite de caractères, avec un nom sur le canevas d’au plus {{max}} caractères",
     "Write a name of at most {{max}} characters": "Écrivez un nom d’au plus {{max}} caractères",
     "Write a whole number from 1 to {{max}}": "Écrivez un nombre entier de 1 à {{max}}",
+    "Write default text within the maximum characters": "Écrivez un texte par défaut dans la limite de caractères",
     "Suggested text": "Texte suggéré",
     "Add a suggestion": "Ajouter une suggestion",
     "Use a fixed value": "Utiliser une valeur fixe",

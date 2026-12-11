@@ -11399,6 +11399,7 @@
     "Write each suggestion once within the maximum characters, with a name on the canvas of at most {{max}} characters": "Mỗi gợi ý chỉ viết một lần, trong số ký tự tối đa, và có tên trên canvas tối đa {{max}} ký tự",
     "Write a name of at most {{max}} characters": "Viết tên tối đa {{max}} ký tự",
     "Write a whole number from 1 to {{max}}": "Viết số nguyên từ 1 đến {{max}}",
+    "Write default text within the maximum characters": "Viết văn bản mặc định trong số ký tự tối đa",
     "Suggested text": "Văn bản gợi ý",
     "Add a suggestion": "Thêm gợi ý",
     "Use a fixed value": "Dùng giá trị cố định",

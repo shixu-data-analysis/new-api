@@ -11399,6 +11399,7 @@
     "Write each suggestion once within the maximum characters, with a name on the canvas of at most {{max}} characters": "每個建議只寫一次，不超過最多字數，並填寫不超過 {{max}} 個字元的畫布名稱",
     "Write a name of at most {{max}} characters": "名稱最多 {{max}} 個字元，不能為空",
     "Write a whole number from 1 to {{max}}": "填寫 1 到 {{max}} 的整數",
+    "Write default text within the maximum characters": "預設文字不能為空，且不超過最多字數",
     "Suggested text": "建議文字",
     "Add a suggestion": "新增建議",
     "Use a fixed value": "使用固定值",

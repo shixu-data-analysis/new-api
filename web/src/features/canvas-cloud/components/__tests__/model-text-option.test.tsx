@@ -35,7 +35,8 @@ const sent: SentFields = {
   watermark: [],
   batchSize: [],
   background: [],
-  modelFields: [{ key: 'emotion', field: 'emotion', type: 'string' }],
+  // As IndexTTS2 sends it: inside the workflow node list.
+  modelFields: [{ key: 'emotion', field: 'nodeInfoList', type: 'string' }],
 }
 
 function audioModel(
@@ -100,6 +101,9 @@ describe('a field the user writes', () => {
     ])
     expect(view.defaults().emotion).toBe('calm')
     expect(screen.getByLabelText('Default text')).toHaveValue('calm')
+    // The row and the new option are named by the model's value, not the field that carries it.
+    expect(screen.getByText('emotion')).toBeInTheDocument()
+    expect(screen.getByText('Sent as nodeInfoList')).toBeInTheDocument()
   })
 
   it('edits the default text, the limit and the suggestions', async () => {

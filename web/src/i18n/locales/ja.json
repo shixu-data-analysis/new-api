@@ -11399,6 +11399,7 @@
     "Write each suggestion once within the maximum characters, with a name on the canvas of at most {{max}} characters": "各候補は一度だけ、最大文字数以内で書き、{{max}} 文字以内のキャンバス上の名前を付けてください",
     "Write a name of at most {{max}} characters": "名前は {{max}} 文字以内で入力してください",
     "Write a whole number from 1 to {{max}}": "1 から {{max}} までの整数を入力してください",
+    "Write default text within the maximum characters": "既定の文字は空にせず、最大文字数以内で書いてください",
     "Suggested text": "候補のテキスト",
     "Add a suggestion": "候補を追加",
     "Use a fixed value": "固定値を使う",
