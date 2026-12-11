@@ -1,18 +1,18 @@
-export type CatalogMediaKind = 'image' | 'video' | 'audio'
+export type CatalogMediaKind = "image" | "video" | "audio";
 export type CatalogRequestValidationIssue = {
-  code: string
-  field: string
-  mediaKind?: CatalogMediaKind
-  assetId?: string
-  assetIndex?: number
-  actual?: string | number
-  minimum?: string | number
-  maximum?: string | number
-  allowed?: Array<string | number>
+  code: string;
+  field: string;
+  mediaKind?: CatalogMediaKind;
+  assetId?: string;
+  assetIndex?: number;
+  actual?: string | number;
+  minimum?: string | number;
+  maximum?: string | number;
+  allowed?: Array<string | number>;
   /** A video upscale tier the source size rules out, with the source's short edge. */
-  reason?: VideoUpscaleTierBlock
-  sourceShortEdgePx?: number
-} & DurationCapSource
+  reason?: VideoUpscaleTierBlock;
+  sourceShortEdgePx?: number;
+} & DurationCapSource;
 /**
  * MEDIA_TOTAL_DURATION_EXCEEDED: where the maximum comes from when it is not a fixed total.
  * OUTPUT_DURATION: the requested output length (mediaConstraints.video.totalDurationWithinOutput).
@@ -20,258 +20,143 @@ export type CatalogRequestValidationIssue = {
  * (mediaConstraints.video.maxTotalDurationWithOutputMs); the output length and that cap always come with it.
  */
 export type DurationCapSource =
-  | {
-      maximumSource?: 'OUTPUT_DURATION'
-      outputDurationMs?: never
-      combinedMaximumMs?: never
-    }
-  | {
-      maximumSource: 'TOTAL_WITH_OUTPUT'
-      outputDurationMs: number
-      combinedMaximumMs: number
-    }
-export type VideoUpscaleTierBlock = 'BELOW_SOURCE' | 'SAME_AS_SOURCE'
+  | { maximumSource?: "OUTPUT_DURATION"; outputDurationMs?: never; combinedMaximumMs?: never }
+  | { maximumSource: "TOTAL_WITH_OUTPUT"; outputDurationMs: number; combinedMaximumMs: number };
+export type VideoUpscaleTierBlock = "BELOW_SOURCE" | "SAME_AS_SOURCE";
 /** referenceLimits.videoOperations.upscale: whether the model also rebuilds at the source's own resolution. */
-export type VideoUpscaleOperation = { sameResolution: boolean }
+export type VideoUpscaleOperation = { sameResolution: boolean };
 /** referenceLimits.videoOperations.depth: no options; the depth video's size follows the source, at most 540 on the short edge (DEPTH-VIDEO-001). */
-export type VideoDepthOperation = Record<string, never>
+export type VideoDepthOperation = Record<string, never>;
 /** The video node toolbar operation a model is for. */
-export type VideoToolOperation = 'upscale' | 'depth'
+export type VideoToolOperation = "upscale" | "depth";
 export type CatalogRequestValidationResult = {
-  ok: boolean
-  issues: CatalogRequestValidationIssue[]
-  validatorVersion: string
-}
-export type CatalogRequestMode =
-  | 'text-to-video'
-  | 'image-to-video'
-  | 'first-last-frame'
-  | 'image-reference'
+  ok: boolean;
+  issues: CatalogRequestValidationIssue[];
+  validatorVersion: string;
+};
+export type CatalogRequestMode = "text-to-video" | "image-to-video" | "first-last-frame" | "image-reference";
 export type CatalogInputAssetMetadata = {
-  inputAssetId: string
-  mediaType: 'IMAGE' | 'VIDEO' | 'AUDIO'
-  mimeType?: string
-  fileSizeBytes?: number
-  widthPx?: number
-  heightPx?: number
-  durationMs?: number
-  frameRate?: number
-  hasAlpha?: boolean
-  inputRole?: 'first-frame' | 'last-frame' | string
-}
+  inputAssetId: string;
+  mediaType: "IMAGE" | "VIDEO" | "AUDIO";
+  mimeType?: string;
+  fileSizeBytes?: number;
+  widthPx?: number;
+  heightPx?: number;
+  durationMs?: number;
+  frameRate?: number;
+  hasAlpha?: boolean;
+  inputRole?: "first-frame" | "last-frame" | string;
+};
 export type CatalogInteraction = {
-  defaultParams?: Record<string, unknown>
-  paramSchema?: Record<string, unknown>
-  referenceLimits?: Record<string, unknown>
-  mediaConstraints?: Partial<Record<CatalogMediaKind, Record<string, unknown>>>
-}
-export declare const REQUEST_VALIDATOR_VERSION: string
-export declare const REQUEST_VALIDATOR_VECTORS_SHA256: string
-export declare const CatalogRequestIssueCode: Readonly<Record<string, string>>
-export declare const REQUEST_VALIDATOR_PARAM_SCHEMA_FIELDS: readonly string[]
-export declare const REQUEST_VALIDATOR_DURATION_FIELDS: readonly string[]
-export declare const REQUEST_VALIDATOR_OPTION_FIELDS: readonly string[]
-export declare const REQUEST_VALIDATOR_OPTION_VALUE_FIELDS: readonly string[]
-export declare const REQUEST_VALIDATOR_OPTION_TYPES: readonly string[]
-export declare const REQUEST_VALIDATOR_REFERENCE_LIMIT_FIELDS: readonly string[]
-export declare const REQUEST_VALIDATOR_MEDIA_CONSTRAINT_FIELDS: readonly string[]
-export declare function resolveCatalogRequest(input?: {
-  interaction?: CatalogInteraction
-  parameterBindings?: Record<string, unknown>
-  request?: Record<string, unknown>
-}): {
-  request: Record<string, unknown>
-  issues: CatalogRequestValidationIssue[]
-}
+  defaultParams?: Record<string, unknown>;
+  paramSchema?: Record<string, unknown>;
+  referenceLimits?: Record<string, unknown>;
+  mediaConstraints?: Partial<Record<CatalogMediaKind, Record<string, unknown>>>;
+};
+export declare const REQUEST_VALIDATOR_VERSION: string;
+export declare const REQUEST_VALIDATOR_VECTORS_SHA256: string;
+export declare const CatalogRequestIssueCode: Readonly<Record<string, string>>;
+export declare const REQUEST_VALIDATOR_PARAM_SCHEMA_FIELDS: readonly string[];
+export declare const REQUEST_VALIDATOR_DURATION_FIELDS: readonly string[];
+export declare const REQUEST_VALIDATOR_OPTION_FIELDS: readonly string[];
+export declare const REQUEST_VALIDATOR_OPTION_VALUE_FIELDS: readonly string[];
+export declare const REQUEST_VALIDATOR_OPTION_TYPES: readonly string[];
+export declare const REQUEST_VALIDATOR_REFERENCE_LIMIT_FIELDS: readonly string[];
+export declare const REQUEST_VALIDATOR_MEDIA_CONSTRAINT_FIELDS: readonly string[];
+export declare function resolveCatalogRequest(input?: { interaction?: CatalogInteraction; parameterBindings?: Record<string, unknown>; request?: Record<string, unknown> }): { request: Record<string, unknown>; issues: CatalogRequestValidationIssue[] };
 /** Whether a request to this model needs a prompt: only a declared minPromptCharacters of 0 takes none. */
-export declare function promptRequired(referenceLimits: unknown): boolean
+export declare function promptRequired(referenceLimits: unknown): boolean;
 /** How many images a text model takes: 0 unless it declares supportsImageReference with a positive maxImageReferences. */
-export declare function textModelImageLimit(referenceLimits: unknown): number
-export declare function modelTakesMedia(
-  capability: string,
-  referenceLimits: unknown,
-  kind: 'image' | 'video' | 'audio'
-): boolean
-export declare function declaredDurations(paramSchema: unknown): number[]
-export declare function durationRangeForQuality(
-  paramSchema: unknown,
-  quality: unknown
-): { min?: number; max?: number; step?: number }
+export declare function textModelImageLimit(referenceLimits: unknown): number;
+export declare function modelTakesMedia(capability: string, referenceLimits: unknown, kind: "image" | "video" | "audio"): boolean;
+export declare function declaredDurations(paramSchema: unknown): number[];
+export declare function durationRangeForQuality(paramSchema: unknown, quality: unknown): { min?: number; max?: number; step?: number };
 /** Whether a model offers the output length as a choice: fixed durations or a duration range. */
-export declare function declaresDuration(paramSchema: unknown): boolean
-export declare function defaultParamsIssues(
-  interaction: unknown
-): CatalogRequestValidationIssue[]
-export declare function validateCatalogRequest(input?: {
-  model?: { release?: { publicInteraction?: CatalogInteraction } }
-  interaction?: CatalogInteraction
-  request?: Record<string, unknown>
-}): CatalogRequestValidationResult
-export declare function isAspectRatio(value: unknown): boolean
-export declare function videoUpscaleOperation(
-  referenceLimits: unknown
-): VideoUpscaleOperation | undefined
-export declare function videoDepthOperation(
-  referenceLimits: unknown
-): VideoDepthOperation | undefined
-export declare function videoToolOperation(
-  referenceLimits: unknown
-): VideoToolOperation | undefined
-export declare function videoQualityShortEdge(
-  quality: unknown
-): number | undefined
-export declare function sourceVideoBilledSeconds(
-  durationMs: unknown
-): number | undefined
+export declare function declaresDuration(paramSchema: unknown): boolean;
+export declare function defaultParamsIssues(interaction: unknown): CatalogRequestValidationIssue[];
+export declare function validateCatalogRequest(input?: { model?: { release?: { publicInteraction?: CatalogInteraction } }; interaction?: CatalogInteraction; request?: Record<string, unknown> }): CatalogRequestValidationResult;
+export declare function isAspectRatio(value: unknown): boolean;
+export declare function videoUpscaleOperation(referenceLimits: unknown): VideoUpscaleOperation | undefined;
+export declare function videoDepthOperation(referenceLimits: unknown): VideoDepthOperation | undefined;
+export declare function videoToolOperation(referenceLimits: unknown): VideoToolOperation | undefined;
+export declare function videoQualityShortEdge(quality: unknown): number | undefined;
+export declare function sourceVideoBilledSeconds(durationMs: unknown): number | undefined;
 /** A toolbar source's length as measured: its duration to a tenth of a second. */
-export declare function sourceVideoMeasuredSeconds(
-  durationMs: unknown
-): number | undefined
+export declare function sourceVideoMeasuredSeconds(durationMs: unknown): number | undefined;
 /** Why a toolbar source cannot be used for its length (unknown, or its measured length outside the duration range), or undefined. */
-export declare function sourceVideoLengthProblem(
-  paramSchema: unknown,
-  durationMs: unknown
-):
-  | { problem: 'unknown' }
-  | { problem: 'too-short' | 'too-long'; limitSeconds: number }
-  | undefined
-export declare function videoUpscaleTierBlock(
-  upscale: unknown,
-  quality: unknown,
-  widthPx: unknown,
-  heightPx: unknown
-): VideoUpscaleTierBlock | undefined
-export declare function profileStatesIssue(states: unknown): string | undefined
-export type PromptReferenceFormat = Readonly<Record<CatalogMediaKind, string>>
-export declare function isPromptReferenceFormat(
-  value: unknown
-): value is PromptReferenceFormat
-export declare const PROMPT_WHITESPACE_KINDS: readonly string[]
-export declare function collapsePromptWhitespaceIssue(
-  value: unknown,
-  kind: unknown
-): string | undefined
-export declare function rewriteFramePromptReferencesIssue(
-  value: unknown,
-  kind: unknown
-): string | undefined
-export declare function credentialHeaderName(
-  securitySchemes: unknown,
-  schemeName: unknown
-): string | undefined
-export declare function idempotencyHeaderIssue(
-  value: unknown,
-  workflow: unknown,
-  credentialHeader?: string
-): string | undefined
-export type TokenUsageCategory =
-  | 'input'
-  | 'output'
-  | 'cacheRead'
-  | 'cacheWrite'
-  | 'imageInput'
-  | 'total'
-  | 'totalWithVideoInput'
-export type PromptTokenizer = 'openai' | 'claude' | 'gemini'
-export declare const TOKEN_USAGE_CATEGORIES: readonly TokenUsageCategory[]
-export declare const PROMPT_TOKENIZERS: readonly PromptTokenizer[]
-export declare const IMAGE_OUTPUT_ESTIMATE_METHODS: readonly string[]
-export declare const IMAGE_REFERENCE_ESTIMATE_METHODS: readonly string[]
-export declare function estimatePromptTokens(
-  tokenizer: PromptTokenizer,
-  text: unknown
-): string
-export declare function estimateTokensByModel(
-  model: string,
-  text: string
-): string
-export declare function openAiImageOutputTokens(
-  width: number,
-  height: number,
-  base: number
-): string
-export declare function estimateImageTokenUsage(input?: {
-  interaction?: CatalogInteraction
-  request?: Record<string, unknown>
-  imageReferenceCount?: number
-}): Partial<Record<TokenUsageCategory, string>>
-export declare function tokenUsagePoints(
-  usage: Partial<Record<string, string | number | bigint>>,
-  rates: Partial<Record<string, string>>,
-  multiplierHundredths?: bigint | number
-): string
-export declare function billedCharacters(text: unknown): number
+export declare function sourceVideoLengthProblem(paramSchema: unknown, durationMs: unknown): { problem: "unknown" } | { problem: "too-short" | "too-long"; limitSeconds: number } | undefined;
+export declare function videoUpscaleTierBlock(upscale: unknown, quality: unknown, widthPx: unknown, heightPx: unknown): VideoUpscaleTierBlock | undefined;
+export declare function profileStatesIssue(states: unknown): string | undefined;
+export type PromptReferenceFormat = Readonly<Record<CatalogMediaKind, string>>;
+export declare function isPromptReferenceFormat(value: unknown): value is PromptReferenceFormat;
+export declare const PROMPT_WHITESPACE_KINDS: readonly string[];
+export declare function collapsePromptWhitespaceIssue(value: unknown, kind: unknown): string | undefined;
+export declare function rewriteFramePromptReferencesIssue(value: unknown, kind: unknown): string | undefined;
+export declare function credentialHeaderName(securitySchemes: unknown, schemeName: unknown): string | undefined;
+export declare function idempotencyHeaderIssue(value: unknown, workflow: unknown, credentialHeader?: string): string | undefined;
+export type TokenUsageCategory = "input" | "output" | "cacheRead" | "cacheWrite" | "imageInput" | "total" | "totalWithVideoInput";
+export type PromptTokenizer = "openai" | "claude" | "gemini";
+export declare const TOKEN_USAGE_CATEGORIES: readonly TokenUsageCategory[];
+export declare const PROMPT_TOKENIZERS: readonly PromptTokenizer[];
+export declare const IMAGE_OUTPUT_ESTIMATE_METHODS: readonly string[];
+export declare const IMAGE_REFERENCE_ESTIMATE_METHODS: readonly string[];
+export declare function estimatePromptTokens(tokenizer: PromptTokenizer, text: unknown): string;
+export declare function estimateTokensByModel(model: string, text: string): string;
+export declare function openAiImageOutputTokens(width: number, height: number, base: number): string;
+export declare function estimateImageTokenUsage(input?: { interaction?: CatalogInteraction; request?: Record<string, unknown>; imageReferenceCount?: number }): Partial<Record<TokenUsageCategory, string>>;
+export declare function tokenUsagePoints(usage: Partial<Record<string, string | number | bigint>>, rates: Partial<Record<string, string>>, multiplierHundredths?: bigint | number): string;
+export declare function billedCharacters(text: unknown): number;
 /** The longest maxLength a text option may declare. */
-export declare const TEXT_OPTION_MAX_LENGTH: number
+export declare const TEXT_OPTION_MAX_LENGTH: number;
 /** Whether a text option takes this text: written, not only blanks, and at most maxLength code points. */
-export declare function textOptionAccepts(
-  value: unknown,
-  maxLength: number
-): boolean
-export declare function thousandCharacterPoints(
-  unitPoints: string | number | bigint,
-  characters: number
-): string
-export declare function splitEvenly(
-  total: string | number | bigint,
-  count: number
-): string[]
-export declare function imageTokenEstimateIssue(
-  interaction: CatalogInteraction
-): string | undefined
-export declare const VIDEO_ESTIMATE_METHODS: readonly string[]
-export declare function estimateVideoTokenUsage(input?: {
-  interaction?: CatalogInteraction
-  request?: Record<string, unknown>
-  inputVideoDurationsMs?: Array<number | null>
-}): Partial<Record<TokenUsageCategory, string>>
-export declare function videoTokenEstimateIssue(
-  interaction: CatalogInteraction
-): string | undefined
+export declare function textOptionAccepts(value: unknown, maxLength: number): boolean;
+/** Whether a text option may declare this maxLength: a whole number from 1 to TEXT_OPTION_MAX_LENGTH. */
+export declare function textOptionMaxLengthAccepts(maxLength: unknown): boolean;
+/** The longest name an option or one of its values may have. */
+export declare const OPTION_LABEL_MAX_LENGTH: number;
+/** Whether this is a name an option or one of its values may have: written, and at most OPTION_LABEL_MAX_LENGTH characters. */
+export declare function optionLabelAccepts(label: unknown): boolean;
+export declare function thousandCharacterPoints(unitPoints: string | number | bigint, characters: number): string;
+export declare function splitEvenly(total: string | number | bigint, count: number): string[];
+export declare function imageTokenEstimateIssue(interaction: CatalogInteraction): string | undefined;
+export declare const VIDEO_ESTIMATE_METHODS: readonly string[];
+export declare function estimateVideoTokenUsage(input?: { interaction?: CatalogInteraction; request?: Record<string, unknown>; inputVideoDurationsMs?: Array<number | null> }): Partial<Record<TokenUsageCategory, string>>;
+export declare function videoTokenEstimateIssue(interaction: CatalogInteraction): string | undefined;
 /** A reference video tier priced by its short edge (INPUT-ASSET-BILLING-001). */
-export type ReferenceVideoTier = { name: string; maxShortEdgePx: number }
+export type ReferenceVideoTier = { name: string; maxShortEdgePx: number };
 /** The reference-material surcharge of a published price: video points per second, image points per image. */
 export type InputSurcharge = {
-  video?:
-    | { basis: 'OUTPUT_QUALITY'; points: string }
-    | {
-        basis: 'INPUT_TIER'
-        tiers: Array<ReferenceVideoTier & { points: string }>
-      }
-  image?: { freeCount: number; points: string }
-}
+  video?: { basis: "OUTPUT_QUALITY"; points: string } | { basis: "INPUT_TIER"; tiers: Array<ReferenceVideoTier & { points: string }> };
+  image?: { freeCount: number; points: string };
+};
 export type InputSurchargeVideoLine = {
-  mediaKind: 'video'
-  assetIndex?: number
-  assetId?: string
+  mediaKind: "video";
+  assetIndex?: number;
+  assetId?: string;
   /** Seconds in tenths, each clip rounded up. */
-  tenths: number
+  tenths: number;
   /** The tier name by INPUT_TIER; null when the clip is above the highest tier. */
-  tier?: string | null
-  points: string
+  tier?: string | null;
+  points: string;
   /** points × tenths: the amount in tenths of a point. */
-  amountTenths: string
-  estimated: boolean
-}
+  amountTenths: string;
+  estimated: boolean;
+};
 export type InputSurchargeQuote = {
-  ok: boolean
-  issues: CatalogRequestValidationIssue[]
-  estimated: boolean
-  video: InputSurchargeVideoLine[]
-  image: { count: number; points: string; amountTenths: string } | null
+  ok: boolean;
+  issues: CatalogRequestValidationIssue[];
+  estimated: boolean;
+  video: InputSurchargeVideoLine[];
+  image: { count: number; points: string; amountTenths: string } | null;
   /** Base and surcharges of one result, rounded up once; null when an issue stops the request. */
-  points: string | null
-}
-export declare function defaultReferenceVideoTiers(
-  qualities: unknown
-): ReferenceVideoTier[]
-export declare function referenceVideoTiersIssue(
-  tiers: unknown
-): string | undefined
+  points: string | null;
+};
+export declare function defaultReferenceVideoTiers(qualities: unknown): ReferenceVideoTier[];
+export declare function referenceVideoTiersIssue(tiers: unknown): string | undefined;
 export declare function inputSurchargeQuote(input?: {
-  surcharge?: InputSurcharge | null
-  basePoints: string | number | bigint
-  inputAssetMetadata?: Array<Partial<CatalogInputAssetMetadata>>
-  maxTotalDurationMs?: number
-  estimate?: boolean
-}): InputSurchargeQuote
+  surcharge?: InputSurcharge | null;
+  basePoints: string | number | bigint;
+  inputAssetMetadata?: Array<Partial<CatalogInputAssetMetadata>>;
+  maxTotalDurationMs?: number;
+  estimate?: boolean;
+}): InputSurchargeQuote;

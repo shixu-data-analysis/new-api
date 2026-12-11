@@ -1,5 +1,5 @@
 /** Catalog definition rules shared by the repository check and Cloud. */
-import { collapsePromptWhitespaceIssue, rewriteFramePromptReferencesIssue, defaultParamsIssues, credentialHeaderName, idempotencyHeaderIssue, imageTokenEstimateIssue, isAspectRatio, isPromptReferenceFormat, profileStatesIssue, videoTokenEstimateIssue, VIDEO_ESTIMATE_METHODS, IMAGE_OUTPUT_ESTIMATE_METHODS, IMAGE_REFERENCE_ESTIMATE_METHODS, PROMPT_TOKENIZERS, REQUEST_VALIDATOR_DURATION_FIELDS, REQUEST_VALIDATOR_MEDIA_CONSTRAINT_FIELDS, REQUEST_VALIDATOR_OPTION_FIELDS, REQUEST_VALIDATOR_OPTION_TYPES, REQUEST_VALIDATOR_OPTION_VALUE_FIELDS, REQUEST_VALIDATOR_PARAM_SCHEMA_FIELDS, REQUEST_VALIDATOR_REFERENCE_LIMIT_FIELDS, TEXT_OPTION_MAX_LENGTH, TOKEN_USAGE_CATEGORIES, modelTakesMedia, textOptionAccepts, videoQualityShortEdge, videoToolOperation } from "./index.mjs";
+import { collapsePromptWhitespaceIssue, rewriteFramePromptReferencesIssue, defaultParamsIssues, credentialHeaderName, idempotencyHeaderIssue, imageTokenEstimateIssue, isAspectRatio, isPromptReferenceFormat, profileStatesIssue, videoTokenEstimateIssue, VIDEO_ESTIMATE_METHODS, IMAGE_OUTPUT_ESTIMATE_METHODS, IMAGE_REFERENCE_ESTIMATE_METHODS, PROMPT_TOKENIZERS, REQUEST_VALIDATOR_DURATION_FIELDS, REQUEST_VALIDATOR_MEDIA_CONSTRAINT_FIELDS, REQUEST_VALIDATOR_OPTION_FIELDS, REQUEST_VALIDATOR_OPTION_TYPES, REQUEST_VALIDATOR_OPTION_VALUE_FIELDS, REQUEST_VALIDATOR_PARAM_SCHEMA_FIELDS, REQUEST_VALIDATOR_REFERENCE_LIMIT_FIELDS, OPTION_LABEL_MAX_LENGTH, TEXT_OPTION_MAX_LENGTH, TOKEN_USAGE_CATEGORIES, modelTakesMedia, optionLabelAccepts, textOptionAccepts, textOptionMaxLengthAccepts, videoQualityShortEdge, videoToolOperation } from "./index.mjs";
 
 const ID = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
 const PROFILE_ID = /^[a-z0-9]+(?:[.-][a-z0-9]+)*$/;
@@ -506,7 +506,7 @@ function validateOptionShapes(raw, location) {
     exactKeys(option, REQUEST_VALIDATOR_OPTION_FIELDS, optionLocation);
     const key = string(option.key, `${optionLocation}.key`, 40);
     if (!/^[A-Za-z][A-Za-z0-9_]*$/.test(key) || RESERVED_OPTION_KEYS.has(key)) fail(`${optionLocation}.key must be a plain identifier that is not a reserved parameter`);
-    string(option.label, `${optionLocation}.label`, 40);
+    if (!optionLabelAccepts(option.label)) fail(`${optionLocation}.label must be a non-empty string of at most ${OPTION_LABEL_MAX_LENGTH} characters`);
     if (!REQUEST_VALIDATOR_OPTION_TYPES.includes(option.type)) fail(`${optionLocation}.type must be one of ${REQUEST_VALIDATOR_OPTION_TYPES.join(", ")}`);
     if (option.type !== "text" && option.maxLength !== undefined) fail(`${optionLocation}.maxLength is only allowed for text options`);
     if (option.type === "boolean") {
@@ -515,7 +515,7 @@ function validateOptionShapes(raw, location) {
     }
     // A text option takes any wording up to maxLength; its values are suggestions, so one is enough and none is allowed.
     if (option.type === "text") {
-      if (!Number.isSafeInteger(option.maxLength) || option.maxLength < 1 || option.maxLength > TEXT_OPTION_MAX_LENGTH) fail(`${optionLocation}.maxLength must be an integer from 1 to ${TEXT_OPTION_MAX_LENGTH}`);
+      if (!textOptionMaxLengthAccepts(option.maxLength)) fail(`${optionLocation}.maxLength must be an integer from 1 to ${TEXT_OPTION_MAX_LENGTH}`);
       if (option.values === undefined) return;
     }
     const values = array(option.values, `${optionLocation}.values`, option.type === "text" ? 1 : 2);
@@ -525,7 +525,7 @@ function validateOptionShapes(raw, location) {
       exactKeys(entry, REQUEST_VALIDATOR_OPTION_VALUE_FIELDS, valueLocation);
       if (option.type !== "text") string(entry.value, `${valueLocation}.value`, 128);
       else if (!textOptionAccepts(entry.value, option.maxLength)) fail(`${valueLocation}.value must be non-empty text of at most maxLength characters`);
-      string(entry.label, `${valueLocation}.label`, 40);
+      if (!optionLabelAccepts(entry.label)) fail(`${valueLocation}.label must be a non-empty string of at most ${OPTION_LABEL_MAX_LENGTH} characters`);
     });
     unique(values, (entry) => entry.value, `${optionLocation}.values`);
   });

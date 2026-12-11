@@ -303,6 +303,18 @@ export function textOptionAccepts(value, maxLength) {
   return typeof value === "string" && value.trim() !== "" && Array.from(value).length <= maxLength;
 }
 
+/** Whether a text option may declare this maxLength: a whole number from 1 to TEXT_OPTION_MAX_LENGTH. */
+export function textOptionMaxLengthAccepts(maxLength) {
+  return Number.isSafeInteger(maxLength) && maxLength >= 1 && maxLength <= TEXT_OPTION_MAX_LENGTH;
+}
+
+// The name of an option, or of one of its values, on a canvas button.
+export const OPTION_LABEL_MAX_LENGTH = 40;
+/** Whether this is a name an option or one of its values may have: written, and at most OPTION_LABEL_MAX_LENGTH characters. */
+export function optionLabelAccepts(label) {
+  return typeof label === "string" && label.trim() !== "" && label.length <= OPTION_LABEL_MAX_LENGTH;
+}
+
 function rawParamsObject(value) {
   if (typeof value !== "string") return object(value);
   try { return object(JSON.parse(value)); } catch { return {}; }
