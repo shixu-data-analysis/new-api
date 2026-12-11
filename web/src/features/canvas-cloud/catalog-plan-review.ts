@@ -38,6 +38,7 @@ export type CatalogModelChangeKind =
 export type CatalogSharedChangeKind =
   | 'CREATE'
   | 'NEW_VERSION'
+  | 'ADMIN_KEPT'
   | 'CONFLICT'
   | 'UNCHANGED'
 
@@ -290,49 +291,65 @@ export function catalogSharedChanges(
   )
 }
 
-export function catalogSharedChangeKind(
-  change: ModelCatalogChange
-): CatalogSharedChangeKind {
-  if (change.action === 'CREATE') return 'CREATE'
-  if (change.action === 'CREATE_VERSION') return 'NEW_VERSION'
-  if (change.action === 'CONFLICT') return 'CONFLICT'
-  return 'UNCHANGED'
-}
-
-const sharedKindRank: Record<CatalogSharedChangeKind, number> = {
-  CONFLICT: 0,
-  NEW_VERSION: 1,
-  CREATE: 2,
-  UNCHANGED: 4,
-}
-// Between new resources and unchanged ones, like a model's admin decision.
-const SHARED_DECIDED_RANK = 3
-
-function sharedRank(
-  change: CatalogSharedChange,
-  decisions: ModelCatalogDecision[]
-): number {
-  const kind = catalogSharedChangeKind(change)
-  if (kind === 'CONFLICT') return sharedKindRank.CONFLICT
-  const decided = decisions.some(
-    (decision) =>
-      decision.resourceType === change.resourceType &&
-      decision.key === change.key
-  )
-  return decided ? SHARED_DECIDED_RANK : sharedKindRank[kind]
+function decisionKey(resourceType: string, key: string): string {
+  return `${resourceType}\u0000${key}`
 }
 
 /**
- * Conflicts, then new versions, new, admin decisions and unchanged; then resource type and key. A resource with an
- * admin decision keeps its place whether or not the Bundle version is selected.
+ * An admin-changed resource the Bundle would replace keeps the admin version until the importer selects the Bundle
+ * version: it is kept, not unchanged. Selected, it reads as the version the Bundle publishes.
+ */
+export function catalogSharedChangeKind(
+  change: ModelCatalogChange,
+  decisions: ModelCatalogDecision[] = []
+): CatalogSharedChangeKind {
+  if (change.action === 'CONFLICT') return 'CONFLICT'
+  const kept = decisions.some(
+    (decision) =>
+      !decision.overridden &&
+      decision.resourceType === change.resourceType &&
+      decision.key === change.key
+  )
+  if (kept) return 'ADMIN_KEPT'
+  if (change.action === 'CREATE') return 'CREATE'
+  if (change.action === 'CREATE_VERSION') return 'NEW_VERSION'
+  return 'UNCHANGED'
+}
+
+/** Whether the resource publishes something: a kept admin version publishes nothing, as for a model. */
+export function catalogSharedHasChange(kind: CatalogSharedChangeKind): boolean {
+  return kind !== 'UNCHANGED' && kind !== 'ADMIN_KEPT'
+}
+
+// A resource with an admin decision waits for the importer's choice, so it leads the list.
+const sharedKindRank: Record<CatalogSharedChangeKind, number> = {
+  ADMIN_KEPT: 0,
+  CONFLICT: 1,
+  NEW_VERSION: 2,
+  CREATE: 3,
+  UNCHANGED: 4,
+}
+
+/**
+ * Admin decisions first, then conflicts, new versions, new and unchanged; then resource type and key. A resource with
+ * an admin decision keeps its place whether or not the Bundle version is selected.
  */
 export function sortCatalogSharedChanges(
   changes: CatalogSharedChange[],
   decisions: ModelCatalogDecision[] = []
 ): CatalogSharedChange[] {
+  const decided = new Set(
+    decisions.map((decision) =>
+      decisionKey(decision.resourceType, decision.key)
+    )
+  )
+  const rank = (change: CatalogSharedChange) =>
+    decided.has(decisionKey(change.resourceType, change.key))
+      ? sharedKindRank.ADMIN_KEPT
+      : sharedKindRank[catalogSharedChangeKind(change)]
   return [...changes].sort(
     (left, right) =>
-      sharedRank(left, decisions) - sharedRank(right, decisions) ||
+      rank(left) - rank(right) ||
       catalogSharedResourceTypes.indexOf(left.resourceType) -
         catalogSharedResourceTypes.indexOf(right.resourceType) ||
       compareText(left.key, right.key)

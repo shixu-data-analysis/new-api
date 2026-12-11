@@ -50,6 +50,7 @@ import {
   catalogPlanStops,
   catalogModelTabCounts,
   catalogSharedChangeKind,
+  catalogSharedHasChange,
   catalogSharedChanges,
   reviewCatalogModel,
   type CatalogDiagnosticTarget,
@@ -497,11 +498,13 @@ export function AdminModelCatalog(props: {
     [plan]
   )
   const modelCounts = catalogModelTabCounts(reviews)
-  const sharedChanged = sharedChanges.filter(
-    (change) => catalogSharedChangeKind(change) !== 'UNCHANGED'
-  ).length
-  const sharedConflicts = sharedChanges.filter(
-    (change) => catalogSharedChangeKind(change) === 'CONFLICT'
+  const sharedKinds = sharedChanges.map((change) =>
+    catalogSharedChangeKind(change, plan?.decisions)
+  )
+  const sharedChanged = sharedKinds.filter(catalogSharedHasChange).length
+  const sharedKept = sharedKinds.filter((kind) => kind === 'ADMIN_KEPT').length
+  const sharedConflicts = sharedKinds.filter(
+    (kind) => kind === 'CONFLICT'
   ).length
   const sharedStops =
     sharedConflicts +
@@ -1113,6 +1116,14 @@ export function AdminModelCatalog(props: {
                             count: sharedChanged,
                           })}
                         </span>
+                        {sharedKept > 0 && ' '}
+                        {sharedKept > 0 && (
+                          <span className={countBadgeClass.kept}>
+                            {t('{{count}} admin versions kept', {
+                              count: sharedKept,
+                            })}
+                          </span>
+                        )}
                         {sharedStops > 0 && ' '}
                         {sharedStops > 0 && (
                           <span className={countBadgeClass.conflict}>

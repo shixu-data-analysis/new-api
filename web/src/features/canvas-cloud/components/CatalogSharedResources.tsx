@@ -44,6 +44,7 @@ import { diffCatalogJson } from '../catalog-json-diff'
 import {
   catalogPreviousArtifactKey,
   catalogSharedChangeKind,
+  catalogSharedHasChange,
   catalogSharedImpact,
   catalogSharedResourceTypes,
   sortCatalogSharedChanges,
@@ -55,6 +56,7 @@ import {
   catalogProfileUnsupported,
 } from '../catalog-plan-review'
 import type {
+  ModelCatalogDecision,
   ModelCatalogDiagnostic,
   ModelCatalogPlan,
 } from '../generated/model-catalog-import'
@@ -89,15 +91,16 @@ const emptySharedFilters: SharedFilters = { resourceType: 'ALL', change: 'ALL' }
 
 function matchesSharedFilters(
   change: CatalogSharedChange,
-  filters: SharedFilters
+  filters: SharedFilters,
+  decisions: ModelCatalogDecision[]
 ): boolean {
-  const kind = catalogSharedChangeKind(change)
+  const kind = catalogSharedChangeKind(change, decisions)
   return (
     (filters.resourceType === 'ALL' ||
       change.resourceType === filters.resourceType) &&
     (filters.change === 'ALL' ||
       (filters.change === 'CHANGED'
-        ? kind !== 'UNCHANGED'
+        ? catalogSharedHasChange(kind)
         : kind === filters.change))
   )
 }
@@ -346,9 +349,9 @@ export function CatalogSharedResources(props: {
       sorted.filter(
         (change) =>
           sharedRowKey(change) === pinnedKey ||
-          matchesSharedFilters(change, filters)
+          matchesSharedFilters(change, filters, props.plan.decisions)
       ),
-    [filters, pinnedKey, sorted]
+    [filters, pinnedKey, sorted, props.plan.decisions]
   )
   const pageCount = Math.max(
     1,
@@ -390,7 +393,7 @@ export function CatalogSharedResources(props: {
       .filter(
         (change) =>
           sharedRowKey(change) === rowKey ||
-          matchesSharedFilters(change, filtersRef.current)
+          matchesSharedFilters(change, filtersRef.current, props.plan.decisions)
       )
       .findIndex((change) => sharedRowKey(change) === rowKey)
     if (index < 0) return
@@ -404,7 +407,7 @@ export function CatalogSharedResources(props: {
       focusedRow.current?.scrollIntoView({ block: 'nearest' })
     )
     return () => window.cancelAnimationFrame(frame)
-  }, [focus, sorted])
+  }, [focus, sorted, props.plan.decisions])
   function changeFilter(next: Partial<SharedFilters>) {
     setFilters((value) => ({ ...value, ...next }))
     setPagination((value) => ({ ...value, pageIndex: 0 }))
@@ -415,6 +418,7 @@ export function CatalogSharedResources(props: {
     ['CHANGED', t('Changed')],
     ['CREATE', t('New')],
     ['NEW_VERSION', t('New version')],
+    ['ADMIN_KEPT', t('Admin version kept')],
     ['CONFLICT', t('In conflict')],
     ['UNCHANGED', t('Unchanged')],
   ] as const
@@ -547,7 +551,7 @@ export function CatalogSharedResources(props: {
           }
           const change = row
           const rowKey = sharedRowKey(change)
-          const kind = catalogSharedChangeKind(change)
+          const kind = catalogSharedChangeKind(change, props.plan.decisions)
           const expanded = expandedKey === rowKey
           const detailId = `${sharedRowId(change)}-detail`
           return (
@@ -585,7 +589,7 @@ export function CatalogSharedResources(props: {
                     plan={props.plan}
                     reviews={props.reviews}
                   />
-                  {kind === 'UNCHANGED' ? null : (
+                  {!catalogSharedHasChange(kind) ? null : (
                     <UnsupportedImportNote
                       paths={catalogProfileUnsupported(
                         change,
@@ -595,7 +599,7 @@ export function CatalogSharedResources(props: {
                   )}
                 </TableCell>
                 <TableCell className='align-top'>
-                  {kind === 'UNCHANGED' ? (
+                  {!catalogSharedHasChange(kind) ? (
                     '—'
                   ) : (
                     <CanvasRowAction
@@ -608,7 +612,7 @@ export function CatalogSharedResources(props: {
                   )}
                 </TableCell>
               </TableRow>
-              {expanded && kind !== 'UNCHANGED' && (
+              {expanded && catalogSharedHasChange(kind) && (
                 <TableRow id={detailId}>
                   <TableCell colSpan={5} className='align-top'>
                     <TableRowPanel>

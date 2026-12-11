@@ -97,6 +97,7 @@ export function catalogSharedChangeLabel(
   return {
     CREATE: t('New'),
     NEW_VERSION: t('New version'),
+    ADMIN_KEPT: t('Admin version kept'),
     CONFLICT: t('In conflict'),
     UNCHANGED: t('Unchanged'),
   }[kind]
@@ -113,7 +114,7 @@ export function catalogResourceTypeLabel(
   }[resourceType]
 }
 
-// New blue, new version purple, description light blue-grey, conflict red, unchanged grey.
+// New blue, new version purple, admin version kept amber, description light blue-grey, conflict red, unchanged grey.
 const changeBadgeTone = {
   CREATE: 'bg-blue-100 text-blue-800 dark:bg-blue-500/20 dark:text-blue-200',
   NEW_VERSION:
