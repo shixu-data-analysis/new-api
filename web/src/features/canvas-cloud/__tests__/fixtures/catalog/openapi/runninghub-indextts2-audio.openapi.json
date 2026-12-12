@@ -1,0 +1,199 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "RunningHub IndexTTS2 Voice Clone Workflow API",
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/task/openapi/create": {
+      "post": {
+        "operationId": "createRunninghubIndexTts2AudioTask",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkflowRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Task submitted; a refused submission also answers 200 with a nonzero code and no data",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreateResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/openapi/v2/query": {
+      "post": {
+        "operationId": "queryRunninghubIndexTts2AudioTask",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QueryRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Task status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QueryResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "security": [
+    {
+      "bearerAuth": []
+    }
+  ],
+  "components": {
+    "schemas": {
+      "WorkflowRequest": {
+        "type": "object",
+        "required": ["workflowId", "nodeInfoList", "instanceType"],
+        "additionalProperties": false,
+        "properties": {
+          "apiKey": {
+            "type": "string",
+            "description": "The API key; RunningHub reads it from the body, so Cloud fills it from the credential when it sends the request.",
+            "x-canvas-credential": true
+          },
+          "workflowId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "nodeInfoList": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["nodeId", "fieldName", "fieldValue"],
+              "additionalProperties": false,
+              "properties": {
+                "nodeId": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "fieldName": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "fieldValue": {
+                  "type": "string",
+                  "description": "A node input: the reference audio's public URL, the line or the emotion."
+                }
+              }
+            }
+          },
+          "instanceType": {
+            "type": "string",
+            "enum": ["default", "plus"]
+          }
+        }
+      },
+      "CreateResponse": {
+        "type": "object",
+        "required": ["code", "data"],
+        "properties": {
+          "code": {
+            "type": "integer"
+          },
+          "msg": {
+            "type": ["string", "null"]
+          },
+          "data": {
+            "type": "object",
+            "required": ["taskId"],
+            "properties": {
+              "taskId": {
+                "type": "string",
+                "minLength": 1
+              },
+              "taskStatus": {
+                "type": ["string", "null"]
+              }
+            },
+            "additionalProperties": true
+          }
+        },
+        "additionalProperties": true
+      },
+      "QueryRequest": {
+        "type": "object",
+        "required": ["taskId"],
+        "additionalProperties": false,
+        "properties": {
+          "taskId": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "QueryResponse": {
+        "type": "object",
+        "required": ["status"],
+        "properties": {
+          "taskId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "errorCode": {
+            "type": ["string", "null"]
+          },
+          "errorMessage": {
+            "type": ["string", "null"]
+          },
+          "results": {
+            "type": ["array", "null"],
+            "items": {
+              "type": "object",
+              "properties": {
+                "url": {
+                  "type": "string"
+                },
+                "outputType": {
+                  "type": ["string", "null"]
+                },
+                "nodeId": {
+                  "type": ["string", "null"]
+                }
+              },
+              "additionalProperties": true
+            }
+          },
+          "usage": {
+            "type": ["object", "null"],
+            "additionalProperties": true
+          }
+        },
+        "additionalProperties": true
+      }
+    },
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer"
+      }
+    }
+  }
+}

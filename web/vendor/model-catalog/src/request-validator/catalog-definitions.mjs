@@ -1,10 +1,10 @@
 /** Catalog definition rules shared by the repository check and Cloud. */
-import { collapsePromptWhitespaceIssue, rewriteFramePromptReferencesIssue, MAX_INPUT_TIERS, CONVERSATION_PROTOCOLS, conversationProtocolOf, defaultParamsIssues, credentialHeaderName, idempotencyHeaderIssue, imageTokenEstimateIssue, isAspectRatio, isPromptReferenceFormat, profileStatesIssue, videoTokenEstimateIssue, VIDEO_ESTIMATE_METHODS, IMAGE_OUTPUT_ESTIMATE_METHODS, IMAGE_REFERENCE_ESTIMATE_METHODS, PROMPT_TOKENIZERS, REQUEST_VALIDATOR_DURATION_FIELDS, REQUEST_VALIDATOR_MEDIA_CONSTRAINT_FIELDS, REQUEST_VALIDATOR_OPTION_FIELDS, REQUEST_VALIDATOR_OPTION_TYPES, REQUEST_VALIDATOR_OPTION_VALUE_FIELDS, REQUEST_VALIDATOR_PARAM_SCHEMA_FIELDS, REQUEST_VALIDATOR_REFERENCE_LIMIT_FIELDS, TOKEN_USAGE_CATEGORIES, videoQualityShortEdge, videoToolOperation, modelTakesMedia } from "./index.mjs";
+import { collapsePromptWhitespaceIssue, rewriteFramePromptReferencesIssue, MAX_INPUT_TIERS, CONVERSATION_PROTOCOLS, conversationProtocolOf, defaultParamsIssues, credentialHeaderName, idempotencyHeaderIssue, imageTokenEstimateIssue, isAspectRatio, isPromptReferenceFormat, profileStatesIssue, videoTokenEstimateIssue, VIDEO_ESTIMATE_METHODS, IMAGE_OUTPUT_ESTIMATE_METHODS, IMAGE_REFERENCE_ESTIMATE_METHODS, PROMPT_TOKENIZERS, REQUEST_VALIDATOR_DURATION_FIELDS, REQUEST_VALIDATOR_MEDIA_CONSTRAINT_FIELDS, REQUEST_VALIDATOR_OPTION_FIELDS, REQUEST_VALIDATOR_OPTION_TYPES, REQUEST_VALIDATOR_OPTION_VALUE_FIELDS, REQUEST_VALIDATOR_PARAM_SCHEMA_FIELDS, REQUEST_VALIDATOR_REFERENCE_LIMIT_FIELDS, TOKEN_USAGE_CATEGORIES, videoQualityShortEdge, videoToolOperation, modelTakesMedia, OPTION_LABEL_MAX_LENGTH, TEXT_OPTION_MAX_LENGTH, optionLabelAccepts, textOptionAccepts, textOptionMaxLengthAccepts } from "./index.mjs";
 
 const ID = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
 const PROFILE_ID = /^[a-z0-9]+(?:[.-][a-z0-9]+)*$/;
 const SEMVER = /^(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/;
-const CAPABILITIES = new Set(["chat.generate", "image.generate", "video.generate"]);
+const CAPABILITIES = new Set(["chat.generate", "image.generate", "video.generate", "audio.generate"]);
 const WORKFLOWS = new Set(["sync", "async", "asset-async"]);
 const SOURCE_KINDS = new Set(["official", "relay"]);
 const HTTP_METHODS = new Set(["get", "post", "put", "delete"]);
@@ -266,7 +266,7 @@ const MEDIA_CONSTRAINT_FIELDS = [
 ];
 if (JSON.stringify(MEDIA_CONSTRAINT_FIELDS) !== JSON.stringify([...REQUEST_VALIDATOR_MEDIA_CONSTRAINT_FIELDS])) throw new Error("Catalog media schema and request validator fields drifted");
 const REFERENCE_LIMIT_INTEGER_FIELDS = [
-  "minImageReferences", "maxImageReferences", "maxVideoReferences", "maxAudioReferences", "maxTotalReferences",
+  "minImageReferences", "maxImageReferences", "maxVideoReferences", "minAudioReferences", "maxAudioReferences", "maxTotalReferences",
   "minPromptCharacters",
 ];
 // 0 would refuse every prompt, every image with results or every video and audio reference, so these are positive.
@@ -561,19 +561,26 @@ function validateOptionShapes(raw, location) {
     exactKeys(option, REQUEST_VALIDATOR_OPTION_FIELDS, optionLocation);
     const key = string(option.key, `${optionLocation}.key`, 40);
     if (!/^[A-Za-z][A-Za-z0-9_]*$/.test(key) || RESERVED_OPTION_KEYS.has(key)) fail(`${optionLocation}.key must be a plain identifier that is not a reserved parameter`);
-    string(option.label, `${optionLocation}.label`, 40);
+    if (!optionLabelAccepts(option.label)) fail(`${optionLocation}.label must be a non-empty string of at most ${OPTION_LABEL_MAX_LENGTH} characters`);
     if (!REQUEST_VALIDATOR_OPTION_TYPES.includes(option.type)) fail(`${optionLocation}.type must be one of ${REQUEST_VALIDATOR_OPTION_TYPES.join(", ")}`);
+    if (option.type !== "text" && option.maxLength !== undefined) fail(`${optionLocation}.maxLength is only allowed for text options`);
     if (option.type === "boolean") {
-      if (option.values !== undefined) fail(`${optionLocation}.values is only allowed for enum options`);
+      if (option.values !== undefined) fail(`${optionLocation}.values is only allowed for enum and text options`);
       return;
     }
-    const values = array(option.values, `${optionLocation}.values`, 2);
+    // A text option takes any wording up to maxLength; its values are suggestions, so one is enough and none is allowed.
+    if (option.type === "text") {
+      if (!textOptionMaxLengthAccepts(option.maxLength)) fail(`${optionLocation}.maxLength must be an integer from 1 to ${TEXT_OPTION_MAX_LENGTH}`);
+      if (option.values === undefined) return;
+    }
+    const values = array(option.values, `${optionLocation}.values`, option.type === "text" ? 1 : 2);
     values.forEach((rawValue, valueIndex) => {
       const valueLocation = `${optionLocation}.values[${valueIndex}]`;
       const entry = object(rawValue, valueLocation);
       exactKeys(entry, REQUEST_VALIDATOR_OPTION_VALUE_FIELDS, valueLocation);
-      string(entry.value, `${valueLocation}.value`, 128);
-      string(entry.label, `${valueLocation}.label`, 40);
+      if (option.type !== "text") string(entry.value, `${valueLocation}.value`, 128);
+      else if (!textOptionAccepts(entry.value, option.maxLength)) fail(`${valueLocation}.value must be non-empty text of at most maxLength characters`);
+      if (!optionLabelAccepts(entry.label)) fail(`${valueLocation}.label must be a non-empty string of at most ${OPTION_LABEL_MAX_LENGTH} characters`);
     });
     unique(values, (entry) => entry.value, `${optionLocation}.values`);
   });
@@ -586,6 +593,10 @@ function validateOptionDefaults(options, defaultParams, location) {
     if (!Object.hasOwn(defaultParams, option.key)) fail(`${optionLocation} requires defaultParams.${option.key}`);
     if (option.type === "boolean") {
       if (typeof defaultParams[option.key] !== "boolean") fail(`${optionLocation} default must be a boolean`);
+      return;
+    }
+    if (option.type === "text") {
+      if (!textOptionAccepts(defaultParams[option.key], option.maxLength)) fail(`${optionLocation} default must be non-empty text of at most maxLength characters`);
       return;
     }
     if (!option.values.some((entry) => entry.value === defaultParams[option.key])) fail(`${optionLocation} default must be one of its values`);
@@ -720,8 +731,10 @@ function validateReferenceLimits(raw, location) {
   if (limits.minPromptCharacters !== undefined && limits.maxPromptCharacters !== undefined && limits.minPromptCharacters > limits.maxPromptCharacters) {
     fail(`${location}.minPromptCharacters must not exceed maxPromptCharacters`);
   }
-  if (limits.minImageReferences !== undefined && limits.maxImageReferences !== undefined && limits.minImageReferences > limits.maxImageReferences) {
-    fail(`${location}.minImageReferences must not exceed maxImageReferences`);
+  for (const kind of ["Image", "Audio"]) {
+    if (limits[`min${kind}References`] !== undefined && limits[`max${kind}References`] !== undefined && limits[`min${kind}References`] > limits[`max${kind}References`]) {
+      fail(`${location}.min${kind}References must not exceed max${kind}References`);
+    }
   }
   return limits;
 }

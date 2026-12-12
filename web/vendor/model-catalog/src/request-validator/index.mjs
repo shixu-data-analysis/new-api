@@ -1,6 +1,6 @@
 /** Catalog-driven request validation shared by browser and server runtimes. */
-export const REQUEST_VALIDATOR_VERSION = "1.24.0";
-export const REQUEST_VALIDATOR_VECTORS_SHA256 = "aad6e55b8ba5fa1c1485f0844474b8799d7f192bef87191b700e869edb6d5402";
+export const REQUEST_VALIDATOR_VERSION = "1.25.0";
+export const REQUEST_VALIDATOR_VECTORS_SHA256 = "593883abe28ad30537e623e6b8c732c29d0600808c8f7f39d17173171b6b5026";
 
 export const CatalogRequestIssueCode = Object.freeze({
   PROMPT_TOO_LONG: "PROMPT_TOO_LONG",
@@ -33,12 +33,14 @@ export const REQUEST_VALIDATOR_PARAM_SCHEMA_FIELDS = Object.freeze([
   "minOutputTokens",
 ]);
 export const REQUEST_VALIDATOR_DURATION_FIELDS = Object.freeze(["min", "max", "step"]);
-export const REQUEST_VALIDATOR_OPTION_FIELDS = Object.freeze(["key", "label", "type", "values"]);
+export const REQUEST_VALIDATOR_OPTION_FIELDS = Object.freeze(["key", "label", "type", "values", "maxLength"]);
 export const REQUEST_VALIDATOR_OPTION_VALUE_FIELDS = Object.freeze(["value", "label"]);
-export const REQUEST_VALIDATOR_OPTION_TYPES = Object.freeze(["enum", "boolean"]);
+export const REQUEST_VALIDATOR_OPTION_TYPES = Object.freeze(["enum", "boolean", "text"]);
+// The admin form and the canvas show a text option in a few lines; a longer limit would be a second prompt.
+export const TEXT_OPTION_MAX_LENGTH = 500;
 export const REQUEST_VALIDATOR_REFERENCE_LIMIT_FIELDS = Object.freeze([
-  "minImageReferences", "maxImageReferences", "maxVideoReferences", "maxAudioReferences", "maxTotalReferences", "maxImagesWithResults", "minPromptCharacters", "maxPromptCharacters",
-  "maxTotalAudioVideoDurationMs",
+  "minImageReferences", "maxImageReferences", "maxVideoReferences", "minAudioReferences", "maxAudioReferences", "maxTotalReferences", "maxImagesWithResults", "minPromptCharacters",
+  "maxPromptCharacters", "maxTotalAudioVideoDurationMs",
   "supportsTextToVideo", "supportsImageToVideo", "supportsStartEndFrames", "supportsImageReference", "supportsVideoReference", "supportsAudioReference",
   "requiresImageInputWithVideo", "requiresVisualInputWithAudio", "videoOperations",
 ]);
@@ -203,7 +205,8 @@ export function modelTakesMedia(capability, referenceLimits, kind) {
   if (limits[flag] === true) return true;
   if (kind === "image" && (limits.supportsImageToVideo === true || limits.supportsStartEndFrames === true)) return true;
   if (kind === "video" && videoToolOperation(limits)) return true;
-  return limits[flag] !== false && (positiveInteger(limits[maximumField]) || (kind === "image" && positiveInteger(limits.minImageReferences)));
+  const minimumField = kind === "image" ? "minImageReferences" : kind === "audio" ? "minAudioReferences" : undefined;
+  return limits[flag] !== false && (positiveInteger(limits[maximumField]) || (minimumField !== undefined && positiveInteger(limits[minimumField])));
 }
 
 /**
@@ -284,8 +287,32 @@ function checkOptions(schema, request, issues) {
     } else if (option.type === "enum") {
       const allowed = Array.isArray(option.values) ? option.values.map((entry) => entry?.value) : [];
       if (!allowed.includes(actual)) add(issues, CatalogRequestIssueCode.PARAMETER_VALUE_UNSUPPORTED, `rawParams.${key}`, { actual: issueValue(actual), allowed });
+    } else if (option.type === "text" && !textOptionAccepts(actual, option.maxLength)) {
+      const written = typeof actual === "string" && actual.trim() !== "";
+      add(issues, CatalogRequestIssueCode.PARAMETER_VALUE_UNSUPPORTED, `rawParams.${key}`, written ? { actual: Array.from(actual).length, maximum: option.maxLength } : { actual: issueValue(actual), minimum: 1 });
     }
   }
+}
+
+/**
+ * Whether a text option takes this text (its default, a suggestion or a request's value): written, not only blanks, and
+ * at most maxLength characters counted as the user sees them (code points). The Provider receives the text as written,
+ * so an empty one would send nothing to act on.
+ */
+export function textOptionAccepts(value, maxLength) {
+  return typeof value === "string" && value.trim() !== "" && Array.from(value).length <= maxLength;
+}
+
+/** Whether a text option may declare this maxLength: a whole number from 1 to TEXT_OPTION_MAX_LENGTH. */
+export function textOptionMaxLengthAccepts(maxLength) {
+  return Number.isSafeInteger(maxLength) && maxLength >= 1 && maxLength <= TEXT_OPTION_MAX_LENGTH;
+}
+
+// The name of an option, or of one of its values, on a canvas button.
+export const OPTION_LABEL_MAX_LENGTH = 40;
+/** Whether this is a name an option or one of its values may have: written, and at most OPTION_LABEL_MAX_LENGTH characters. */
+export function optionLabelAccepts(label) {
+  return typeof label === "string" && label.trim() !== "" && label.length <= OPTION_LABEL_MAX_LENGTH;
 }
 
 function rawParamsObject(value) {
@@ -345,7 +372,7 @@ function checkMedia(interaction, metadata, issues, mode, outputSeconds) {
   const contextImages = textContextImageLimit(object(interaction.paramSchema));
   const maximumOf = { image: contextImages === null ? limits.maxImageReferences : Math.min(contextImages, nonNegativeInteger(limits.maxImageReferences) ? limits.maxImageReferences : contextImages), video: limits.maxVideoReferences, audio: limits.maxAudioReferences };
   for (const kind of ["image", "video", "audio"]) if (nonNegativeInteger(maximumOf[kind]) && groups[kind].length > maximumOf[kind]) add(issues, CatalogRequestIssueCode.REFERENCE_COUNT_EXCEEDS_MAXIMUM, "inputAssetIds", { mediaKind: kind, actual: groups[kind].length, maximum: maximumOf[kind] });
-  if (nonNegativeInteger(limits.minImageReferences) && groups.image.length < limits.minImageReferences) add(issues, CatalogRequestIssueCode.REFERENCE_COUNT_BELOW_MINIMUM, "inputAssetIds", { mediaKind: "image", actual: groups.image.length, minimum: limits.minImageReferences });
+  for (const [kind, limit] of [["image", "minImageReferences"], ["audio", "minAudioReferences"]]) if (nonNegativeInteger(limits[limit]) && groups[kind].length < limits[limit]) add(issues, CatalogRequestIssueCode.REFERENCE_COUNT_BELOW_MINIMUM, "inputAssetIds", { mediaKind: kind, actual: groups[kind].length, minimum: limits[limit] });
   if (nonNegativeInteger(limits.maxTotalReferences) && metadata.length > limits.maxTotalReferences) add(issues, CatalogRequestIssueCode.TOTAL_REFERENCE_COUNT_EXCEEDS_MAXIMUM, "inputAssetIds", { actual: metadata.length, maximum: limits.maxTotalReferences });
   if (limits.requiresImageInputWithVideo === true && groups.video.length > 0 && groups.image.length === 0) add(issues, CatalogRequestIssueCode.REFERENCE_COMBINATION_UNSUPPORTED, "inputAssetIds", { mediaKind: "video" });
   if (limits.requiresVisualInputWithAudio === true && groups.audio.length > 0 && groups.image.length + groups.video.length === 0) add(issues, CatalogRequestIssueCode.REFERENCE_COMBINATION_UNSUPPORTED, "inputAssetIds", { mediaKind: "audio" });
@@ -889,6 +916,16 @@ export function tokenUsagePoints(usage, rates, multiplierHundredths = 100n) {
   }
   numerator *= BigInt(multiplierHundredths);
   return ((numerator + TOKEN_POINTS_DENOMINATOR - 1n) / TOKEN_POINTS_DENOMINATOR).toString();
+}
+
+/** The characters an audio model is billed for: the text it reads, in code points like the prompt limits (AUDIO-GENERATE-001). */
+export function billedCharacters(text) {
+  return typeof text === "string" ? Array.from(text).length : 0;
+}
+
+/** Points of some characters at a price in points per thousand characters, rounded up once. */
+export function thousandCharacterPoints(unitPoints, characters) {
+  return ((BigInt(unitPoints) * BigInt(characters) + 999n) / 1000n).toString();
 }
 
 /** Splits a whole amount over positions as evenly as possible; the remainder adds one each from the first position. */

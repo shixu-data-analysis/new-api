@@ -4,6 +4,7 @@ import {
   changedPaths,
   displayPath,
   generatedProductKey,
+  isProductKeyShape,
   isValidAspectRatio,
   isValidQuality,
   normalizedQuality,
@@ -19,6 +20,7 @@ import {
 } from '../catalog-edit-logic'
 import type { CatalogModelDefinition } from '../catalog-edit-types'
 import { channelSendsOf, modelFormIssues } from '../catalog-model-form-issues'
+import { catalogChannel } from './catalog-fixtures'
 
 describe('product key', () => {
   it('follows the provider, type and upstream model ID', () => {
@@ -590,6 +592,39 @@ describe('prompt guide', () => {
     expect(issues('长'.repeat(500)).promptGuide).toBeUndefined()
     expect(issues('长'.repeat(501)).promptGuide).toBe(
       'At most {{count}} characters:500'
+    )
+  })
+})
+
+// AUDIO-GENERATE-001: an audio model's product key has the audio type, like the key generatedProductKey writes.
+describe('product key shape', () => {
+  it('takes the type of every generation type and nothing else', () => {
+    expect(
+      isProductKeyShape(
+        generatedProductKey('runninghub', 'audio.generate', 'IndexTTS2')
+      )
+    ).toBe(true)
+    for (const type of ['image', 'video', 'chat']) {
+      expect(isProductKeyShape(`provider.${type}.model`)).toBe(true)
+    }
+    expect(isProductKeyShape('provider.speech.model')).toBe(false)
+    expect(isProductKeyShape('Provider.audio.model')).toBe(false)
+  })
+})
+
+// AUDIO-GENERATE-001: a model's own value read inside an expression still has a form row, so the admin can edit it.
+describe('model fields inside an expression', () => {
+  it('reads the IndexTTS2 emotion from the workflow node list', () => {
+    const { profile, contract } = catalogChannel('runninghub-indextts2-audio')
+    expect(sentFieldsOf(profile, contract).modelFields).toEqual([
+      { key: 'emotion', field: 'nodeInfoList', type: 'string' },
+    ])
+  })
+
+  it('reads the Midjourney parameters written into the prompt', () => {
+    const { profile } = catalogChannel('manchuangai-mj-image')
+    expect(sentFieldsOf(profile).modelFields.map((field) => field.key)).toEqual(
+      ['mjVersion', 'mjStylize', 'mjChaos', 'mjRefWeight']
     )
   })
 })

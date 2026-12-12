@@ -24,6 +24,7 @@ const CAPABILITY_TYPE: Record<CatalogCapability, string> = {
   'image.generate': 'image',
   'video.generate': 'video',
   'chat.generate': 'chat',
+  'audio.generate': 'audio',
 }
 
 /** Design 7.2: provider id, type and upstream model ID; other characters become hyphens. */
@@ -37,6 +38,14 @@ export function generatedProductKey(
     .replaceAll(/[^a-z0-9.-]+/g, '-')
     .replaceAll(/^-+|-+$/g, '')
   return `${providerId}.${CAPABILITY_TYPE[capability]}.${id}`
+}
+
+const PRODUCT_KEY = new RegExp(
+  `^[a-z0-9-]+\\.(${Object.values(CAPABILITY_TYPE).join('|')})\\.[a-z0-9.-]+$`
+)
+/** Design 7.2: a product key is written as generatedProductKey writes one, with the type of a generation type. */
+export function isProductKeyShape(productKey: string): boolean {
+  return PRODUCT_KEY.test(productKey)
 }
 
 /** Same rule as the canvas and the Cloud check: positive numbers on both sides. */
@@ -395,7 +404,7 @@ export interface SentFields {
   watermark: string[]
   batchSize: string[]
   background: string[]
-  /** Fields whose value each model sets: a direct reference to a request.rawParams key. */
+  /** Each request.rawParams key the template reads, directly or inside an expression, with the field that carries it. */
   modelFields: Array<{
     key: string
     field: string
@@ -493,6 +502,13 @@ export function sentFieldsOf(
     return type === 'boolean' ? 'boolean' : 'string'
   }
   const seenModelFields = new Set<string>()
+  // A model's own value the template reads: the field that carries it, even inside an expression (AUDIO-GENERATE-001:
+  // the IndexTTS2 emotion goes into a workflow node list built by concat).
+  const addModelField = (key: string, field: string) => {
+    if (key === 'size' || seenModelFields.has(key)) return
+    seenModelFields.add(key)
+    sent.modelFields.push({ key, field, type: fieldType(field) })
+  }
   const walk = (node: unknown, trail: string[]) => {
     if (node === null || typeof node !== 'object') return
     if (Array.isArray(node)) {
@@ -511,10 +527,7 @@ export function sentFieldsOf(
         }
       }
       const raw = /^request\.rawParams\.([A-Za-z][A-Za-z0-9_]*)$/.exec(ref)
-      if (raw && raw[1] !== 'size' && !seenModelFields.has(raw[1])) {
-        seenModelFields.add(raw[1])
-        sent.modelFields.push({ key: raw[1], field, type: fieldType(field) })
-      }
+      if (raw) addModelField(raw[1], field)
       return
     }
     if (typeof call === 'string' || '$merge' in object || '$if' in object) {
@@ -525,7 +538,13 @@ export function sentFieldsOf(
           sent[param].push(field)
         }
       }
+      // A merge's own object names its fields first; what is left is read in the expression as a whole.
       if ('$merge' in object) walk((object.$merge as unknown[]).at(-1), trail)
+      for (const raw of text.matchAll(
+        /"request\.rawParams\.([A-Za-z][A-Za-z0-9_]*)"/g
+      )) {
+        addModelField(raw[1], field)
+      }
       return
     }
     for (const [key, value] of Object.entries(object)) {

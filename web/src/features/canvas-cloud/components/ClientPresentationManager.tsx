@@ -39,7 +39,6 @@ import {
 } from '../api'
 import {
   type DraftModel,
-  PRESENTATION_CAPABILITIES,
   buildPublication,
   categoriesWithInvalidName,
   hasPresentationChanges,
@@ -51,6 +50,7 @@ import {
   type PresentationDraftAction,
   type PresentationDraftState,
 } from '../lib/client-presentation-draft'
+import { CLIENT_CAPABILITY_ORDER } from '../lib/model-categories'
 import {
   PRESENTATION_TYPE_COUNT_KEYS,
   PRESENTATION_TYPE_EMPTY_KEYS,
@@ -105,6 +105,7 @@ const typeOrderKeys: Record<PresentationCapability, string> = {
   'image.generate': 'Image order',
   'video.generate': 'Video order',
   'chat.generate': 'Chat order',
+  'audio.generate': 'Audio order',
 }
 
 function draftReducer(
@@ -477,7 +478,7 @@ export function ClientPresentationManager(props: {
     }
   }
 
-  const availableTypes = PRESENTATION_CAPABILITIES.filter(
+  const availableTypes = CLIENT_CAPABILITY_ORDER.filter(
     (item) => draft.orders[item].length > 0
   )
   let listContent

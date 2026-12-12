@@ -99,6 +99,7 @@ const SAMPLE_USAGE: Record<string, CatalogJson> = {
 const SAMPLE_OUTPUT: Record<string, string> = {
   'video.generate': 'https://example.com/out.mp4',
   'image.generate': 'https://example.com/out.png',
+  'audio.generate': 'https://example.com/out.mp3',
   'chat.generate': 'Hello',
 }
 

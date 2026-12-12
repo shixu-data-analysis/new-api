@@ -6,7 +6,13 @@ it under the terms of the GNU Affero General Public License as
 published by the Free Software Foundation, either version 3 of the
 License, or (at your option) any later version.
 */
-import { Box, Image as ImageIcon, MessageSquare, Video } from 'lucide-react'
+import {
+  AudioLines,
+  Box,
+  Image as ImageIcon,
+  MessageSquare,
+  Video,
+} from 'lucide-react'
 
 import { cn } from '@/lib/utils'
 
@@ -16,6 +22,7 @@ const genericIcons = {
   image: ImageIcon,
   video: Video,
   chat: MessageSquare,
+  audio: AudioLines,
   box: Box,
 }
 

@@ -106,5 +106,7 @@ export function normalizedProviderRequest(requestValue: JsonObject, model: JsonO
       rawParams: withoutUnsentParams(params),
     };
   }
+  // An audio model's own options (such as the emotion) keep their Catalog default when the request leaves them out.
+  if (capability === "audio.generate") return { ...request, rawParams: withoutUnsentParams({ ...defaults, ...raw }) };
   return { ...request, rawParams: raw };
 }

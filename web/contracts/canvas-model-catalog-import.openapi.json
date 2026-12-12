@@ -560,7 +560,12 @@
                   "type": "string"
                 },
                 "capability": {
-                  "enum": ["chat.generate", "image.generate", "video.generate"],
+                  "enum": [
+                    "chat.generate",
+                    "image.generate",
+                    "video.generate",
+                    "audio.generate"
+                  ],
                   "type": "string"
                 },
                 "channelId": {
@@ -656,7 +661,13 @@
                         "type": "object"
                       },
                       "billingUnit": {
-                        "enum": ["REQUEST", "SECOND", "MILLION_TOKENS", null],
+                        "enum": [
+                          "REQUEST",
+                          "SECOND",
+                          "MILLION_TOKENS",
+                          "THOUSAND_CHARACTERS",
+                          null
+                        ],
                         "type": ["string", "null"]
                       },
                       "combinationKey": {

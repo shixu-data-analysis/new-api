@@ -65,9 +65,18 @@ function supportedCategories(
   return measured.length > 0 ? measured : ['input', 'output']
 }
 
-const unitKey: Record<Exclude<CanvasBillingUnit, 'MILLION_TOKENS'>, string> = {
-  REQUEST: 'times',
-  SECOND: 'seconds',
+// The usage field each unit counts, the translation key of the usage's unit, and that of the price's unit.
+const unitUsage: Record<
+  Exclude<CanvasBillingUnit, 'MILLION_TOKENS'>,
+  { field: 'requests' | 'seconds' | 'characters'; usage: string; price: string }
+> = {
+  REQUEST: { field: 'requests', usage: 'times', price: 'times' },
+  SECOND: { field: 'seconds', usage: 'seconds', price: 'seconds' },
+  THOUSAND_CHARACTERS: {
+    field: 'characters',
+    usage: 'characters',
+    price: 'thousand characters',
+  },
 }
 
 /** Usage with its unit, for example "2,200 times", "300 seconds" or "Input 12,000 · Output 3,400 Tokens". */
@@ -87,9 +96,8 @@ export function formatAgentUsage(
     )
     return `${parts.join(' · ')} ${t('Tokens')}`
   }
-  const value =
-    row.billingUnit === 'SECOND' ? row.usage.seconds : row.usage.requests
-  return `${quantity(value)} ${t(unitKey[row.billingUnit])}`
+  const unit = unitUsage[row.billingUnit]
+  return `${quantity(row.usage[unit.field])} ${t(unit.usage)}`
 }
 
 /** The task-time price with its unit, for example "¥0.8 / times"; a repriced period says so. */
@@ -107,7 +115,7 @@ export function formatAgentTaskTimePrice(
   const rmb = (value: string) => `¥${formatExactRmbReference(value, locale)}`
   if (typeof price === 'string') {
     if (row.billingUnit === 'MILLION_TOKENS') return rmb(price)
-    return `${rmb(price)} / ${t(unitKey[row.billingUnit])}`
+    return `${rmb(price)} / ${t(unitUsage[row.billingUnit].price)}`
   }
   const priced = tokenCategories.filter(
     (category) => price[category] !== undefined

@@ -117,6 +117,18 @@ export declare function textContextImageLimit(paramSchema: { contextTokens?: unk
 export declare function openAiImageOutputTokens(width: number, height: number, base: number): string;
 export declare function estimateImageTokenUsage(input?: { interaction?: CatalogInteraction; request?: Record<string, unknown>; imageReferenceCount?: number }): Partial<Record<TokenUsageCategory, string>>;
 export declare function tokenUsagePoints(usage: Partial<Record<string, string | number | bigint>>, rates: Partial<Record<string, string>>, multiplierHundredths?: bigint | number): string;
+export declare function billedCharacters(text: unknown): number;
+/** The longest maxLength a text option may declare. */
+export declare const TEXT_OPTION_MAX_LENGTH: number;
+/** Whether a text option takes this text: written, not only blanks, and at most maxLength code points. */
+export declare function textOptionAccepts(value: unknown, maxLength: number): boolean;
+/** Whether a text option may declare this maxLength: a whole number from 1 to TEXT_OPTION_MAX_LENGTH. */
+export declare function textOptionMaxLengthAccepts(maxLength: unknown): boolean;
+/** The longest name an option or one of its values may have. */
+export declare const OPTION_LABEL_MAX_LENGTH: number;
+/** Whether this is a name an option or one of its values may have: written, and at most OPTION_LABEL_MAX_LENGTH characters. */
+export declare function optionLabelAccepts(label: unknown): boolean;
+export declare function thousandCharacterPoints(unitPoints: string | number | bigint, characters: number): string;
 export declare function splitEvenly(total: string | number | bigint, count: number): string[];
 export declare function imageTokenEstimateIssue(interaction: CatalogInteraction): string | undefined;
 export declare const VIDEO_ESTIMATE_METHODS: readonly string[];

@@ -13,10 +13,10 @@ import {
   blankChannelDraft,
   pathToPointer,
   pointerToPath,
+  isModeView,
 } from '../catalog-channel-draft'
 import {
   editMaterials,
-  isModeView,
   materialIssues,
   materialsOf,
   withMeasuredAccepts,

@@ -23,6 +23,7 @@ export const MODEL_ICON_KEYS = [
   'image',
   'video',
   'chat',
+  'audio',
 ] as const
 export type ModelIconKey = (typeof MODEL_ICON_KEYS)[number]
 
@@ -39,7 +40,7 @@ export const MODEL_PRESENTATION_COLORS = [
 ] as const
 export type ModelPresentationColor = (typeof MODEL_PRESENTATION_COLORS)[number]
 
-export type GenericModelIcon = 'image' | 'video' | 'chat' | 'box'
+export type GenericModelIcon = 'image' | 'video' | 'chat' | 'audio' | 'box'
 
 /** Single-color brand marks on a 24×24 view box, filled with currentColor (even-odd). */
 export const MODEL_BRAND_ICON_PATHS: Partial<Record<ModelIconKey, string>> = {
@@ -81,6 +82,7 @@ function genericIconFor(capability: unknown): GenericModelIcon {
   if (capability === 'image.generate') return 'image'
   if (capability === 'video.generate') return 'video'
   if (capability === 'chat.generate') return 'chat'
+  if (capability === 'audio.generate') return 'audio'
   return 'box'
 }
 
@@ -88,6 +90,7 @@ const TYPE_ICON_KEYS: Record<PresentationCapability, ModelIconKey> = {
   'image.generate': 'image',
   'video.generate': 'video',
   'chat.generate': 'chat',
+  'audio.generate': 'audio',
 }
 
 /**

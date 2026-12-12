@@ -115,3 +115,46 @@ describe('prompt and materials of a video form', () => {
     expect(latest.rows.some((row) => row.source === 'prompt')).toBe(false)
   })
 })
+
+// AUDIO-GENERATE-001: an audio form takes reference audio as its one material and has no negative prompt.
+describe('prompt and materials of an audio form', () => {
+  function AudioHarness() {
+    const [draft, setDraft] = useState(() => {
+      const next = blankChannelDraft('audio.generate')
+      next.submit.path = '/v1/audio/speech'
+      return withMeasuredAccepts(next)
+    })
+    const [mode, setMode] = useState<MediaMode>()
+    return (
+      <ChannelMaterialsSection
+        draft={draft}
+        body='rows'
+        mode={mode}
+        onMode={setMode}
+        onChange={setDraft}
+        errorOf={() => undefined}
+      />
+    )
+  }
+
+  it('names its reference mode after the audio and marks it not supported when the audio is no longer received', async () => {
+    const user = userEvent.setup()
+    render(<AudioHarness />)
+    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual([
+      'Text only',
+      'With reference audio',
+    ])
+    expect(screen.getByLabelText('Audio goes in')).toHaveValue(
+      'reference_audio'
+    )
+    expect(
+      screen.queryByLabelText('Negative prompt goes in (optional)')
+    ).not.toBeInTheDocument()
+    await user.click(
+      screen.getByRole('switch', { name: 'Receive reference audio' })
+    )
+    expect(
+      screen.getByRole('tab', { name: 'With reference audio · not supported' })
+    ).toBeInTheDocument()
+  })
+})

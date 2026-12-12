@@ -31,6 +31,7 @@ describe('model icon whitelist', () => {
       'image',
       'video',
       'chat',
+      'audio',
     ])
     expect(MODEL_PRESENTATION_COLORS).toEqual([
       'gray',

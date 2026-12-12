@@ -11,6 +11,8 @@ import { generationPanelRules } from '@pixmiao/model-catalog/display-rules'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { Textarea } from '@/components/ui/textarea'
+
 import type { SentFields } from '../../catalog-edit-logic'
 import type { CatalogModelDefinition } from '../../catalog-edit-types'
 import { CanvasDepthPreview } from './CanvasDepthPreview'
@@ -285,28 +287,57 @@ export function CanvasPreview(props: {
               {ratioGrid}
             </>
           )}
-          {rules.modelOptions.map((option) => (
-            <CanvasPreviewSegmented
-              key={option.key}
-              title={option.label}
-              options={
-                option.type === 'boolean'
-                  ? [
-                      ['true', t('On')],
-                      ['false', t('Off')],
-                    ]
-                  : option.values.map((value) => [
-                      value.value,
-                      value.label || value.value,
-                    ])
-              }
-              value={pick(
-                `option:${option.key}`,
-                rules.optionDefaults[option.key]
-              )}
-              onPick={set(`option:${option.key}`)}
-            />
-          ))}
+          {rules.modelOptions.map((option) => {
+            const value = pick(
+              `option:${option.key}`,
+              rules.optionDefaults[option.key]
+            )
+            const suggestions = (
+              option.type === 'boolean'
+                ? [
+                    ['true', t('On')],
+                    ['false', t('Off')],
+                  ]
+                : option.values.map((entry) => [
+                    entry.value,
+                    entry.label || entry.value,
+                  ])
+            ) as Array<[string, string]>
+            if (option.type !== 'text') {
+              return (
+                <CanvasPreviewSegmented
+                  key={option.key}
+                  title={option.label}
+                  options={suggestions}
+                  value={value}
+                  onPick={set(`option:${option.key}`)}
+                />
+              )
+            }
+            // A text option is written freely; its suggestions only fill the text in.
+            return (
+              <section key={option.key}>
+                <strong>{option.label}</strong>
+                {suggestions.length ? (
+                  <CanvasPreviewSegmented
+                    title={t('Suggested text')}
+                    options={suggestions}
+                    value={value}
+                    onPick={set(`option:${option.key}`)}
+                  />
+                ) : null}
+                <Textarea
+                  aria-label={option.label}
+                  rows={2}
+                  maxLength={option.maxLength}
+                  value={value}
+                  onChange={(event) =>
+                    set(`option:${option.key}`)(event.target.value)
+                  }
+                />
+              </section>
+            )
+          })}
           {rules.supportsAudioGeneration ? (
             <CanvasPreviewSegmented
               title={t('Audio')}

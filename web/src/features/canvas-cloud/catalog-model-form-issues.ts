@@ -9,7 +9,14 @@ License, or (at your option) any later version.
 // The checks of the model form. They run on any model of the page, not only the one on screen, so a model added
 // without being opened is checked before the page publishes it.
 import { PROMPT_GUIDE_MAX_CHARACTERS } from '@pixmiao/model-catalog/catalog-definitions'
-import { defaultParamsIssues } from '@pixmiao/model-catalog/request-validator'
+import {
+  defaultParamsIssues,
+  OPTION_LABEL_MAX_LENGTH,
+  optionLabelAccepts,
+  TEXT_OPTION_MAX_LENGTH,
+  textOptionAccepts,
+  textOptionMaxLengthAccepts,
+} from '@pixmiao/model-catalog/request-validator'
 import type { TFunction } from 'i18next'
 
 import {
@@ -20,6 +27,7 @@ import {
 } from './catalog-credential-groups'
 import {
   contractOfProfile,
+  isProductKeyShape,
   profileOfChannel,
   sentFieldsOf,
   sizeParamOf,
@@ -134,9 +142,7 @@ export function modelFormIssues(
       )
     }
     if (!draft.productKey) found.productKey = t('Enter a product key')
-    else if (
-      !/^[a-z0-9-]+\.(image|video|chat)\.[a-z0-9.-]+$/.test(draft.productKey)
-    ) {
+    else if (!isProductKeyShape(draft.productKey)) {
       found.productKey = t(
         'Use lowercase letters, numbers, dots and hyphens, as API provider.type.name'
       )
@@ -199,6 +205,53 @@ export function modelFormIssues(
       interaction.defaultParams[field.key] === undefined
     ) {
       found[`defaultParams.${field.key}`] = t('Please fill in')
+    }
+  }
+  // A text option's shape takes the shared validator's rules, which the Cloud applies on save: its name, its maximum
+  // characters, its default, and suggestions written once with the rule the default and a task's value take, each named.
+  for (const option of (interaction.paramSchema.options ?? []) as Array<{
+    key: string
+    label: string
+    type: string
+    maxLength?: number
+    values?: Array<{ value: string; label: string }>
+  }>) {
+    if (option.type !== 'text') continue
+    const at = `paramSchema.options.${option.key}`
+    if (
+      !textOptionAccepts(
+        interaction.defaultParams[option.key],
+        option.maxLength ?? 0
+      )
+    ) {
+      found[`defaultParams.${option.key}`] = t(
+        'Write default text within the maximum characters'
+      )
+    }
+    if (!optionLabelAccepts(option.label)) {
+      found[`${at}.label`] = t('Write a name of at most {{max}} characters', {
+        max: OPTION_LABEL_MAX_LENGTH,
+      })
+    }
+    if (!textOptionMaxLengthAccepts(option.maxLength)) {
+      found[`${at}.maxLength`] = t('Write a whole number from 1 to {{max}}', {
+        max: TEXT_OPTION_MAX_LENGTH,
+      })
+    }
+    const suggestions = option.values ?? []
+    const incomplete =
+      new Set(suggestions.map((entry) => entry.value)).size <
+        suggestions.length ||
+      suggestions.some(
+        (entry) =>
+          !textOptionAccepts(entry.value, option.maxLength ?? 0) ||
+          !optionLabelAccepts(entry.label)
+      )
+    if (incomplete) {
+      found[`${at}.values`] = t(
+        'Write each suggestion once within the maximum characters, with a name on the canvas of at most {{max}} characters',
+        { max: OPTION_LABEL_MAX_LENGTH }
+      )
     }
   }
   // The shared request validator, as the Cloud checks a task; only worth reading once the form itself is complete.

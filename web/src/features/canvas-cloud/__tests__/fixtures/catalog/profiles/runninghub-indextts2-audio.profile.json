@@ -1,0 +1,105 @@
+{
+  "schemaVersion": 1,
+  "templateLanguageVersion": 1,
+  "id": "runninghub.indextts2-audio",
+  "version": "1.0.0",
+  "kind": "audio.generate",
+  "displayName": "RunningHub IndexTTS2 Voice Clone Workflow",
+  "description": "RunningHub 企业共享 API 运行已保存的 IndexTTS2 语音克隆工作流（模型的上游 ID 是 workflowId）；1 段公网参考音频填进 LoadAudio 节点 9 的 audio，台词填进 Text Multiline 节点 6 的 text，情绪描述填进 CR Text 节点 17 的 text；结果是 SaveAudioMP3 节点 18 的 MP3；凭据同时放在请求体 apiKey 和 Bearer 头；查询用 POST 请求体 {taskId}；提交被拒时 HTTP 仍为 200，按响应体 code 非 0 判为拒绝",
+  "api": "runninghub-indextts2-audio@1.0.0",
+  "workflow": "async",
+  "securityScheme": "bearerAuth",
+  "operations": {
+    "poll": "queryRunninghubIndexTts2AudioTask",
+    "submit": "createRunninghubIndexTts2AudioTask"
+  },
+  "map": {
+    "submitResponse": {
+      "taskId": ["/data/taskId"],
+      "status": ["/data/taskStatus"]
+    },
+    "response": {
+      "taskId": ["/taskId"],
+      "status": ["/status"]
+    }
+  },
+  "states": {
+    "running": ["RUNNING"],
+    "succeeded": ["SUCCESS"],
+    "failed": ["FAILED"]
+  },
+  "advanced": {
+    "media": {
+      "audio": {
+        "delivery": "public-url"
+      },
+      "roleMap": {
+        "audio-reference": "reference_audio"
+      }
+    },
+    "request": {
+      "body": {
+        "workflowId": {
+          "$ref": "model.upstreamId"
+        },
+        "nodeInfoList": {
+          "$call": "concat",
+          "args": [
+            {
+              "$map": {
+                "from": {
+                  "$ref": "media.audios"
+                },
+                "as": "item",
+                "template": {
+                  "nodeId": "9",
+                  "fieldName": "audio",
+                  "fieldValue": {
+                    "$ref": "item.url"
+                  }
+                }
+              }
+            },
+            [
+              {
+                "nodeId": "6",
+                "fieldName": "text",
+                "fieldValue": {
+                  "$ref": "request.prompt"
+                }
+              },
+              {
+                "nodeId": "17",
+                "fieldName": "text",
+                "fieldValue": {
+                  "$ref": "request.rawParams.emotion"
+                }
+              }
+            ]
+          ]
+        },
+        "instanceType": "default"
+      },
+      "pollBody": {
+        "taskId": {
+          "$ref": "request.taskId"
+        }
+      },
+      "submitRetry": {
+        "maxRetries": 1,
+        "delayMs": 5000,
+        "when": {
+          "anyBusinessCode": true
+        }
+      }
+    },
+    "response": {
+      "outputPaths": ["results[].url"],
+      "errorPaths": ["errorMessage", "msg"],
+      "businessCode": {
+        "path": "/code",
+        "success": [0]
+      }
+    }
+  }
+}

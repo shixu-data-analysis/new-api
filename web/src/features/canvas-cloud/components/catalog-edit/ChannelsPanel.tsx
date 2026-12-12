@@ -112,11 +112,6 @@ export function ChannelsPanel(props: {
     )
   }
   const { bundle, sources } = catalog.data
-  const capabilityLabels: Record<string, string> = {
-    'image.generate': t('Image generation'),
-    'video.generate': t('Video generation'),
-    'chat.generate': t('Text generation'),
-  }
   const documentsOf = (channelId: string) => {
     const profile = profileOfChannel(catalog.data, channelId)
     return {
@@ -156,10 +151,7 @@ export function ChannelsPanel(props: {
         ['all', t('All types')],
         ...present(
           bundle.channels.map((channel) => profileOf(channel.id)?.kind)
-        ).map((kind): [string, string] => [
-          kind,
-          capabilityLabels[kind] ?? kind,
-        ]),
+        ).map((kind): [string, string] => [kind, t(kind)]),
       ],
     },
     {
@@ -288,9 +280,7 @@ export function ChannelsPanel(props: {
               id: 'type',
               header: t('Generation type'),
               cell: (channel) =>
-                capabilityLabels[
-                  String(profileOfChannel(catalog.data, channel.id)?.kind)
-                ],
+                t(String(profileOfChannel(catalog.data, channel.id)?.kind)),
             },
             {
               id: 'workflow',

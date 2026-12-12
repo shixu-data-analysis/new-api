@@ -34,6 +34,7 @@ import {
   MODE_SLOT_KEYS,
   SHAPEABLE,
   segmentKind,
+  singleMaterialOf,
   type MediaMode,
   type MediaSlot,
   type SegmentKind,
@@ -46,7 +47,27 @@ import {
   usableHolders,
   type ShapePart,
 } from '../../catalog-channel-shapes'
+import { offersSource } from '../../catalog-channel-sources'
 import { EditField, FoldTrigger, SwitchField } from './EditFields'
+
+type Translate = ReturnType<typeof useTranslation>['t']
+/** The reference mode of a Channel that takes one material only is named after it: its tab, and why it is off. */
+const singleMaterialTexts = (
+  t: Translate
+): Partial<Record<MaterialKind, { mode: string; unsupported: string }>> => ({
+  reference: {
+    mode: t('With reference images'),
+    unsupported: t(
+      'Reference images need receiving them; they are not supported now.'
+    ),
+  },
+  audio: {
+    mode: t('With reference audio'),
+    unsupported: t(
+      'Reference audio needs receiving it; it is not supported now.'
+    ),
+  },
+})
 
 /** The modes of a body as tabs; an expression shows them in the preview instead, where they only switch the sample. */
 export function MediaModeTabs(props: {
@@ -63,7 +84,10 @@ export function MediaModeTabs(props: {
     frames: t('First and last frames'),
     reference: t('All references'),
   }
-  if (view.imageView) labels.reference = t('With reference images')
+  const single = view.singleMaterial
+    ? singleMaterialTexts(t)[view.singleMaterial]
+    : undefined
+  if (single) labels.reference = single.mode
   else if (view.textBodyWithImagesElsewhere) {
     labels.reference = t('Video and audio')
   }
@@ -146,11 +170,12 @@ export function ChannelMaterialsSection(props: {
     frames: t(
       'First and last frames need both frames; they are not supported now.'
     ),
-    reference: view.imageView
-      ? t('Reference images need receiving them; they are not supported now.')
-      : t(
-          'All references need at least one reference material; they are not supported now.'
-        ),
+    reference:
+      (view.singleMaterial &&
+        singleMaterialTexts(t)[view.singleMaterial]?.unsupported) ||
+      t(
+        'All references need at least one reference material; they are not supported now.'
+      ),
   }
   const kinds = view.bodyKinds()
 
@@ -256,23 +281,25 @@ export function ChannelMaterialsSection(props: {
           )}
         </EditField>
       ) : null}
-      <EditField label={t('Negative prompt goes in (optional)')}>
-        {(id, describedBy) =>
-          !negative && view.negativeExprRow() ? (
-            fromExpression
-          ) : (
-            <Input
-              id={id}
-              aria-describedby={describedBy}
-              className='font-mono'
-              value={negative?.field ?? ''}
-              onChange={(event) =>
-                change((next) => next.setNegative(event.target.value))
-              }
-            />
-          )
-        }
-      </EditField>
+      {offersSource(draft.capability, 'negativePrompt') || negative ? (
+        <EditField label={t('Negative prompt goes in (optional)')}>
+          {(id, describedBy) =>
+            !negative && view.negativeExprRow() ? (
+              fromExpression
+            ) : (
+              <Input
+                id={id}
+                aria-describedby={describedBy}
+                className='font-mono'
+                value={negative?.field ?? ''}
+                onChange={(event) =>
+                  change((next) => next.setNegative(event.target.value))
+                }
+              />
+            )
+          }
+        </EditField>
+      ) : null}
     </div>
   )
 
@@ -788,16 +815,18 @@ function ExpressionEditor(props: {
         next[props.body][props.index].expr = expr
       })
     )
-  const imageView = props.draft.capability === 'image.generate'
+  const single = singleMaterialOf(props.draft.capability)
+  const imageView = single === 'reference'
+  // A part of the one material such a Channel takes is sent in its named mode; on video, among all references.
+  const modeOfPart = (kind: MaterialKind) =>
+    (single === kind && singleMaterialTexts(t)[kind]?.mode) ||
+    t('All references')
   const segmentLabels: Record<SegmentKind, [string, string]> = {
     mixed: [t('Several materials'), t('Several modes')],
     prompt: [t('Prompt part'), t('Every mode')],
     first: [t('First frame part'), t('First frame, first and last frames')],
     last: [t('Last frame part'), t('First and last frames')],
-    reference: [
-      t('Reference image part'),
-      imageView ? t('With reference images') : t('All references'),
-    ],
+    reference: [t('Reference image part'), modeOfPart('reference')],
     images: [
       imageView ? t('Reference image part') : t('Image part'),
       imageView
@@ -805,7 +834,7 @@ function ExpressionEditor(props: {
         : t('First frame, first and last frames, all references'),
     ],
     video: [t('Reference video part'), t('All references')],
-    audio: [t('Reference audio part'), t('All references')],
+    audio: [t('Reference audio part'), modeOfPart('audio')],
     other: [t('Fixed content'), t('Every mode')],
   }
   return (

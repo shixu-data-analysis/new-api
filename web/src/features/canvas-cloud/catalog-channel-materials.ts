@@ -6,7 +6,7 @@ it under the terms of the GNU Affero General Public License as
 published by the Free Software Foundation, either version 3 of the
 License, or (at your option) any later version.
 */
-// A video or image Channel is filled in by canvas mode: how the prompt and materials are sent (by field, in one list, or
+// A video, image or audio Channel is filled in by canvas mode: how the prompt and materials are sent (by field, in one list, or
 // by an expression), which materials each mode takes, and what each item looks like. The request rows stay what is
 // stored; these functions read and change them on a working copy of the draft, which the form then keeps.
 import { promptRequired } from '@pixmiao/model-catalog/request-validator'
@@ -14,6 +14,9 @@ import { promptRequired } from '@pixmiao/model-catalog/request-validator'
 import {
   buildProfile,
   channelDraftFrom,
+  channelMaterials,
+  isModeView,
+  MODE_MATERIALS,
   requestRowTemplate,
   sampleRequest,
   samplesWithin,
@@ -160,6 +163,13 @@ const MODE_SAMPLE: Record<MediaMode, SampleKind> = {
   frames: 'frames',
   reference: 'omni',
 }
+const SINGLE_SAMPLE: Record<MaterialKind, SampleKind> = {
+  first: 'first',
+  last: 'last',
+  reference: 'reference',
+  video: 'video',
+  audio: 'audio',
+}
 // Executor media-delivery.ts sets url, file or data on a reference, so the field has to read the same one.
 // A request sent only with images reads every image whether or not it is picked, so it has a source of its own.
 const LIST_SOURCES = {
@@ -243,10 +253,8 @@ export function measuredSupport(draft: ChannelDraft): Accepts {
   const cached = measuredCache.get(key)
   if (cached) return cached
   const profile = buildProfile(draft, null, 'measure')
-  const kinds =
-    draft.capability === 'video.generate'
-      ? MEASURED
-      : MEASURED.filter(([kind]) => kind === 'reference')
+  const materials = channelMaterials(draft.capability)
+  const kinds = MEASURED.filter(([kind]) => materials.includes(kind))
   const value: Accepts = Object.fromEntries(
     kinds.map(([kind, sample, marker]) => {
       const request = sampleRequest(draft, profile, sample, {
@@ -274,11 +282,9 @@ export function measuredForProfile(
   if (!profile || !contract) return {}
   const cached = profileMeasures.get(profile)
   if (cached) return cached
-  // A text Channel may send reference images too (TEXT-IMAGE-INPUT-001), so its models show what it measurably takes.
-  const value =
-    isModeView(String(profile.kind)) || profile.kind === 'chat.generate'
-      ? measuredSupport(channelDraftFrom(profile, contract))
-      : {}
+  const value = channelMaterials(String(profile.kind)).length
+    ? measuredSupport(channelDraftFrom(profile, contract))
+    : {}
   profileMeasures.set(profile, value)
   return value
 }
@@ -310,10 +316,7 @@ export function modeGaps(
 
 /** The switches a draft opens with: what it measurably sends, so a blank one starts with nothing on. */
 function startingAccepts(draft: ChannelDraft): Accepts {
-  const kinds: MaterialKind[] =
-    draft.capability === 'image.generate'
-      ? ['reference']
-      : ['first', 'last', 'reference', 'video', 'audio']
+  const kinds = MODE_MATERIALS[draft.capability] ?? []
   return {
     ...Object.fromEntries(kinds.map((kind) => [kind, false])),
     ...measuredSupport(draft),
@@ -331,23 +334,31 @@ export function withMeasuredAccepts(draft: ChannelDraft): ChannelDraft {
 const bodiesOf = (draft: ChannelDraft): BodyName[] =>
   draft.images ? ['rows', 'imageRows'] : ['rows']
 
-export const isModeView = (capability: string) =>
-  capability === 'video.generate' || capability === 'image.generate'
+const FRAME_KINDS = new Set<MaterialKind>(['first', 'last'])
+const IMAGE_KINDS = new Set<MaterialKind>([...FRAME_KINDS, 'reference'])
+/**
+ * The one material a Channel of this type takes, when it takes one only (reference images, reference audio): its
+ * reference mode is named after it and its list parts need no role. None for video, which takes several.
+ */
+export function singleMaterialOf(capability: string): MaterialKind | undefined {
+  const kinds = MODE_MATERIALS[capability] ?? []
+  return kinds.length === 1 ? kinds[0] : undefined
+}
 
 /** Every read and change of the materials of one request body; `x` is the working draft. */
 export function materialsOf(x: ChannelDraft, body: BodyName) {
-  const imageView = x.capability === 'image.generate'
+  const kinds = MODE_MATERIALS[x.capability] ?? []
+  const singleMaterial = singleMaterialOf(x.capability)
+  const takesFrames = kinds.includes('first')
   const draftMemory = x.materials
   const memory = draftMemory.bodies[body]
   const bodyRows = () => x[body]
   const textBodyWithImagesElsewhere = Boolean(x.images) && body === 'rows'
   // A text request beside an image request carries only what the image request does not.
-  const bodyKinds = (): MaterialKind[] => {
-    if (textBodyWithImagesElsewhere) return imageView ? [] : ['video', 'audio']
-    return imageView
-      ? ['reference']
-      : ['first', 'last', 'reference', 'video', 'audio']
-  }
+  const bodyKinds = (): MaterialKind[] =>
+    textBodyWithImagesElsewhere
+      ? kinds.filter((kind) => !IMAGE_KINDS.has(kind))
+      : [...kinds]
   const contentRow = () =>
     bodyRows().find((row) => row.source === 'contentParts')
   const slotRow = (slot: Slot) =>
@@ -389,24 +400,21 @@ export function materialsOf(x: ChannelDraft, body: BodyName) {
   const promptOmitted = () => x.promptOmitted && mediaStyle() !== 'list'
   // A request sent only with images takes the image modes; the other request takes the rest.
   const bodyModes = (): MediaMode[] => {
-    const all: MediaMode[] = imageView
-      ? ['text', 'reference']
-      : ['text', 'first', 'frames', 'reference']
+    const all: MediaMode[] = takesFrames
+      ? ['text', 'first', 'frames', 'reference']
+      : ['text', 'reference']
     if (!x.images) return all
     if (body === 'imageRows') return all.filter((mode) => mode !== 'text')
-    return imageView ? ['text'] : ['text', 'reference']
+    return bodyKinds().length ? ['text', 'reference'] : ['text']
   }
-  const supportedModes = (acc: Accepts): MediaMode[] =>
-    imageView
-      ? ['text', ...(acc.reference ? (['reference'] as const) : [])]
-      : [
-          'text',
-          ...(acc.first ? (['first'] as const) : []),
-          ...(acc.first && acc.last ? (['frames'] as const) : []),
-          ...(acc.reference || acc.video || acc.audio
-            ? (['reference'] as const)
-            : []),
-        ]
+  const supportedModes = (acc: Accepts): MediaMode[] => [
+    'text',
+    ...(takesFrames && acc.first ? (['first'] as const) : []),
+    ...(takesFrames && acc.first && acc.last ? (['frames'] as const) : []),
+    ...(kinds.some((kind) => !FRAME_KINDS.has(kind) && acc[kind])
+      ? (['reference'] as const)
+      : []),
+  ]
   // Reading never changes the draft; the switches are written when a draft is opened and when they change.
   const accepts = (): Accepts =>
     mediaStyle() === 'expr'
@@ -433,7 +441,7 @@ export function materialsOf(x: ChannelDraft, body: BodyName) {
   }
   const modeSample = (mode: MediaMode): SampleKind => {
     if (mode !== 'reference') return MODE_SAMPLE[mode]
-    if (imageView) return 'reference'
+    if (singleMaterial) return SINGLE_SAMPLE[singleMaterial]
     return textBodyWithImagesElsewhere ? 'videoAudio' : MODE_SAMPLE[mode]
   }
   // A reference mode takes any of its materials, alone or together; the other modes take theirs all at once.
@@ -858,7 +866,10 @@ export function materialsOf(x: ChannelDraft, body: BodyName) {
   }
 
   const newListParts = (): ShapeParts =>
-    defaultListParts(x.roleMap, imageView ? { reference: false } : undefined)
+    defaultListParts(
+      x.roleMap,
+      singleMaterial ? { reference: false } : undefined
+    )
   // A list part turned off is set aside, and comes back as it was when turned on again.
   const switchListPart = (
     parts: ShapeParts,
@@ -879,7 +890,7 @@ export function materialsOf(x: ChannelDraft, body: BodyName) {
   const dropMaterial = (kind: MaterialKind) => {
     const images = slotRow('images')
     const sharedFrames =
-      kind === 'reference' && !imageView && images
+      kind === 'reference' && takesFrames && images
         ? (['first', 'last'] as const).filter(
             (frame) => rowOfSlot(frame) === images
           )
@@ -1085,7 +1096,7 @@ export function materialsOf(x: ChannelDraft, body: BodyName) {
   }
 
   return {
-    imageView,
+    singleMaterial,
     textBodyWithImagesElsewhere,
     bodyKinds,
     bodyRows,

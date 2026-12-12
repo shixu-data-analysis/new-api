@@ -23,6 +23,7 @@ export const MODEL_ICON_LABEL_KEYS: Record<ModelIconKey, string> = {
   image: 'Generic image icon',
   video: 'Generic video icon',
   chat: 'Generic chat icon',
+  audio: 'Generic audio icon',
 }
 
 export const MODEL_COLOR_LABEL_KEYS: Record<ModelPresentationColor, string> = {
@@ -44,6 +45,7 @@ export const PRESENTATION_TYPE_COUNT_KEYS: Record<
   'image.generate': 'Image {{count}}',
   'video.generate': 'Video {{count}}',
   'chat.generate': 'Chat {{count}}',
+  'audio.generate': 'Audio {{count}}',
 }
 
 export const PRESENTATION_TYPE_EMPTY_KEYS: Record<
@@ -53,4 +55,5 @@ export const PRESENTATION_TYPE_EMPTY_KEYS: Record<
   'image.generate': 'No published image models',
   'video.generate': 'No published video models',
   'chat.generate': 'No published chat models',
+  'audio.generate': 'No published audio models',
 }

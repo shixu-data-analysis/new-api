@@ -843,9 +843,58 @@ export function withChatStreaming(
   }
 }
 
+// The materials a Channel form of each generation type edits by canvas mode; a text Channel keeps its user-input rows.
+export const MODE_MATERIALS: Partial<Record<string, readonly MaterialKind[]>> =
+  {
+    'image.generate': ['reference'],
+    'video.generate': ['first', 'last', 'reference', 'video', 'audio'],
+    'audio.generate': ['audio'],
+  }
+
+export const isModeView = (capability: string) =>
+  MODE_MATERIALS[capability] !== undefined
+
+const MATERIAL_MEDIA: Record<MaterialKind, 'image' | 'video' | 'audio'> = {
+  first: 'image',
+  last: 'image',
+  reference: 'image',
+  video: 'video',
+  audio: 'audio',
+}
+const mediaOf = (materials: readonly MaterialKind[]) => [
+  ...new Set(materials.map((material) => MATERIAL_MEDIA[material])),
+]
+
+// The reference media a Channel form edits by mode, which its delivery settings follow. A text Channel's images are
+// inside its messages, so it has none here.
+export const CHANNEL_MEDIA_KINDS: Partial<
+  Record<string, ReadonlyArray<'image' | 'video' | 'audio'>>
+> = Object.fromEntries(
+  Object.entries(MODE_MATERIALS).map(([capability, materials]) => [
+    capability,
+    mediaOf(materials ?? []),
+  ])
+)
+
+/** The materials a Channel of each type sends: those its form edits, and on a text Channel images (TEXT-IMAGE-INPUT-001). */
+export function channelMaterials(capability: string): readonly MaterialKind[] {
+  return (
+    MODE_MATERIALS[capability] ??
+    (capability === 'chat.generate' ? ['reference'] : [])
+  )
+}
+
+// The reference media a model of each generation type takes, as its Channel sends them.
+export function modelMediaKinds(
+  capability: string
+): ReadonlyArray<'image' | 'video' | 'audio'> {
+  return mediaOf(channelMaterials(capability))
+}
+
 export function blankChannelDraft(capability: string): ChannelDraft {
   const isChat = capability === 'chat.generate'
   const isImage = capability === 'image.generate'
+  const isAudio = capability === 'audio.generate'
   const row = (field: string, source: string): RequestRow => ({
     field,
     source,
@@ -881,6 +930,13 @@ export function blankChannelDraft(capability: string): ChannelDraft {
           transform: '',
         },
         STREAM_OPTIONS,
+      ]
+    }
+    if (isAudio) {
+      return [
+        row('model', 'upstreamId'),
+        row('text', 'prompt'),
+        row('reference_audio', 'audios'),
       ]
     }
     return [
@@ -967,9 +1023,8 @@ export function channelDraftFrom(
   let taskIdIn: PollDraft['taskIdIn'] = 'path'
   if (queryName) taskIdIn = 'query'
   if (bodyName) taskIdIn = 'body'
-  // Video and image forms edit materials by mode, which reads send content and lists from the templates.
-  const shapes =
-    profile.kind === 'video.generate' || profile.kind === 'image.generate'
+  // Forms that edit materials by mode read send content and lists from the templates.
+  const shapes = isModeView(String(profile.kind))
   const parsed = parseRows(
     request.body,
     (request.parameterPolicy ?? {}) as CatalogJson,
@@ -1242,8 +1297,7 @@ export function buildProfile(
   }
   if (draft.capability !== 'chat.generate') {
     const media = (advanced.media ??= {}) as CatalogJson
-    for (const kind of ['image', 'video', 'audio'] as const) {
-      if (draft.capability !== 'video.generate' && kind !== 'image') continue
+    for (const kind of CHANNEL_MEDIA_KINDS[draft.capability] ?? []) {
       const current = (media[kind] ?? {}) as CatalogJson
       const { prepare: storedPrepare, ...rest } = current
       const prepare =
@@ -1928,18 +1982,11 @@ export function channelIssues(
     }
   }
   // A file can only travel in a multipart body; the operation that carries references is the one that matters.
-  const kindsOfCapability =
-    draft.capability === 'video.generate'
-      ? (['image', 'video', 'audio'] as const)
-      : (['image'] as const)
-  if (
-    draft.capability !== 'chat.generate' &&
-    (draft.images ?? draft.submit).format !== 'multipart/form-data'
-  ) {
+  if ((draft.images ?? draft.submit).format !== 'multipart/form-data') {
     const key = draft.images
       ? 'With "File upload", the format of the submit with reference images must be "File form"; otherwise use a public address'
       : 'With "File upload", the format of the submit path must be "File form"; otherwise use a public address'
-    for (const kind of kindsOfCapability) {
+    for (const kind of CHANNEL_MEDIA_KINDS[draft.capability] ?? []) {
       if (delivery[kind] === 'multipart-file') {
         issues.push({ path: `media.${kind}`, key })
       }

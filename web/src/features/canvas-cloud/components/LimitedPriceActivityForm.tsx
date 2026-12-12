@@ -38,6 +38,7 @@ import {
 } from '../lib/token-rate-summary'
 import { pricingScopeLabel } from '../pricing-scope-label'
 import type {
+  CanvasBillingUnit,
   CanvasInputSurcharge,
   CanvasInputSurchargeCny,
   CanvasModelPricingPriceSnapshot,
@@ -101,10 +102,12 @@ function limitedPriceConflictFromError(
   }
 }
 
+// Cloud refuses a limited-time special on a per-thousand-character price (AUDIO-GENERATE-001), so none is a source.
+type SpecialBillingUnit = Exclude<CanvasBillingUnit, 'THOUSAND_CHARACTERS'>
 type PublishedPriceSource = {
   id: string
   label: string
-  billingUnit: CanvasModelPricingPriceSnapshot['billingUnit']
+  billingUnit: SpecialBillingUnit
   points: string
   tokenRates: CanvasModelPricingPriceSnapshot['tokenRates']
   calculation: CanvasModelPricingPriceSnapshot['calculation']
@@ -260,6 +263,8 @@ export function LimitedPriceActivityForm(props: {
       scope.prices.flatMap((price) => {
         const current = price.current
         if (!current?.id || current.status !== 'PUBLISHED') return []
+        const billingUnit = current.billingUnit
+        if (billingUnit === 'THOUSAND_CHARACTERS') return []
         return [
           {
             id: current.id,
@@ -267,7 +272,7 @@ export function LimitedPriceActivityForm(props: {
               { key: scope.combinationKey, parameters: scope.parameters },
               t
             )}`,
-            billingUnit: current.billingUnit,
+            billingUnit,
             points: current.points,
             tokenRates: current.tokenRates,
             calculation: current.calculation,
@@ -754,7 +759,7 @@ function specialRateLabel(
 function regularPriceComparison(
   regular: string,
   special: string,
-  billingUnit: 'REQUEST' | 'SECOND' | 'MILLION_TOKENS',
+  billingUnit: SpecialBillingUnit,
   t: (key: string, values?: Record<string, unknown>) => string
 ): string | null {
   const regularValue = fixedDecimal(regular)

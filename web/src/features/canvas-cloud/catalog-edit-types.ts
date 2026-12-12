@@ -13,6 +13,7 @@ export type CatalogCapability =
   | 'image.generate'
   | 'video.generate'
   | 'chat.generate'
+  | 'audio.generate'
 
 export interface CatalogModelDefinition {
   productKey: string
