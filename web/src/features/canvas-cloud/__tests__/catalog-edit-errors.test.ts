@@ -61,7 +61,7 @@ describe('catalog check messages an administrator can cause', () => {
     const named = ((key: string, values?: { role?: string }) =>
       key.replace('{{role}}', values?.role ?? '')) as unknown as TFunction
     expect(catalogEditErrorText(failure, named)).toBe(
-      'The interface configuration reads no audio with the slot role mood; rename the slot or read that role in the request'
+      'The interface configuration reads no audio with the slot role mood; change the slot role or read that role in the request'
     )
     expect(catalogErrorField(failure)).toBe('referenceLimits.audioSlots')
   })

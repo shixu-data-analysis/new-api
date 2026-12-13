@@ -168,7 +168,7 @@ function catalogDefinitionMessage(message: string, t: TFunction): string {
       /declares the audio slot ([a-z][a-z0-9-]*), but/,
       (match) =>
         t(
-          'The interface configuration reads no audio with the slot role {{role}}; rename the slot or read that role in the request',
+          'The interface configuration reads no audio with the slot role {{role}}; change the slot role or read that role in the request',
           { role: match[1] }
         ),
     ],
