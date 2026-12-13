@@ -127,7 +127,7 @@ describe('customer model center', () => {
     render(
       <CustomerModelCenter
         showModelIcons
-        models={[models[2]!, models[0]!, models[1]!]}
+        models={[models[2], models[0], models[1]]}
         categories={noCategories}
       />
     )
@@ -229,10 +229,10 @@ describe('customer model center', () => {
     const cards = container.querySelectorAll<HTMLElement>('[data-slot="card"]')
     expect(cards).toHaveLength(2)
     expect(
-      cards[0]!.querySelector('[data-slot="card-header"] svg')
+      cards[0].querySelector('[data-slot="card-header"] svg')
     ).not.toBeNull()
-    expect(within(cards[0]!).queryByText('Photography')).toBeNull()
-    expect(within(cards[0]!).getByText('image.generate')).toBeVisible()
+    expect(within(cards[0]).queryByText('Photography')).toBeNull()
+    expect(within(cards[0]).getByText('image.generate')).toBeVisible()
   })
 
   it('shows the chosen icon and at most two badges after the title with unknown colors as gray', () => {
@@ -244,23 +244,23 @@ describe('customer model center', () => {
       />
     )
     const cards = container.querySelectorAll<HTMLElement>('[data-slot="card"]')
-    const brandTile = cards[0]!.querySelector('.model-icon-tile')
+    const brandTile = cards[0].querySelector('.model-icon-tile')
     expect(brandTile).toHaveAttribute('data-model-color', 'green')
     expect(brandTile).toHaveAttribute('aria-hidden', 'true')
     expect(brandTile?.querySelector('use')).toHaveAttribute(
       'href',
       '#model-icon-openai'
     )
-    expect(within(cards[0]!).getByText('Official')).toHaveAttribute(
+    expect(within(cards[0]).getByText('Official')).toHaveAttribute(
       'data-model-color',
       'green'
     )
-    expect(within(cards[0]!).getByText('Hot')).toHaveAttribute(
+    expect(within(cards[0]).getByText('Hot')).toHaveAttribute(
       'data-model-color',
       'gray'
     )
-    expect(within(cards[0]!).queryByText('New')).toBeNull()
-    expect(cards[1]!.querySelector('.model-icon-tile')).toHaveAttribute(
+    expect(within(cards[0]).queryByText('New')).toBeNull()
+    expect(cards[1].querySelector('.model-icon-tile')).toHaveAttribute(
       'data-model-color',
       'none'
     )

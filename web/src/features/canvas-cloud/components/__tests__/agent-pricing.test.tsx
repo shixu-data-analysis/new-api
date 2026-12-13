@@ -469,7 +469,7 @@ describe('Canvas Agent and provider pricing governance', () => {
       expect.anything()
     )
     expect(
-      apiMocks.getCanvasAgentModelPrices.mock.calls[0]![0]
+      apiMocks.getCanvasAgentModelPrices.mock.calls[0][0]
     ).not.toHaveProperty('capability')
     expect(
       within(panel).queryByRole('button', { name: 'All types' })
@@ -491,7 +491,7 @@ describe('Canvas Agent and provider pricing governance', () => {
       )
     )
     expect(
-      apiMocks.getCanvasAgentModelPrices.mock.lastCall![0]
+      apiMocks.getCanvasAgentModelPrices.mock.lastCall?.[0]
     ).not.toHaveProperty('tagId')
     await user.click(
       within(panel).getByRole('button', { name: 'No category 9' })

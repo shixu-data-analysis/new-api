@@ -190,7 +190,9 @@ describe('Canvas system announcements admin', () => {
 
   it('confirms a single deletion with its title', async () => {
     renderPage()
-    const row = (await screen.findByText('价格调整')).closest('tr')!
+    const row = (await screen.findByText('价格调整')).closest(
+      'tr'
+    ) as HTMLElement
     fireEvent.click(within(row).getByRole('button', { name: 'Delete' }))
     const dialog = await screen.findByRole('alertdialog')
     expect(
@@ -279,7 +281,9 @@ describe('Canvas system announcements admin', () => {
 
   it('keeps the time of a published announcement when it is edited', async () => {
     renderPage()
-    const row = (await screen.findByText('价格调整')).closest('tr')!
+    const row = (await screen.findByText('价格调整')).closest(
+      'tr'
+    ) as HTMLElement
     fireEvent.click(within(row).getByRole('button', { name: 'Edit' }))
     const dialog = await screen.findByRole('dialog')
     expect(
@@ -339,7 +343,7 @@ describe('Canvas system announcements admin', () => {
       await screen.findByRole('button', { name: 'Publish announcement' })
     )
     fireEvent.click(await screen.findByRole('button', { name: 'Manage tags' }))
-    const dialog = (await screen.findAllByRole('dialog')).at(-1)!
+    const dialog = (await screen.findAllByRole('dialog')).at(-1) as HTMLElement
     expect(
       within(dialog).getByRole('button', { name: 'Add tag' })
     ).toBeDisabled()
@@ -349,7 +353,7 @@ describe('Canvas system announcements admin', () => {
     ).toHaveLength(2)
     fireEvent.click(within(dialog).getByRole('button', { name: 'Add tag' }))
     fireEvent.change(
-      within(dialog).getAllByRole('textbox', { name: 'Tag name' })[2]!,
+      within(dialog).getAllByRole('textbox', { name: 'Tag name' })[2],
       { target: { value: '活动' } }
     )
     fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }))
@@ -368,11 +372,11 @@ describe('Canvas system announcements admin', () => {
       await screen.findByRole('button', { name: 'Publish announcement' })
     )
     fireEvent.click(await screen.findByRole('button', { name: 'Manage tags' }))
-    const dialog = (await screen.findAllByRole('dialog')).at(-1)!
+    const dialog = (await screen.findAllByRole('dialog')).at(-1) as HTMLElement
     const names = await within(dialog).findAllByRole('textbox', {
       name: 'Tag name',
     })
-    fireEvent.change(names[1]!, { target: { value: '重要' } })
+    fireEvent.change(names[1], { target: { value: '重要' } })
     fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }))
     expect(
       await within(dialog).findByText('Another tag already has this name.')
@@ -380,7 +384,7 @@ describe('Canvas system announcements admin', () => {
     expect(apiMocks.replaceCanvasAnnouncementTags).not.toHaveBeenCalled()
 
     fireEvent.click(
-      within(dialog).getAllByRole('button', { name: 'Delete' })[1]!
+      within(dialog).getAllByRole('button', { name: 'Delete' })[1]
     )
     fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }))
     await waitFor(() =>

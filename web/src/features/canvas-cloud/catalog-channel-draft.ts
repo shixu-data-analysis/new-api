@@ -1376,7 +1376,7 @@ export function speaksConversation(draft: ChannelDraft): boolean {
 }
 
 // Fields Cloud builds for a conversation itself; a reasoning level must not set them (pixmiao-catalog catalog-definitions).
-const CONVERSATION_BODY_FIELDS = [
+const CONVERSATION_BODY_FIELDS = new Set([
   'model',
   'messages',
   'tools',
@@ -1384,7 +1384,7 @@ const CONVERSATION_BODY_FIELDS = [
   'stream',
   'stream_options',
   'max_tokens',
-]
+])
 
 /** Why typed reasoning-level fields are not valid; null when they are or the box is empty. */
 export function reasoningLevelsIssue(
@@ -1419,7 +1419,7 @@ export function reasoningLevelsIssue(
       }
     }
     const built = Object.keys(fields).filter((field) =>
-      CONVERSATION_BODY_FIELDS.includes(field)
+      CONVERSATION_BODY_FIELDS.has(field)
     )
     if (built.length) {
       return {
@@ -2251,9 +2251,10 @@ export function sampleRequest(
       failure: { reason: error.reason, field: error.field },
     }
   }
-  const body = (
-    built === undefined ? {} : JSON.parse(JSON.stringify(built))
-  ) as CatalogJson
+  if (built === undefined) return { operation, body: {} }
+  // The JSON round trip drops the fields left undefined, as the Executor's request does; structuredClone keeps them.
+  // eslint-disable-next-line unicorn/prefer-structured-clone
+  const body = JSON.parse(JSON.stringify(built)) as CatalogJson
   return { operation, body }
 }
 

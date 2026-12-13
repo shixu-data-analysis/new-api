@@ -49,7 +49,7 @@ export function inputTiersIssue(
 }
 
 const LEVEL = /^[a-z0-9_-]{1,32}$/
-const LEVEL_KEYS = ['value', 'label', 'description', 'thinking']
+const LEVEL_KEYS = new Set(['value', 'label', 'description', 'thinking'])
 
 /**
  * Why typed reasoning levels are not valid yet; an empty string when they are, or when the box is empty. Every level
@@ -91,7 +91,7 @@ export function reasoningIssue(
       )
     }
     const fields = level as Record<string, unknown>
-    const more = Object.keys(fields).filter((key) => !LEVEL_KEYS.includes(key))
+    const more = Object.keys(fields).filter((key) => !LEVEL_KEYS.has(key))
     if (more.length) {
       return t(
         'Level {{position}} has {{keys}}; only value, label, description and thinking go here',

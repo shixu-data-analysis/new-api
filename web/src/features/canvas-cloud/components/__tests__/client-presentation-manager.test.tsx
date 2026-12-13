@@ -599,7 +599,7 @@ describe('Client presentation categories', () => {
 
     await user.click(screen.getByRole('button', { name: 'Save and publish' }))
     await waitFor(() => expect(mocks.publish).toHaveBeenCalledTimes(1))
-    const body = mocks.publish.mock.calls[0]![0].body
+    const body = mocks.publish.mock.calls[0][0].body
     expect(body.categories).toEqual({
       created: [
         {
@@ -662,7 +662,7 @@ describe('Client presentation categories', () => {
     expect(toggle).toHaveAttribute('aria-pressed', 'false')
     await user.click(screen.getByRole('button', { name: 'Save and publish' }))
     await waitFor(() => expect(mocks.publish).toHaveBeenCalledTimes(1))
-    expect(mocks.publish.mock.calls[0]![0].body.models).toEqual([
+    expect(mocks.publish.mock.calls[0][0].body.models).toEqual([
       expect.objectContaining({ modelKey: 'image.a', tags: [] }),
     ])
   })

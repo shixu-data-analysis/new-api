@@ -546,7 +546,7 @@ describe('Model form checks', () => {
   })
 })
 
-describe('A model\'s prompt guide in the editor', () => {
+describe("A model's prompt guide in the editor", () => {
   it('is there when a published model is edited, and keeps no surrounding spaces', async () => {
     const catalog = {
       ...draftCatalog(),
