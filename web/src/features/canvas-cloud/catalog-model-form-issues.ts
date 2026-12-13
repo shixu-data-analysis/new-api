@@ -355,6 +355,11 @@ function audioSlotsMessage(issue: AudioSlotsIssue, t: TFunction): string {
     )
   }
   if (issue.kind === 'order') return t('List the required slots first')
+  if (issue.kind === 'optional') {
+    return t(
+      'Keep at most one optional slot: each audio fills the next slot in order'
+    )
+  }
   if (issue.kind === 'capability') {
     return t('Only an audio model names its reference audios')
   }

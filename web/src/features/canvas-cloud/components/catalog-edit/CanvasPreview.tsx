@@ -7,7 +7,10 @@ published by the Free Software Foundation, either version 3 of the
 License, or (at your option) any later version.
 */
 import './canvas-preview.css'
-import { generationPanelRules } from '@pixmiao/model-catalog/display-rules'
+import {
+  generationPanelRules,
+  numberOptionValueLabel,
+} from '@pixmiao/model-catalog/display-rules'
 import { Fragment, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -236,7 +239,6 @@ export function CanvasPreview(props: {
     // A number option is a slider with its value beside it, shown with its step's decimals (AUDIO-EMOTION-001).
     if (option.type === 'number') {
       const current = Number(value)
-      const decimals = String(option.step).split('.')[1]?.length ?? 0
       return (
         <section key={option.key}>
           <strong>{option.label}</strong>
@@ -254,7 +256,9 @@ export function CanvasPreview(props: {
               }
             />
             <span className='videoDurationCurrent'>
-              {Number.isFinite(current) ? current.toFixed(decimals) : '—'}
+              {Number.isFinite(current)
+                ? numberOptionValueLabel(option, current)
+                : '—'}
             </span>
           </div>
         </section>

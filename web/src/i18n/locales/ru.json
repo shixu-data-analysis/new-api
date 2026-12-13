@@ -11468,6 +11468,7 @@
     "Optional. What each reference audio is for, in order, such as a voice and then an emotion; the user drags the audios into order. Required slots come first. The fewest and most reference audios follow the slots.": "Необязательно. Назначение каждого аудиообразца по порядку, например голос, затем эмоция; пользователь перетаскивает аудио, чтобы задать порядок. Обязательные слоты идут первыми. Минимум и максимум аудиообразцов следуют за слотами.",
     "Give each slot its own role of lowercase letters, digits and hyphens, a name of at most {{max}} characters, and a hint of at most {{hint}} characters": "Задайте каждому слоту свою роль из строчных букв, цифр и дефисов, название не длиннее {{max}} символов и подсказку не длиннее {{hint}} символов",
     "List the required slots first": "Поставьте обязательные слоты первыми",
+    "Keep at most one optional slot: each audio fills the next slot in order": "Оставьте не более одного необязательного слота: каждое аудио заполняет следующий слот по порядку",
     "Only an audio model names its reference audios": "Слоты аудио задаются только у аудиомоделей",
     "Take reference audio, with the fewest reference audios at the required slots ({{required}}) and the most at the slots ({{count}})": "Включите аудиообразцы: минимум равен числу обязательных слотов ({{required}}), максимум — числу слотов ({{count}})",
     "Prompt name on the canvas": "Название промпта на холсте",

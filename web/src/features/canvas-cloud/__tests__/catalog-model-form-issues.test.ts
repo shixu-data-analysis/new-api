@@ -218,6 +218,15 @@ describe('a number option and audio slots in the model form', () => {
     expect(issue({ ...on, audioSlots: [emotion, voice] })).toBe(
       'List the required slots first'
     )
+    expect(
+      issue({
+        ...on,
+        maxAudioReferences: 3,
+        audioSlots: [voice, emotion, { ...emotion, role: 'background' }],
+      })
+    ).toBe(
+      'Keep at most one optional slot: each audio fills the next slot in order'
+    )
     const counts =
       'Take reference audio, with the fewest reference audios at the required slots ({{required}}) and the most at the slots ({{count}})'
     expect(

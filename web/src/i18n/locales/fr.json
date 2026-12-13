@@ -11468,6 +11468,7 @@
     "Optional. What each reference audio is for, in order, such as a voice and then an emotion; the user drags the audios into order. Required slots come first. The fewest and most reference audios follow the slots.": "Facultatif. À quoi sert chaque audio de référence, dans l’ordre, par exemple une voix puis une émotion ; l’utilisateur fait glisser les audios pour les ordonner. Les emplacements requis viennent en premier. Le minimum et le maximum d’audios de référence suivent les emplacements.",
     "Give each slot its own role of lowercase letters, digits and hyphens, a name of at most {{max}} characters, and a hint of at most {{hint}} characters": "Donnez à chaque emplacement son propre rôle en minuscules, chiffres et tirets, un nom d’au plus {{max}} caractères et une indication d’au plus {{hint}} caractères",
     "List the required slots first": "Placez d’abord les emplacements requis",
+    "Keep at most one optional slot: each audio fills the next slot in order": "Gardez au plus un emplacement facultatif : chaque audio remplit l’emplacement suivant dans l’ordre",
     "Only an audio model names its reference audios": "Seul un modèle audio nomme ses audios de référence",
     "Take reference audio, with the fewest reference audios at the required slots ({{required}}) and the most at the slots ({{count}})": "Activez l’audio de référence, avec un minimum égal aux emplacements requis ({{required}}) et un maximum égal aux emplacements ({{count}})",
     "Prompt name on the canvas": "Nom du prompt sur le canevas",

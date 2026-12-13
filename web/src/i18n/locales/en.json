@@ -11468,6 +11468,7 @@
     "Optional. What each reference audio is for, in order, such as a voice and then an emotion; the user drags the audios into order. Required slots come first. The fewest and most reference audios follow the slots.": "Optional. What each reference audio is for, in order, such as a voice and then an emotion; the user drags the audios into order. Required slots come first. The fewest and most reference audios follow the slots.",
     "Give each slot its own role of lowercase letters, digits and hyphens, a name of at most {{max}} characters, and a hint of at most {{hint}} characters": "Give each slot its own role of lowercase letters, digits and hyphens, a name of at most {{max}} characters, and a hint of at most {{hint}} characters",
     "List the required slots first": "List the required slots first",
+    "Keep at most one optional slot: each audio fills the next slot in order": "Keep at most one optional slot: each audio fills the next slot in order",
     "Only an audio model names its reference audios": "Only an audio model names its reference audios",
     "Take reference audio, with the fewest reference audios at the required slots ({{required}}) and the most at the slots ({{count}})": "Take reference audio, with the fewest reference audios at the required slots ({{required}}) and the most at the slots ({{count}})",
     "Prompt name on the canvas": "Prompt name on the canvas",
