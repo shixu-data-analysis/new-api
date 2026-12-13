@@ -1,5 +1,5 @@
 /** Catalog definition rules shared by the repository check and Cloud. */
-import { collapsePromptWhitespaceIssue, rewriteFramePromptReferencesIssue, MAX_INPUT_TIERS, CONVERSATION_PROTOCOLS, conversationProtocolOf, defaultParamsIssues, credentialHeaderName, idempotencyHeaderIssue, imageTokenEstimateIssue, isAspectRatio, isPromptReferenceFormat, profileStatesIssue, videoTokenEstimateIssue, VIDEO_ESTIMATE_METHODS, IMAGE_OUTPUT_ESTIMATE_METHODS, IMAGE_REFERENCE_ESTIMATE_METHODS, PROMPT_TOKENIZERS, REQUEST_VALIDATOR_DURATION_FIELDS, REQUEST_VALIDATOR_MEDIA_CONSTRAINT_FIELDS, REQUEST_VALIDATOR_OPTION_FIELDS, REQUEST_VALIDATOR_OPTION_TYPES, REQUEST_VALIDATOR_OPTION_VALUE_FIELDS, REQUEST_VALIDATOR_PARAM_SCHEMA_FIELDS, REQUEST_VALIDATOR_REFERENCE_LIMIT_FIELDS, TOKEN_USAGE_CATEGORIES, videoQualityShortEdge, videoToolOperation, modelTakesMedia, OPTION_LABEL_MAX_LENGTH, TEXT_OPTION_MAX_LENGTH, optionLabelAccepts, textOptionAccepts, textOptionMaxLengthAccepts } from "./index.mjs";
+import { collapsePromptWhitespaceIssue, rewriteFramePromptReferencesIssue, MAX_INPUT_TIERS, CONVERSATION_PROTOCOLS, conversationProtocolOf, defaultParamsIssues, credentialHeaderName, idempotencyHeaderIssue, imageTokenEstimateIssue, isAspectRatio, isPromptReferenceFormat, profileStatesIssue, videoTokenEstimateIssue, VIDEO_ESTIMATE_METHODS, IMAGE_OUTPUT_ESTIMATE_METHODS, IMAGE_REFERENCE_ESTIMATE_METHODS, PROMPT_TOKENIZERS, REQUEST_VALIDATOR_DURATION_FIELDS, REQUEST_VALIDATOR_MEDIA_CONSTRAINT_FIELDS, REQUEST_VALIDATOR_OPTION_FIELDS, REQUEST_VALIDATOR_OPTION_TYPES, REQUEST_VALIDATOR_OPTION_VALUE_FIELDS, REQUEST_VALIDATOR_PARAM_SCHEMA_FIELDS, REQUEST_VALIDATOR_REFERENCE_LIMIT_FIELDS, TOKEN_USAGE_CATEGORIES, videoQualityShortEdge, videoToolOperation, modelTakesMedia, OPTION_LABEL_MAX_LENGTH, TEXT_OPTION_MAX_LENGTH, optionLabelAccepts, textOptionAccepts, textOptionMaxLengthAccepts, numberOptionAccepts, numberOptionRangeIssue } from "./index.mjs";
 
 const ID = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
 const PROFILE_ID = /^[a-z0-9]+(?:[.-][a-z0-9]+)*$/;
@@ -274,7 +274,7 @@ const REFERENCE_LIMIT_POSITIVE_INTEGER_FIELDS = ["maxPromptCharacters", "maxImag
 const REFERENCE_LIMIT_BOOLEAN_FIELDS = [
   "supportsTextToVideo", "supportsImageToVideo", "supportsStartEndFrames", "supportsImageReference",
   "supportsVideoReference", "supportsAudioReference", "requiresImageInputWithVideo",
-  "requiresVisualInputWithAudio",
+  "requiresVisualInputWithAudio", "supportsEmotionAudioReference",
 ];
 const REFERENCE_LIMIT_FIELDS = [
   ...REFERENCE_LIMIT_INTEGER_FIELDS,
@@ -564,6 +564,13 @@ function validateOptionShapes(raw, location) {
     if (!optionLabelAccepts(option.label)) fail(`${optionLocation}.label must be a non-empty string of at most ${OPTION_LABEL_MAX_LENGTH} characters`);
     if (!REQUEST_VALIDATOR_OPTION_TYPES.includes(option.type)) fail(`${optionLocation}.type must be one of ${REQUEST_VALIDATOR_OPTION_TYPES.join(", ")}`);
     if (option.type !== "text" && option.maxLength !== undefined) fail(`${optionLocation}.maxLength is only allowed for text options`);
+    if (option.type !== "number" && ["min", "max", "step"].some((field) => option[field] !== undefined)) fail(`${optionLocation}.min, max and step are only allowed for number options`);
+    if (option.type === "number") {
+      if (option.values !== undefined) fail(`${optionLocation}.values is only allowed for enum and text options`);
+      const rangeIssue = numberOptionRangeIssue(option.min, option.max, option.step);
+      if (rangeIssue) fail(`${optionLocation}: ${rangeIssue}`);
+      return;
+    }
     if (option.type === "boolean") {
       if (option.values !== undefined) fail(`${optionLocation}.values is only allowed for enum and text options`);
       return;
@@ -597,6 +604,10 @@ function validateOptionDefaults(options, defaultParams, location) {
     }
     if (option.type === "text") {
       if (!textOptionAccepts(defaultParams[option.key], option.maxLength)) fail(`${optionLocation} default must be non-empty text of at most maxLength characters`);
+      return;
+    }
+    if (option.type === "number") {
+      if (!numberOptionAccepts(defaultParams[option.key], option.min, option.max)) fail(`${optionLocation} default must be a number from min to max`);
       return;
     }
     if (!option.values.some((entry) => entry.value === defaultParams[option.key])) fail(`${optionLocation} default must be one of its values`);
@@ -731,6 +742,10 @@ function validateReferenceLimits(raw, location) {
   if (limits.minPromptCharacters !== undefined && limits.maxPromptCharacters !== undefined && limits.minPromptCharacters > limits.maxPromptCharacters) {
     fail(`${location}.minPromptCharacters must not exceed maxPromptCharacters`);
   }
+  // The second audio sets the emotion and the voice is always there, so the model takes one or two audios.
+  if (limits.supportsEmotionAudioReference === true && (limits.minAudioReferences !== 1 || limits.maxAudioReferences !== 2)) {
+    fail(`${location}.supportsEmotionAudioReference needs minAudioReferences 1 and maxAudioReferences 2`);
+  }
   for (const kind of ["Image", "Audio"]) {
     if (limits[`min${kind}References`] !== undefined && limits[`max${kind}References`] !== undefined && limits[`min${kind}References`] > limits[`max${kind}References`]) {
       fail(`${location}.min${kind}References must not exceed max${kind}References`);
@@ -809,6 +824,7 @@ function validateModelShape(raw, location) {
   const paramSchema = validateParamSchema(interaction.paramSchema, `${name}.publicInteraction.paramSchema`, value.capability);
   if (defaultParams.sizeMap !== undefined) validateSizeMapShape(defaultParams.sizeMap, `${name}.publicInteraction.defaultParams.sizeMap`);
   validateReferenceLimits(interaction.referenceLimits, `${name}.publicInteraction.referenceLimits`);
+  if (interaction.referenceLimits.supportsEmotionAudioReference === true && value.capability !== "audio.generate") fail(`${name}.publicInteraction.referenceLimits.supportsEmotionAudioReference is only for audio.generate models`);
   const promptMinimum = promptMinimumIssue(interaction.referenceLimits, `${name}.publicInteraction.referenceLimits`);
   if (promptMinimum) fail(promptMinimum);
   if (paramSchema.options !== undefined) validateOptionShapes(paramSchema.options, `${name}.publicInteraction.paramSchema.options`);

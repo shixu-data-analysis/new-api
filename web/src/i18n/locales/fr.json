@@ -11453,6 +11453,17 @@
     "Use a fixed value": "Utiliser une valeur fixe",
     "Let the user write": "Laisser l'utilisateur écrire",
     "Not available: the Channel configuration does not take reference audio.": "Indisponible : la configuration du canal n'accepte pas d'audio de référence.",
-    "thousand characters": "millier de caractères"
+    "thousand characters": "millier de caractères",
+    "Smallest value": "Valeur minimale",
+    "Largest value": "Valeur maximale",
+    "Slider step": "Pas du curseur",
+    "Let the user slide": "Laisser l’utilisateur régler au curseur",
+    "The canvas shows a slider; any number from the smallest to the largest value is accepted.": "Le canevas affiche un curseur ; tout nombre entre la valeur minimale et la valeur maximale est accepté.",
+    "Write a smallest value below the largest, and a positive step no wider than the range": "Saisissez une valeur minimale inférieure à la maximale et un pas positif ne dépassant pas l’intervalle",
+    "Write a default from the smallest to the largest value": "Saisissez une valeur par défaut entre la valeur minimale et la maximale",
+    "An emotion reference needs at fewest 1 and at most 2 reference audios": "Une référence d’émotion exige au moins 1 et au plus 2 audios de référence",
+    "Emotion reference": "Référence d’émotion",
+    "The first audio sets the voice and an optional second audio the emotion; the user drags them into order.": "Le premier audio définit la voix et un second audio facultatif l’émotion ; l’utilisateur les ordonne par glisser-déposer.",
+    "The second audio is the emotion reference": "Le second audio sert de référence d’émotion"
   }
 }

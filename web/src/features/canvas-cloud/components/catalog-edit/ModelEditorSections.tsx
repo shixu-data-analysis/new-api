@@ -48,6 +48,7 @@ import {
   ValueAdder,
   ValuePills,
 } from './EditFields'
+import { type NumberOption, NumberOptionControl } from './NumberOptionControl'
 import { InputTiersField, JsonValueField } from './TextModelFields'
 import { type TextOption, TextOptionControl } from './TextOptionControl'
 
@@ -187,9 +188,9 @@ function CustomFieldControl(props: {
   draft: CatalogModelDefinition
   set: SectionProps['set']
   error?: string
-  /** What the form found in a text option's own part: its name, maximum characters or suggestions. */
-  textOptionError?: (
-    part: 'label' | 'maxLength' | 'values'
+  /** What the form found in a text or number option's own part: its name, maximum characters, suggestions or range. */
+  optionError?: (
+    part: 'label' | 'maxLength' | 'values' | 'range'
   ) => string | undefined
 }) {
   const rowIds = useRef<string[]>([])
@@ -204,6 +205,7 @@ function CustomFieldControl(props: {
         values?: Array<{ value: string; label: string }>
       }
     | TextOption
+    | NumberOption
   >
   const option = options.find((entry) => entry.key === field.key)
   const value = interaction.defaultParams[field.key]
@@ -282,12 +284,28 @@ function CustomFieldControl(props: {
         option={option}
         value={value}
         error={props.error}
-        errorOf={props.textOptionError}
+        errorOf={props.optionError}
         onOption={setOption}
         onDefault={(next) => set(['defaultParams', field.key], next)}
         onStop={() => {
           setOption(undefined)
           set(['defaultParams', field.key], undefined)
+        }}
+      />
+    )
+  }
+  if (option?.type === 'number') {
+    return (
+      <NumberOptionControl
+        option={option}
+        value={value}
+        error={props.error}
+        errorOf={props.optionError}
+        onOption={setOption}
+        onDefault={(next) => set(['defaultParams', field.key], next)}
+        onStop={() => {
+          setOption(undefined)
+          set(['defaultParams', field.key], value)
         }}
       />
     )
@@ -422,6 +440,27 @@ function CustomFieldControl(props: {
             }}
           >
             {t('Let the user write')}
+          </button>
+        ) : null}
+        {field.type === 'number' ? (
+          <button
+            type='button'
+            className='text-primary text-sm hover:underline'
+            onClick={() => {
+              // A starting range around the fixed value, which the administrator then sets.
+              const current = typeof value === 'number' ? value : 0
+              setOption({
+                key: field.key,
+                label: option?.label ?? field.key,
+                type: 'number',
+                min: Math.min(0, current),
+                max: Math.max(1, current * 2),
+                step: 0.1,
+              })
+              set(['defaultParams', field.key], current)
+            }}
+          >
+            {t('Let the user slide')}
           </button>
         ) : null}
         <button
@@ -1121,7 +1160,7 @@ export function ModelParametersSection(props: SectionProps) {
           draft={draft}
           set={set}
           error={errorAt('defaultParams', field.key)}
-          textOptionError={(part) =>
+          optionError={(part) =>
             errorAt('paramSchema', 'options', field.key, part)
           }
         />
@@ -1563,6 +1602,13 @@ export function ModelReferenceSection(
                   if (text && row[1] === 'supportsImageReference' && !next) {
                     set(['paramSchema', 'imageInputTokens'], undefined)
                   }
+                  // An audio model reads an emotion audio only while it takes audio (AUDIO-EMOTION-001).
+                  if (audio && row[1] === 'supportsAudioReference' && !next) {
+                    set(
+                      ['referenceLimits', 'supportsEmotionAudioReference'],
+                      undefined
+                    )
+                  }
                 }}
               />
             ),
@@ -1879,6 +1925,32 @@ export function ModelReferenceSection(
                 set(['paramSchema', 'imageInputTokens'], next)
               }
             />
+          ) : null}
+          {audio && limits.supportsAudioReference === true ? (
+            <EditField
+              label={t('Emotion reference')}
+              wide
+              error={fieldError(errors, [
+                'referenceLimits',
+                'supportsEmotionAudioReference',
+              ])}
+              help={t(
+                'The first audio sets the voice and an optional second audio the emotion; the user drags them into order.'
+              )}
+            >
+              {() => (
+                <SwitchField
+                  label={t('The second audio is the emotion reference')}
+                  checked={limits.supportsEmotionAudioReference === true}
+                  onChange={(next) =>
+                    set(
+                      ['referenceLimits', 'supportsEmotionAudioReference'],
+                      next ? true : undefined
+                    )
+                  }
+                />
+              )}
+            </EditField>
           ) : null}
           {text || audio ? null : (
             <>

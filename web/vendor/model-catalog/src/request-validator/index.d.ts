@@ -45,7 +45,7 @@ export type CatalogInputAssetMetadata = {
   durationMs?: number;
   frameRate?: number;
   hasAlpha?: boolean;
-  inputRole?: "first-frame" | "last-frame" | string;
+  inputRole?: "first-frame" | "last-frame" | typeof EMOTION_AUDIO_ROLE | string;
 };
 export type CatalogInteraction = {
   defaultParams?: Record<string, unknown>;
@@ -63,6 +63,8 @@ export declare const REQUEST_VALIDATOR_OPTION_VALUE_FIELDS: readonly string[];
 export declare const REQUEST_VALIDATOR_OPTION_TYPES: readonly string[];
 export declare const REQUEST_VALIDATOR_REFERENCE_LIMIT_FIELDS: readonly string[];
 export declare const REQUEST_VALIDATOR_MEDIA_CONSTRAINT_FIELDS: readonly string[];
+/** The role of an audio reference that sets how the line is spoken (referenceLimits.supportsEmotionAudioReference). */
+export declare const EMOTION_AUDIO_ROLE: "emotion-reference";
 export declare function resolveCatalogRequest(input?: { interaction?: CatalogInteraction; parameterBindings?: Record<string, unknown>; request?: Record<string, unknown> }): { request: Record<string, unknown>; issues: CatalogRequestValidationIssue[] };
 /** Whether a request to this model needs a prompt: only a declared minPromptCharacters of 0 takes none. */
 export declare function promptRequired(referenceLimits: unknown): boolean;
@@ -122,6 +124,10 @@ export declare function billedCharacters(text: unknown): number;
 export declare const TEXT_OPTION_MAX_LENGTH: number;
 /** Whether a text option takes this text: written, not only blanks, and at most maxLength code points. */
 export declare function textOptionAccepts(value: unknown, maxLength: number): boolean;
+/** Whether a number option takes this value: a finite number from min to max. */
+export declare function numberOptionAccepts(value: unknown, min: number, max: number): boolean;
+/** Why a number option's min, max and step cannot be offered, or undefined. */
+export declare function numberOptionRangeIssue(min: unknown, max: unknown, step: unknown): string | undefined;
 /** Whether a text option may declare this maxLength: a whole number from 1 to TEXT_OPTION_MAX_LENGTH. */
 export declare function textOptionMaxLengthAccepts(maxLength: unknown): boolean;
 /** The longest name an option or one of its values may have. */

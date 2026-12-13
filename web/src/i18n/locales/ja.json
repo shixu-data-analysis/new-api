@@ -11453,6 +11453,17 @@
     "Use a fixed value": "固定値を使う",
     "Let the user write": "ユーザーが入力",
     "Not available: the Channel configuration does not take reference audio.": "利用不可：チャネル設定は参照音声を受け付けません。",
-    "thousand characters": "1,000 文字"
+    "thousand characters": "1,000 文字",
+    "Smallest value": "最小値",
+    "Largest value": "最大値",
+    "Slider step": "スライダーの刻み",
+    "Let the user slide": "ユーザーがスライダーで選ぶ",
+    "The canvas shows a slider; any number from the smallest to the largest value is accepted.": "キャンバスにはスライダーを表示します。最小値から最大値までの任意の数を受け付けます。",
+    "Write a smallest value below the largest, and a positive step no wider than the range": "最小値は最大値より小さく、刻みは 0 より大きく範囲以内にしてください",
+    "Write a default from the smallest to the largest value": "既定値は最小値から最大値の間にしてください",
+    "An emotion reference needs at fewest 1 and at most 2 reference audios": "感情リファレンスには参考音声が最少 1 本、最多 2 本必要です",
+    "Emotion reference": "感情リファレンス",
+    "The first audio sets the voice and an optional second audio the emotion; the user drags them into order.": "1 本目の音声で声色を、任意の 2 本目で感情を決めます。順番はユーザーがドラッグで入れ替えます。",
+    "The second audio is the emotion reference": "2 本目の音声を感情リファレンスにする"
   }
 }

@@ -292,6 +292,35 @@ export function CanvasPreview(props: {
               `option:${option.key}`,
               rules.optionDefaults[option.key]
             )
+            // A number option is a slider with its value beside it, shown with its step's decimals (AUDIO-EMOTION-001).
+            if (option.type === 'number') {
+              const current = Number(value)
+              const decimals = String(option.step).split('.')[1]?.length ?? 0
+              return (
+                <section key={option.key}>
+                  <strong>{option.label}</strong>
+                  <div className='videoDurationControl'>
+                    <input
+                      className='catalog-canvas-range'
+                      aria-label={option.label}
+                      type='range'
+                      min={option.min}
+                      max={option.max}
+                      step={option.step}
+                      value={Number.isFinite(current) ? current : option.min}
+                      onChange={(event) =>
+                        set(`option:${option.key}`)(event.target.value)
+                      }
+                    />
+                    <span className='videoDurationCurrent'>
+                      {Number.isFinite(current)
+                        ? current.toFixed(decimals)
+                        : '—'}
+                    </span>
+                  </div>
+                </section>
+              )
+            }
             const suggestions = (
               option.type === 'boolean'
                 ? [

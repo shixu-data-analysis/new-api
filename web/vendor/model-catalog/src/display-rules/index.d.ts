@@ -1,7 +1,8 @@
 export type ModelOption =
   | { key: string; label: string; type: "enum"; values: Array<{ value: string; label: string }> }
   | { key: string; label: string; type: "boolean" }
-  | { key: string; label: string; type: "text"; maxLength: number; values: Array<{ value: string; label: string }> };
+  | { key: string; label: string; type: "text"; maxLength: number; values: Array<{ value: string; label: string }> }
+  | { key: string; label: string; type: "number"; min: number; max: number; step: number };
 export type VideoReferenceMode = "text-to-video" | "image-to-video" | "first-last-frame" | "image-reference";
 export type GenerationPanelInput = { capability: string; paramSchema?: unknown; defaultParams?: unknown; referenceLimits?: unknown; quality?: unknown };
 export type GenerationPanelRules = {

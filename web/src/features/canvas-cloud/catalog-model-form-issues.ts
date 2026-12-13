@@ -11,6 +11,8 @@ License, or (at your option) any later version.
 import { PROMPT_GUIDE_MAX_CHARACTERS } from '@pixmiao/model-catalog/catalog-definitions'
 import {
   defaultParamsIssues,
+  numberOptionAccepts,
+  numberOptionRangeIssue,
   OPTION_LABEL_MAX_LENGTH,
   optionLabelAccepts,
   TEXT_OPTION_MAX_LENGTH,
@@ -253,6 +255,49 @@ export function modelFormIssues(
         { max: OPTION_LABEL_MAX_LENGTH }
       )
     }
+  }
+  // A number option (AUDIO-EMOTION-001) takes the shared rules too: its name, its range and a default within it.
+  for (const option of (interaction.paramSchema.options ?? []) as Array<{
+    key: string
+    label: string
+    type: string
+    // Catalog JSON: numberOptionRangeIssue checks that these really are numbers before the default is compared.
+    min: number
+    max: number
+    step: number
+  }>) {
+    if (option.type !== 'number') continue
+    const at = `paramSchema.options.${option.key}`
+    if (!optionLabelAccepts(option.label)) {
+      found[`${at}.label`] = t('Write a name of at most {{max}} characters', {
+        max: OPTION_LABEL_MAX_LENGTH,
+      })
+    }
+    if (numberOptionRangeIssue(option.min, option.max, option.step)) {
+      found[`${at}.range`] = t(
+        'Write a smallest value below the largest, and a positive step no wider than the range'
+      )
+    } else if (
+      !numberOptionAccepts(
+        interaction.defaultParams[option.key],
+        option.min,
+        option.max
+      )
+    ) {
+      found[`defaultParams.${option.key}`] = t(
+        'Write a default from the smallest to the largest value'
+      )
+    }
+  }
+  // The Catalog's rule for an emotion reference: one voice, and the emotion audio as an optional second.
+  const limits = interaction.referenceLimits
+  if (
+    limits.supportsEmotionAudioReference === true &&
+    (limits.minAudioReferences !== 1 || limits.maxAudioReferences !== 2)
+  ) {
+    found['referenceLimits.supportsEmotionAudioReference'] = t(
+      'An emotion reference needs at fewest 1 and at most 2 reference audios'
+    )
   }
   // The shared request validator, as the Cloud checks a task; only worth reading once the form itself is complete.
   if (draft.capability !== 'chat.generate' && Object.keys(found).length === 0) {

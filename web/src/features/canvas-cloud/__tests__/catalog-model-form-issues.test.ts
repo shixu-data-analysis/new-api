@@ -40,7 +40,11 @@ const sent: SentFields = {
   modelFields: [{ key: 'emotion', field: 'emotion', type: 'string' }],
 }
 
-function issuesOf(option: Record<string, unknown>, emotion: unknown = 'calm') {
+function issuesOf(
+  option: Record<string, unknown>,
+  emotion: unknown = 'calm',
+  referenceLimits: Record<string, unknown> = {}
+) {
   const draft = {
     productKey: 'test.audio.voice',
     displayName: 'Test audio',
@@ -51,7 +55,7 @@ function issuesOf(option: Record<string, unknown>, emotion: unknown = 'calm') {
       publicInteraction: {
         paramSchema: { options: [{ key: 'emotion', type: 'text', ...option }] },
         defaultParams: { emotion },
-        referenceLimits: {},
+        referenceLimits,
       },
     },
   } as unknown as CatalogModelDefinition
@@ -134,5 +138,81 @@ describe('a text option in the model form', () => {
     expect(issuesOf(option, 'calm')['defaultParams.emotion']).toBe(
       'Write default text within the maximum characters'
     )
+  })
+})
+
+// AUDIO-EMOTION-001: a number option's range and default, and the reference audios an emotion reference needs.
+describe('a number option and an emotion reference in the model form', () => {
+  const slider = {
+    type: 'number',
+    label: 'Strength',
+    min: 0,
+    max: 1.6,
+    step: 0.1,
+  }
+
+  it('takes a named range with a default inside it', () => {
+    const issues = issuesOf(slider, 0.6)
+    expect(
+      Object.keys(issues).filter((key) => key.includes('emotion'))
+    ).toEqual([])
+  })
+
+  it('marks a range that cannot be offered, and then leaves the default alone', () => {
+    for (const range of [
+      { min: 1, max: 1 },
+      { step: 0 },
+      { step: 2 },
+      { max: Number.NaN },
+    ]) {
+      const issues = issuesOf({ ...slider, ...range }, 0.6)
+      expect(issues['paramSchema.options.emotion.range']).toBe(
+        'Write a smallest value below the largest, and a positive step no wider than the range'
+      )
+      expect(issues['defaultParams.emotion']).toBeUndefined()
+    }
+  })
+
+  it('marks a default outside the range, a default that is not a number, and a long name', () => {
+    for (const value of [2, -0.1, '0.6', undefined]) {
+      expect(issuesOf(slider, value)['defaultParams.emotion']).toBe(
+        'Write a default from the smallest to the largest value'
+      )
+    }
+    expect(
+      issuesOf({ ...slider, label: 'x'.repeat(41) }, 0.6)[
+        'paramSchema.options.emotion.label'
+      ]
+    ).toBe('Write a name of at most {{max}} characters')
+  })
+
+  it('needs one to two reference audios for an emotion reference', () => {
+    const key = 'referenceLimits.supportsEmotionAudioReference'
+    const on = {
+      supportsAudioReference: true,
+      supportsEmotionAudioReference: true,
+    }
+    expect(
+      issuesOf(slider, 0.6, {
+        ...on,
+        minAudioReferences: 1,
+        maxAudioReferences: 2,
+      })[key]
+    ).toBeUndefined()
+    expect(
+      issuesOf(slider, 0.6, {
+        ...on,
+        minAudioReferences: 0,
+        maxAudioReferences: 2,
+      })[key]
+    ).toBe(
+      'An emotion reference needs at fewest 1 and at most 2 reference audios'
+    )
+    expect(
+      issuesOf(slider, 0.6, { ...on, minAudioReferences: 1 })[key]
+    ).toBeDefined()
+    expect(
+      issuesOf(slider, 0.6, { minAudioReferences: 0 })[key]
+    ).toBeUndefined()
   })
 })

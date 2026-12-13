@@ -11453,6 +11453,17 @@
     "Use a fixed value": "使用固定值",
     "Let the user write": "讓使用者填寫",
     "Not available: the Channel configuration does not take reference audio.": "不可用：介面設定不接收參考音訊。",
-    "thousand characters": "千字"
+    "thousand characters": "千字",
+    "Smallest value": "最小值",
+    "Largest value": "最大值",
+    "Slider step": "滑桿步長",
+    "Let the user slide": "讓使用者拖動滑桿",
+    "The canvas shows a slider; any number from the smallest to the largest value is accepted.": "畫布上顯示滑桿；最小值到最大值之間的任意數都可提交。",
+    "Write a smallest value below the largest, and a positive step no wider than the range": "最小值須小於最大值，步長須大於 0 且不超過範圍",
+    "Write a default from the smallest to the largest value": "預設值須在最小值和最大值之間",
+    "An emotion reference needs at fewest 1 and at most 2 reference audios": "情緒參考要求參考音訊最少 1 段、最多 2 段",
+    "Emotion reference": "情緒參考",
+    "The first audio sets the voice and an optional second audio the emotion; the user drags them into order.": "第 1 段音訊定音色，可選的第 2 段定情緒；使用者在畫布上拖動調整順序。",
+    "The second audio is the emotion reference": "第 2 段音訊作為情緒參考"
   }
 }

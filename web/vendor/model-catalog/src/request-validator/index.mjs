@@ -1,6 +1,6 @@
 /** Catalog-driven request validation shared by browser and server runtimes. */
-export const REQUEST_VALIDATOR_VERSION = "1.25.0";
-export const REQUEST_VALIDATOR_VECTORS_SHA256 = "593883abe28ad30537e623e6b8c732c29d0600808c8f7f39d17173171b6b5026";
+export const REQUEST_VALIDATOR_VERSION = "1.26.0";
+export const REQUEST_VALIDATOR_VECTORS_SHA256 = "a6e255fb9ef02f69c86d2fb1c73498fa2f7c52883a1feb465b085d069a2d4ab2";
 
 export const CatalogRequestIssueCode = Object.freeze({
   PROMPT_TOO_LONG: "PROMPT_TOO_LONG",
@@ -33,17 +33,22 @@ export const REQUEST_VALIDATOR_PARAM_SCHEMA_FIELDS = Object.freeze([
   "minOutputTokens",
 ]);
 export const REQUEST_VALIDATOR_DURATION_FIELDS = Object.freeze(["min", "max", "step"]);
-export const REQUEST_VALIDATOR_OPTION_FIELDS = Object.freeze(["key", "label", "type", "values", "maxLength"]);
+export const REQUEST_VALIDATOR_OPTION_FIELDS = Object.freeze(["key", "label", "type", "values", "maxLength", "min", "max", "step"]);
 export const REQUEST_VALIDATOR_OPTION_VALUE_FIELDS = Object.freeze(["value", "label"]);
-export const REQUEST_VALIDATOR_OPTION_TYPES = Object.freeze(["enum", "boolean", "text"]);
+export const REQUEST_VALIDATOR_OPTION_TYPES = Object.freeze(["enum", "boolean", "text", "number"]);
 // The admin form and the canvas show a text option in a few lines; a longer limit would be a second prompt.
 export const TEXT_OPTION_MAX_LENGTH = 500;
 export const REQUEST_VALIDATOR_REFERENCE_LIMIT_FIELDS = Object.freeze([
   "minImageReferences", "maxImageReferences", "maxVideoReferences", "minAudioReferences", "maxAudioReferences", "maxTotalReferences", "maxImagesWithResults", "minPromptCharacters",
   "maxPromptCharacters", "maxTotalAudioVideoDurationMs",
   "supportsTextToVideo", "supportsImageToVideo", "supportsStartEndFrames", "supportsImageReference", "supportsVideoReference", "supportsAudioReference",
-  "requiresImageInputWithVideo", "requiresVisualInputWithAudio", "videoOperations",
+  "requiresImageInputWithVideo", "requiresVisualInputWithAudio", "videoOperations", "supportsEmotionAudioReference",
 ]);
+/**
+ * The role of an audio reference that sets how the line is spoken, not whose voice reads it (AUDIO-EMOTION-001). Only a
+ * model declaring referenceLimits.supportsEmotionAudioReference takes it; the canvas gives it to the second reference audio.
+ */
+export const EMOTION_AUDIO_ROLE = "emotion-reference";
 export const REQUEST_VALIDATOR_MEDIA_CONSTRAINT_FIELDS = Object.freeze([
   "formats", "minDurationMs", "maxDurationMs", "maxTotalDurationMs", "totalDurationWithinOutput", "maxTotalDurationWithOutputMs", "maxFileSizeBytes", "maxTotalFileSizeBytes",
   "minShortEdgePx", "maxShortEdgePx", "minWidthPx", "maxWidthPx", "minHeightPx", "maxHeightPx", "minPixels", "maxPixels", "minAspectRatio", "maxAspectRatio", "minFrameRate", "maxFrameRate",
@@ -287,6 +292,9 @@ function checkOptions(schema, request, issues) {
     } else if (option.type === "enum") {
       const allowed = Array.isArray(option.values) ? option.values.map((entry) => entry?.value) : [];
       if (!allowed.includes(actual)) add(issues, CatalogRequestIssueCode.PARAMETER_VALUE_UNSUPPORTED, `rawParams.${key}`, { actual: issueValue(actual), allowed });
+    } else if (option.type === "number") {
+      // The step only spaces the canvas slider; any number within the range is a valid request.
+      if (!numberOptionAccepts(actual, option.min, option.max)) add(issues, CatalogRequestIssueCode.PARAMETER_VALUE_UNSUPPORTED, `rawParams.${key}`, { actual: issueValue(actual), minimum: option.min, maximum: option.max });
     } else if (option.type === "text" && !textOptionAccepts(actual, option.maxLength)) {
       const written = typeof actual === "string" && actual.trim() !== "";
       add(issues, CatalogRequestIssueCode.PARAMETER_VALUE_UNSUPPORTED, `rawParams.${key}`, written ? { actual: Array.from(actual).length, maximum: option.maxLength } : { actual: issueValue(actual), minimum: 1 });
@@ -304,6 +312,22 @@ export function textOptionAccepts(value, maxLength) {
 }
 
 /** Whether a text option may declare this maxLength: a whole number from 1 to TEXT_OPTION_MAX_LENGTH. */
+/** Whether a number option takes this value: a finite number from min to max. */
+export function numberOptionAccepts(value, min, max) {
+  return typeof value === "number" && Number.isFinite(value) && value >= min && value <= max;
+}
+
+/**
+ * Why a number option's range cannot be offered, or undefined: min below max, and a positive step no wider than the
+ * range, which is how far the canvas slider moves at a time. The Catalog check and the admin form read it.
+ */
+export function numberOptionRangeIssue(min, max, step) {
+  if (![min, max, step].every((value) => typeof value === "number" && Number.isFinite(value))) return "min, max and step must be numbers";
+  if (min >= max) return "min must be below max";
+  if (step <= 0 || step > max - min) return "step must be positive and no wider than max - min";
+  return undefined;
+}
+
 export function textOptionMaxLengthAccepts(maxLength) {
   return Number.isSafeInteger(maxLength) && maxLength >= 1 && maxLength <= TEXT_OPTION_MAX_LENGTH;
 }
@@ -364,6 +388,12 @@ function checkMedia(interaction, metadata, issues, mode, outputSeconds) {
     if (unsupported && groups[kind].length > 0) add(issues, CatalogRequestIssueCode.REFERENCE_COMBINATION_UNSUPPORTED, "inputAssetIds", { mediaKind: kind });
   }
   if (mode === "text-to-video" && limits.supportsTextToVideo === false) add(issues, CatalogRequestIssueCode.REFERENCE_COMBINATION_UNSUPPORTED, "mode", { actual: mode });
+  // One voice and at most one emotion reference, and an emotion reference only beside a voice: the Profile reads each by its
+  // role, so a second voice or a lone emotion reference would leave it no voice to read the line in.
+  const emotionAudio = groups.audio.filter((entry) => entry.inputRole === EMOTION_AUDIO_ROLE).length;
+  const voices = groups.audio.length - emotionAudio;
+  const takesEmotionAudio = limits.supportsEmotionAudioReference === true;
+  if ((emotionAudio > 0 && (!takesEmotionAudio || emotionAudio > 1 || voices !== 1)) || (takesEmotionAudio && voices > 1)) add(issues, CatalogRequestIssueCode.REFERENCE_COMBINATION_UNSUPPORTED, "inputRole", { mediaKind: "audio" });
   if (mode === "first-last-frame" && limits.supportsStartEndFrames === true) {
     const roles = metadata.map((entry) => entry.inputRole).filter((value) => value !== undefined);
     if (roles.length !== 2 || !roles.includes("first-frame") || !roles.includes("last-frame")) add(issues, CatalogRequestIssueCode.REFERENCE_COMBINATION_UNSUPPORTED, "inputRole", { mediaKind: "image" });

@@ -11453,6 +11453,17 @@
     "Use a fixed value": "Использовать фиксированное значение",
     "Let the user write": "Пишет пользователь",
     "Not available: the Channel configuration does not take reference audio.": "Недоступно: конфигурация канала не принимает эталонное аудио.",
-    "thousand characters": "тысяча символов"
+    "thousand characters": "тысяча символов",
+    "Smallest value": "Наименьшее значение",
+    "Largest value": "Наибольшее значение",
+    "Slider step": "Шаг ползунка",
+    "Let the user slide": "Дать пользователю выбрать ползунком",
+    "The canvas shows a slider; any number from the smallest to the largest value is accepted.": "На холсте показан ползунок; принимается любое число от наименьшего до наибольшего значения.",
+    "Write a smallest value below the largest, and a positive step no wider than the range": "Наименьшее значение должно быть меньше наибольшего, а шаг — положительным и не шире диапазона",
+    "Write a default from the smallest to the largest value": "Значение по умолчанию должно быть между наименьшим и наибольшим",
+    "An emotion reference needs at fewest 1 and at most 2 reference audios": "Для эмоционального образца нужно не меньше 1 и не больше 2 эталонных аудио",
+    "Emotion reference": "Эмоциональный образец",
+    "The first audio sets the voice and an optional second audio the emotion; the user drags them into order.": "Первое аудио задаёт голос, необязательное второе — эмоцию; пользователь меняет порядок перетаскиванием.",
+    "The second audio is the emotion reference": "Второе аудио — эмоциональный образец"
   }
 }

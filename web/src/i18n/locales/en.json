@@ -11453,6 +11453,17 @@
     "Use a fixed value": "Use a fixed value",
     "Let the user write": "Let the user write",
     "Not available: the Channel configuration does not take reference audio.": "Not available: the Channel configuration does not take reference audio.",
-    "thousand characters": "thousand characters"
+    "thousand characters": "thousand characters",
+    "Smallest value": "Smallest value",
+    "Largest value": "Largest value",
+    "Slider step": "Slider step",
+    "Let the user slide": "Let the user slide",
+    "The canvas shows a slider; any number from the smallest to the largest value is accepted.": "The canvas shows a slider; any number from the smallest to the largest value is accepted.",
+    "Write a smallest value below the largest, and a positive step no wider than the range": "Write a smallest value below the largest, and a positive step no wider than the range",
+    "Write a default from the smallest to the largest value": "Write a default from the smallest to the largest value",
+    "An emotion reference needs at fewest 1 and at most 2 reference audios": "An emotion reference needs at fewest 1 and at most 2 reference audios",
+    "Emotion reference": "Emotion reference",
+    "The first audio sets the voice and an optional second audio the emotion; the user drags them into order.": "The first audio sets the voice and an optional second audio the emotion; the user drags them into order.",
+    "The second audio is the emotion reference": "The second audio is the emotion reference"
   }
 }

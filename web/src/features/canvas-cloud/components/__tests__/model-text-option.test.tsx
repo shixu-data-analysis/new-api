@@ -16,7 +16,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 import { describe, expect, it } from 'vitest'
@@ -57,7 +57,8 @@ function audioModel(
 
 function renderParameters(
   initial: CatalogModelDefinition,
-  errors: Record<string, string> = {}
+  errors: Record<string, string> = {},
+  fields: SentFields = sent
 ) {
   const latest: { draft: CatalogModelDefinition } = { draft: initial }
   function Harness() {
@@ -67,7 +68,7 @@ function renderParameters(
       <ModelParametersSection
         draft={draft}
         base={null}
-        sent={sent}
+        sent={fields}
         catalogValues={() => []}
         errors={errors}
         set={(keys, value) =>
@@ -178,5 +179,82 @@ describe('a field the user writes', () => {
       { 'paramSchema.options.emotion.values': 'Name each suggestion' }
     )
     expect(screen.getByRole('alert')).toHaveTextContent('Name each suggestion')
+  })
+})
+
+// AUDIO-EMOTION-001: a number field the user sets on a slider, such as the strength of an emotion reference.
+describe('a field the user slides', () => {
+  const numberSent: SentFields = {
+    ...sent,
+    modelFields: [{ key: 'emo_weight', field: 'nodeInfoList', type: 'number' }],
+  }
+
+  it('turns a fixed number into a range around it, keeping the number as the default', async () => {
+    const view = renderParameters(
+      audioModel({}, { emo_weight: 0.6 }),
+      {},
+      numberSent
+    )
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Let the user slide' })
+    )
+    expect(view.schema().options).toEqual([
+      {
+        key: 'emo_weight',
+        label: 'emo_weight',
+        type: 'number',
+        min: 0,
+        max: 1.2,
+        step: 0.1,
+      },
+    ])
+    expect(view.defaults().emo_weight).toBe(0.6)
+  })
+
+  it('edits the range and the default, and goes back to a fixed value', async () => {
+    const view = renderParameters(
+      audioModel(
+        {
+          options: [
+            {
+              key: 'emo_weight',
+              label: 'Strength',
+              type: 'number',
+              min: 0,
+              max: 1,
+              step: 0.1,
+            },
+          ],
+        },
+        { emo_weight: 0.6 }
+      ),
+      { 'paramSchema.options.emo_weight.range': 'Bad range' },
+      numberSent
+    )
+    expect(screen.getByRole('alert')).toHaveTextContent('Bad range')
+    fireEvent.change(screen.getByLabelText('Largest value'), {
+      target: { value: '1.6' },
+    })
+    // Other parameters have a default too: the slider's is beside its range.
+    const range = screen.getByLabelText('Largest value').closest('.grid')
+    fireEvent.change(within(range as HTMLElement).getByLabelText('Default'), {
+      target: { value: '0.8' },
+    })
+    expect(view.schema().options).toEqual([
+      {
+        key: 'emo_weight',
+        label: 'Strength',
+        type: 'number',
+        min: 0,
+        max: 1.6,
+        step: 0.1,
+      },
+    ])
+    expect(view.defaults().emo_weight).toBe(0.8)
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Use a fixed value' })
+    )
+    expect(view.schema().options).toBeUndefined()
+    expect(view.defaults().emo_weight).toBe(0.8)
   })
 })

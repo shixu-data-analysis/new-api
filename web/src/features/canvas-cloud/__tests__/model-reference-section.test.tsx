@@ -316,3 +316,56 @@ describe('a text model that takes images', () => {
     ])
   })
 })
+
+// AUDIO-EMOTION-001: an audio model taking reference audio can read the second one as the emotion.
+describe('an emotion reference', () => {
+  it('is offered only while the audio model takes reference audio, and is stored as true or nothing', async () => {
+    const calls: Array<[string[], unknown]> = []
+    renderSection(
+      modelOf('audio.generate', { supportsAudioReference: true }),
+      { audio: true },
+      (path, value) => calls.push([path, value])
+    )
+    await userEvent.click(
+      screen.getByRole('switch', {
+        name: 'The second audio is the emotion reference',
+      })
+    )
+    expect(calls).toEqual([
+      [['referenceLimits', 'supportsEmotionAudioReference'], true],
+    ])
+  })
+
+  it('is cleared with the reference audio it reads', async () => {
+    const calls: Array<[string[], unknown]> = []
+    renderSection(
+      modelOf('audio.generate', {
+        supportsAudioReference: true,
+        supportsEmotionAudioReference: true,
+      }),
+      { audio: true },
+      (path, value) => calls.push([path, value])
+    )
+    expect(
+      screen.getByRole('switch', {
+        name: 'The second audio is the emotion reference',
+      })
+    ).toBeChecked()
+    await userEvent.click(
+      screen.getByRole('switch', { name: 'Audio reference' })
+    )
+    expect(calls).toContainEqual([
+      ['referenceLimits', 'supportsEmotionAudioReference'],
+      undefined,
+    ])
+  })
+
+  it('is not offered to an audio model without reference audio', () => {
+    renderSection(modelOf('audio.generate'), { audio: true })
+    expect(
+      screen.queryByRole('switch', {
+        name: 'The second audio is the emotion reference',
+      })
+    ).not.toBeInTheDocument()
+  })
+})
