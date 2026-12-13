@@ -14,7 +14,10 @@ import {
   submitRetryIssue,
   type SubmitRetry,
 } from '@pixmiao/model-catalog/catalog-definitions'
-import { conversationProtocolOf } from '@pixmiao/model-catalog/request-validator'
+import {
+  conversationProtocolOf,
+  mappedMediaRole,
+} from '@pixmiao/model-catalog/request-validator'
 
 import {
   compileParts,
@@ -2162,7 +2165,7 @@ function sampleMedia(
 ): CatalogJson {
   const { kind, role: canvasRole, name, mime } = SAMPLE_FILE[material]
   const common: CatalogJson = {
-    role: draft.roleMap[canvasRole] || canvasRole,
+    role: mappedMediaRole(draft.roleMap, canvasRole),
     mimeType: mime,
     sizeBytes: 67,
     safeName: name,
