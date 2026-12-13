@@ -2,7 +2,7 @@
  * What the canvas generation panel shows for a model. Canvas Web renders it and the admin form previews it, so one rule
  * change takes effect in both; each side keeps its own controls and styles.
  */
-import { declaredDurations, declaresDuration, durationRangeForQuality, sourceVideoBilledSeconds, sourceVideoLengthProblem, audioSlotsOf, hintAccepts, numberOptionRangeIssue, textOptionMaxLengthAccepts, videoDepthOperation, videoQualityShortEdge, videoToolOperation, videoUpscaleOperation, videoUpscaleTierBlock } from "../request-validator/index.mjs";
+import { declaredDurations, declaresDuration, durationRangeForQuality, sourceVideoBilledSeconds, sourceVideoLengthProblem, audioSlotsOf, hintAccepts, numberOptionRangeIssue, optionLabelAccepts, textOptionMaxLengthAccepts, videoDepthOperation, videoQualityShortEdge, videoToolOperation, videoUpscaleOperation, videoUpscaleTierBlock } from "../request-validator/index.mjs";
 
 const object = (value) => (value && typeof value === "object" && !Array.isArray(value) ? value : {});
 const stringList = (value) => (Array.isArray(value) ? value.filter((entry) => typeof entry === "string") : []);
@@ -146,7 +146,7 @@ export function generationPanelRules(input) {
     transparentNeedsSingleAlphaImage: schema.backgroundInput === "singleAlphaImage",
     modelOptions: modelOptionsFromSchema(schema),
     // What an audio model's prompt is called and what each reference audio is for (AUDIO-EMOTION-001).
-    promptLabel: input?.capability === "audio.generate" && typeof schema.promptLabel === "string" ? schema.promptLabel : undefined,
+    promptLabel: input?.capability === "audio.generate" && optionLabelAccepts(schema.promptLabel) ? schema.promptLabel : undefined,
     audioSlots: input?.capability === "audio.generate" ? audioSlotsOf(limits) : [],
     optionDefaults: Object.fromEntries(modelOptionsFromSchema(schema).map((option) => [option.key, defaults[option.key]])),
     batchOptions: modelBatchOptions(schema),
