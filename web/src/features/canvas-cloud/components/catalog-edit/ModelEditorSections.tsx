@@ -1612,9 +1612,11 @@ export function ModelReferenceSection(
                   if (text && row[1] === 'supportsImageReference' && !next) {
                     set(['paramSchema', 'imageInputTokens'], undefined)
                   }
-                  // An audio model names its audios only while it takes audio (AUDIO-EMOTION-001).
+                  // An audio model names and requires its audios only while it takes audio (AUDIO-EMOTION-001); the
+                  // Catalog check refuses a minimum on a model that refuses audio.
                   if (audio && row[1] === 'supportsAudioReference' && !next) {
                     set(['referenceLimits', 'audioSlots'], undefined)
+                    set(['referenceLimits', 'minAudioReferences'], undefined)
                   }
                 }}
               />

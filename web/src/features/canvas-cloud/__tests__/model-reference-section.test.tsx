@@ -407,6 +407,11 @@ describe('audio slots', () => {
       screen.getByRole('switch', { name: 'Audio reference' })
     )
     expect(calls).toContainEqual([['referenceLimits', 'audioSlots'], undefined])
+    // The minimum the slots wrote goes too: a model that takes no audio cannot require one.
+    expect(calls).toContainEqual([
+      ['referenceLimits', 'minAudioReferences'],
+      undefined,
+    ])
   })
 
   it('are not offered to an audio model without reference audio', () => {

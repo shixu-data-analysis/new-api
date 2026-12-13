@@ -146,8 +146,8 @@ describe('a text option in the model form', () => {
   })
 })
 
-// AUDIO-EMOTION-001: a number option's range and default, and the reference audios an emotion reference needs.
-describe('a number option and an emotion reference in the model form', () => {
+// AUDIO-EMOTION-001: a number option's range and default, and the slots that name an audio model's reference audios.
+describe('a number option and audio slots in the model form', () => {
   const slider = {
     type: 'number',
     label: 'Strength',
