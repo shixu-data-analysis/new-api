@@ -63,7 +63,7 @@ type RoleMap = Record<string, string>
 export const MEDIA_TEMPLATES: Record<string, (roles: RoleMap) => unknown> = {
   promptOptional: () => OMIT_EMPTY(REF('request.prompt')),
   imageOne: (roles) =>
-    BY_ROLE('mediaUrlByRole', roles['image-reference'] || 'image-reference'),
+    BY_ROLE('mediaUrlByRole', mappedMediaRole(roles, 'image-reference')),
   messages: () => [{ role: 'user', content: REF('request.prompt') }],
   negativePrompt: () => OMIT_EMPTY(REF('request.negativePrompt')),
   orientation: () => ({
@@ -82,11 +82,11 @@ export const MEDIA_TEMPLATES: Record<string, (roles: RoleMap) => unknown> = {
   videos: () => LIST('media.videos'),
   audios: () => LIST('media.audios'),
   imagesByRole: (roles) =>
-    BY_ROLE('mediaUrlsByRole', roles['image-reference'] || 'image-reference'),
+    BY_ROLE('mediaUrlsByRole', mappedMediaRole(roles, 'image-reference')),
   firstFrame: (roles) =>
-    BY_ROLE('mediaUrlByRole', roles['first-frame'] || 'first-frame'),
+    BY_ROLE('mediaUrlByRole', mappedMediaRole(roles, 'first-frame')),
   lastFrame: (roles) =>
-    BY_ROLE('mediaUrlByRole', roles['last-frame'] || 'last-frame'),
+    BY_ROLE('mediaUrlByRole', mappedMediaRole(roles, 'last-frame')),
 }
 
 const POLICY_KEYS: Record<string, string> = {
