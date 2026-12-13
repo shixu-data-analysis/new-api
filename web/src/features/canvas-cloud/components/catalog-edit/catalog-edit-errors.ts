@@ -135,6 +135,18 @@ function catalogDefinitionMessage(message: string, t: TFunction): string {
       () => t('It must be a non-negative integer'),
     ],
     [/must be a positive number/, () => t('It must be a positive number')],
+    // A text model takes images only with what one image counts and how many it takes (TEXT-IMAGE-INPUT-001).
+    [
+      /supportsImageReference: true and imageInputTokens together/,
+      () =>
+        t(
+          'Fill in the input Tokens per reference image, or turn image references off'
+        ),
+    ],
+    [
+      /takes images and must declare maxImageReferences/,
+      () => t('A text model that takes images must set the most images'),
+    ],
     // A material the model takes reaches the upstream only when its Profile sends it (modelMediaDeliveryIssue,
     // TEXT-IMAGE-INPUT-001).
     [
@@ -289,6 +301,12 @@ export function catalogErrorField(
   }
   if (/minPromptCharacters/.test(text)) {
     return 'referenceLimits.minPromptCharacters'
+  }
+  if (/imageInputTokens together/.test(text)) {
+    return 'paramSchema.imageInputTokens'
+  }
+  if (/takes images and must declare maxImageReferences/.test(text)) {
+    return 'referenceLimits.maxImageReferences'
   }
   const sentKind = /takes (image|video|audio) references, but/.exec(text)?.[1]
   if (sentKind) {

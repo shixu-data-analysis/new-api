@@ -267,3 +267,52 @@ describe('an audio model', () => {
     expect(screen.queryByLabelText('Fewest Audio')).not.toBeInTheDocument()
   })
 })
+
+// TEXT-IMAGE-TOKENS-EDIT-001: a text model that takes images sets what one image counts in the form.
+describe('a text model that takes images', () => {
+  function textModel(
+    referenceLimits: Record<string, unknown>,
+    paramSchema: Record<string, unknown> = {}
+  ) {
+    return {
+      capability: 'chat.generate',
+      release: { publicInteraction: { referenceLimits, paramSchema } },
+    } as unknown as CatalogModelDefinition
+  }
+
+  it('sets the input Tokens per reference image while image references are on', () => {
+    const calls: Array<[string[], unknown]> = []
+    renderSection(
+      textModel({ supportsImageReference: true }, { imageInputTokens: 1600 }),
+      { reference: true },
+      (path, value) => calls.push([path, value])
+    )
+    const field = screen.getByLabelText('Input Tokens per reference image')
+    expect(field).toHaveValue(1600)
+    fireEvent.change(field, { target: { value: '2000' } })
+    expect(calls.at(-1)).toEqual([['paramSchema', 'imageInputTokens'], 2000])
+  })
+
+  it('hides the field while image references are off', () => {
+    renderSection(textModel({}), { reference: true })
+    expect(
+      screen.queryByLabelText('Input Tokens per reference image')
+    ).not.toBeInTheDocument()
+  })
+
+  it('removes the input Tokens per reference image when image references are turned off', async () => {
+    const calls: Array<[string[], unknown]> = []
+    renderSection(
+      textModel({ supportsImageReference: true }, { imageInputTokens: 1600 }),
+      { reference: true },
+      (path, value) => calls.push([path, value])
+    )
+    await userEvent.click(
+      screen.getByRole('switch', { name: 'Image reference' })
+    )
+    expect(calls).toEqual([
+      [['referenceLimits', 'supportsImageReference'], false],
+      [['paramSchema', 'imageInputTokens'], undefined],
+    ])
+  })
+})

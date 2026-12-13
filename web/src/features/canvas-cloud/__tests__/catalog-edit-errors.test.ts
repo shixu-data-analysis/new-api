@@ -126,4 +126,24 @@ describe('catalog check messages an administrator can cause', () => {
       )
     }
   )
+
+  // TEXT-IMAGE-TOKENS-EDIT-001: the shared validator's text image messages point to their fields.
+  it.each([
+    [
+      'Model ds.chat must declare supportsImageReference: true and imageInputTokens together',
+      'Fill in the input Tokens per reference image, or turn image references off',
+      'paramSchema.imageInputTokens',
+    ],
+    [
+      'Model ds.chat takes images and must declare maxImageReferences',
+      'A text model that takes images must set the most images',
+      'referenceLimits.maxImageReferences',
+    ],
+  ])(
+    'explains a text image refusal on its field: %s',
+    (message, text, field) => {
+      expect(catalogEditErrorText({ message }, t)).toBe(text)
+      expect(catalogErrorField({ message })).toBe(field)
+    }
+  )
 })

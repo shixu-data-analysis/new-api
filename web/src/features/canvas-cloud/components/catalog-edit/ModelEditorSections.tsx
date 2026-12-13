@@ -1557,7 +1557,13 @@ export function ModelReferenceSection(
               <SwitchField
                 label={t('{{name}} reference', { name: row[0] })}
                 checked={limits[row[1]] === true}
-                onChange={(next) => set(['referenceLimits', row[1]], next)}
+                onChange={(next) => {
+                  set(['referenceLimits', row[1]], next)
+                  // A text model declares what one image counts only while it takes images (TEXT-IMAGE-INPUT-001).
+                  if (text && row[1] === 'supportsImageReference' && !next) {
+                    set(['paramSchema', 'imageInputTokens'], undefined)
+                  }
+                }}
               />
             ),
           },
@@ -1860,6 +1866,20 @@ export function ModelReferenceSection(
             {t('Reference materials')}
           </p>
           {table}
+          {text && limits.supportsImageReference === true ? (
+            <NumberField
+              label={t('Input Tokens per reference image')}
+              help={t(
+                'Required. A text request holds this many input Tokens for each image: the most one image of any size counts at this model.'
+              )}
+              value={interactionOf(draft).paramSchema.imageInputTokens}
+              error={fieldError(errors, ['paramSchema', 'imageInputTokens'])}
+              was={was(['paramSchema', 'imageInputTokens'])}
+              onChange={(next) =>
+                set(['paramSchema', 'imageInputTokens'], next)
+              }
+            />
+          ) : null}
           {text || audio ? null : (
             <>
               {number(
