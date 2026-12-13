@@ -122,6 +122,11 @@ export function durationOptions(schema, quality) {
   return { values, discrete: false };
 }
 
+/** A number option's value with as many decimals as its step, so 0.6 on a 0.1 step reads "0.6" and 1 reads "1.0". */
+export function numberOptionValueLabel(option, value) {
+  return value.toFixed(String(option.step).split(".")[1]?.length ?? 0);
+}
+
 export function generationPanelRules(input) {
   const schema = object(input?.paramSchema);
   const defaults = object(input?.defaultParams);

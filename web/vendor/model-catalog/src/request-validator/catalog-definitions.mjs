@@ -1,5 +1,5 @@
 /** Catalog definition rules shared by the repository check and Cloud. */
-import { collapsePromptWhitespaceIssue, rewriteFramePromptReferencesIssue, MAX_INPUT_TIERS, CONVERSATION_PROTOCOLS, conversationProtocolOf, defaultParamsIssues, credentialHeaderName, idempotencyHeaderIssue, imageTokenEstimateIssue, isAspectRatio, isPromptReferenceFormat, profileStatesIssue, videoTokenEstimateIssue, VIDEO_ESTIMATE_METHODS, IMAGE_OUTPUT_ESTIMATE_METHODS, IMAGE_REFERENCE_ESTIMATE_METHODS, PROMPT_TOKENIZERS, REQUEST_VALIDATOR_DURATION_FIELDS, REQUEST_VALIDATOR_MEDIA_CONSTRAINT_FIELDS, REQUEST_VALIDATOR_OPTION_FIELDS, REQUEST_VALIDATOR_OPTION_TYPES, REQUEST_VALIDATOR_OPTION_VALUE_FIELDS, REQUEST_VALIDATOR_PARAM_SCHEMA_FIELDS, REQUEST_VALIDATOR_REFERENCE_LIMIT_FIELDS, TOKEN_USAGE_CATEGORIES, videoQualityShortEdge, videoToolOperation, modelTakesMedia, OPTION_LABEL_MAX_LENGTH, TEXT_OPTION_MAX_LENGTH, optionLabelAccepts, textOptionAccepts, textOptionMaxLengthAccepts, numberOptionAccepts, numberOptionRangeIssue, audioSlotsIssue, HINT_MAX_LENGTH, hintAccepts } from "./index.mjs";
+import { collapsePromptWhitespaceIssue, rewriteFramePromptReferencesIssue, MAX_INPUT_TIERS, CONVERSATION_PROTOCOLS, conversationProtocolOf, defaultParamsIssues, credentialHeaderName, idempotencyHeaderIssue, imageTokenEstimateIssue, isAspectRatio, isPromptReferenceFormat, profileStatesIssue, videoTokenEstimateIssue, VIDEO_ESTIMATE_METHODS, IMAGE_OUTPUT_ESTIMATE_METHODS, IMAGE_REFERENCE_ESTIMATE_METHODS, PROMPT_TOKENIZERS, REQUEST_VALIDATOR_DURATION_FIELDS, REQUEST_VALIDATOR_MEDIA_CONSTRAINT_FIELDS, REQUEST_VALIDATOR_OPTION_FIELDS, REQUEST_VALIDATOR_OPTION_TYPES, REQUEST_VALIDATOR_OPTION_VALUE_FIELDS, REQUEST_VALIDATOR_PARAM_SCHEMA_FIELDS, REQUEST_VALIDATOR_REFERENCE_LIMIT_FIELDS, TOKEN_USAGE_CATEGORIES, videoQualityShortEdge, videoToolOperation, modelTakesMedia, OPTION_LABEL_MAX_LENGTH, TEXT_OPTION_MAX_LENGTH, optionLabelAccepts, textOptionAccepts, textOptionMaxLengthAccepts, numberOptionAccepts, numberOptionRangeIssue, audioSlotsIssue, audioSlotsOf, HINT_MAX_LENGTH, hintAccepts } from "./index.mjs";
 
 const ID = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
 const PROFILE_ID = /^[a-z0-9]+(?:[.-][a-z0-9]+)*$/;
@@ -980,6 +980,18 @@ function listedMedia(template, found = new Set()) {
   return found;
 }
 
+const MEDIA_ROLE_READERS = ["mediaUrlByRole", "mediaUrlsByRole", "mediaItemsByRole"];
+
+// The literal roles a template reads its materials by.
+function readMediaRoles(template, found = new Set()) {
+  if (Array.isArray(template)) for (const item of template) readMediaRoles(item, found);
+  else if (template && typeof template === "object") {
+    if (MEDIA_ROLE_READERS.includes(template.$call) && Array.isArray(template.args) && typeof template.args[1] === "string") found.add(template.args[1]);
+    for (const value of Object.values(template)) readMediaRoles(value, found);
+  }
+  return found;
+}
+
 /**
  * Why a model's Profile cannot send a material kind the model declares it takes, or undefined. The Quote passes such a
  * request; without a delivery the Executor fails it after the Quote (MEDIA_DELIVERY_UNCONFIGURED, as a text model with
@@ -993,6 +1005,12 @@ export function modelMediaDeliveryIssue(capability, referenceLimits, profile) {
     if (!profile?.advanced?.media?.[kind]?.delivery) return `takes ${kind} references, but its Profile ${profile?.id}@${profile?.version} declares no advanced.media.${kind}.delivery`;
     if (!sent.some((ref) => ref === `media.${kind}s` || ref.startsWith(`media.${kind}s.`))) return `takes ${kind} references, but the submit request of its Profile ${profile?.id}@${profile?.version} sends no media.${kind}s`;
   }
+  // Each audio carries its slot's role (AUDIO-EMOTION-001). A Profile that reads audios by role and misses one drops
+  // that audio after the Quote; one that sends the list as a whole sends every audio.
+  const read = readMediaRoles([request.body, request.bodyWithImages, request.query]);
+  const roleMap = profile?.advanced?.media?.roleMap ?? {};
+  const unread = read.size === 0 ? undefined : audioSlotsOf(referenceLimits).find((slot) => !read.has(roleMap[slot.role] ?? slot.role));
+  if (unread) return `declares the audio slot ${unread.role}, but the submit request of its Profile ${profile?.id}@${profile?.version} reads no audio with that role`;
   return undefined;
 }
 

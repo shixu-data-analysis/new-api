@@ -74,6 +74,8 @@ export function audioSlotsIssue(limits, capability) {
   if (unfit >= 0) return { kind: "shape", message: `audioSlots[${unfit}] must have a role of lowercase letters, digits and hyphens starting with a letter, a label of at most ${OPTION_LABEL_MAX_LENGTH} characters, a boolean required and an optional hint of at most ${HINT_MAX_LENGTH} characters, and nothing else` };
   if (new Set(slots.map((slot) => slot.role)).size < slots.length) return { kind: "shape", message: "audioSlots must not repeat a role" };
   if (slots.some((slot, index) => slot.required && index > 0 && !slots[index - 1].required)) return { kind: "order", message: "audioSlots must list the required slots first" };
+  // The n-th audio fills the n-th slot, so a second optional slot could not be filled without the first.
+  if (slots.filter((slot) => !slot.required).length > 1) return { kind: "optional", message: "audioSlots may have at most one optional slot" };
   const required = slots.filter((slot) => slot.required).length;
   if (value.supportsAudioReference !== true || (value.minAudioReferences ?? 0) !== required || value.maxAudioReferences !== slots.length) {
     return { kind: "counts", required, count: slots.length, message: `audioSlots needs supportsAudioReference, minAudioReferences equal to the required slots (${required}) and maxAudioReferences equal to the slots (${slots.length})` };

@@ -46,6 +46,8 @@ export declare function videoModeSupported(mode: VideoReferenceMode, limits: { s
 export declare function modelOptionsFromSchema(schema: unknown): ModelOption[];
 export declare function modelBatchOptions(schema: unknown): number[];
 export declare function durationOptions(schema: unknown, quality?: unknown): { values: number[]; discrete: boolean };
+/** A number option's value with as many decimals as its step, so 0.6 on a 0.1 step reads "0.6" and 1 reads "1.0". */
+export declare function numberOptionValueLabel(option: { step: number }, value: number): string;
 export declare function generationPanelRules(input: GenerationPanelInput): GenerationPanelRules;
 export type VideoUpscaleSource = { width?: number | null; height?: number | null; durationMs?: number | null };
 export type VideoUpscaleTier = { quality: string; block?: "BELOW_SOURCE" | "SAME_AS_SOURCE"; outputSize: { width: number; height: number } | null; sameSize: boolean };
