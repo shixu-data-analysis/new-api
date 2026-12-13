@@ -44,12 +44,13 @@ function issuesOf(
   option: Record<string, unknown>,
   emotion: unknown = 'calm',
   referenceLimits: Record<string, unknown> = {},
-  paramSchema: Record<string, unknown> = {}
+  paramSchema: Record<string, unknown> = {},
+  capability = 'audio.generate'
 ) {
   const draft = {
     productKey: 'test.audio.voice',
     displayName: 'Test audio',
-    capability: 'audio.generate',
+    capability,
     release: {
       channelId: '',
       execution: { providerModel: { modelId: 'test-audio' } },
@@ -210,6 +211,7 @@ describe('a number option and an emotion reference in the model form', () => {
       [voice, { ...emotion, role: 'voice' }],
       [voice, { ...emotion, label: '' }],
       [voice, { ...emotion, hint: 'x'.repeat(101) }],
+      [voice, { ...emotion, required: 'yes' }],
     ]) {
       expect(issue({ ...on, audioSlots })).toBe(incomplete)
     }
@@ -232,6 +234,15 @@ describe('a number option and an emotion reference in the model form', () => {
       })
     ).toBe(counts)
     expect(issue({ minAudioReferences: 0 })).toBeUndefined()
+    // The Catalog check refuses slots on another kind of model; so does the form.
+    const video = issuesOf(
+      slider,
+      0.6,
+      { ...on, audioSlots: [voice, emotion] },
+      {},
+      'video.generate'
+    )
+    expect(video[key]).toBe('Only an audio model names its reference audios')
   })
 
   it("checks an option's hint and an audio model's prompt name", () => {

@@ -11468,6 +11468,7 @@
     "Optional. What each reference audio is for, in order, such as a voice and then an emotion; the user drags the audios into order. Required slots come first. The fewest and most reference audios follow the slots.": "Tùy chọn. Công dụng của từng âm thanh tham chiếu theo thứ tự, ví dụ giọng rồi đến cảm xúc; người dùng kéo để sắp xếp âm thanh. Vị trí bắt buộc đứng trước. Số âm thanh tham chiếu tối thiểu và tối đa theo các vị trí.",
     "Give each slot its own role of lowercase letters, digits and hyphens, a name of at most {{max}} characters, and a hint of at most {{hint}} characters": "Mỗi vị trí cần một vai trò riêng gồm chữ thường, chữ số và dấu gạch nối, tên tối đa {{max}} ký tự và gợi ý tối đa {{hint}} ký tự",
     "List the required slots first": "Đặt các vị trí bắt buộc lên trước",
+    "Only an audio model names its reference audios": "Chỉ mô hình âm thanh mới đặt được vị trí âm thanh",
     "Take reference audio, with the fewest reference audios at the required slots ({{required}}) and the most at the slots ({{count}})": "Bật âm thanh tham chiếu, với số tối thiểu bằng số vị trí bắt buộc ({{required}}) và số tối đa bằng số vị trí ({{count}})",
     "Prompt name on the canvas": "Tên prompt trên canvas",
     "Optional. What the canvas calls this prompt, such as the line to read, in its placeholder and in what the run button asks for.": "Tùy chọn. Tên canvas dùng cho prompt này, ví dụ lời thoại cần đọc, trong chữ gợi ý của ô nhập và trong yêu cầu của nút chạy.",

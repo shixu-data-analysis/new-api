@@ -11468,6 +11468,7 @@
     "Optional. What each reference audio is for, in order, such as a voice and then an emotion; the user drags the audios into order. Required slots come first. The fewest and most reference audios follow the slots.": "可選。依序說明每段參考音訊的用途，例如先音色、再情緒；使用者拖動音訊調整順序。必需的槽位排在前面。參考音訊的最少和最多數量隨槽位確定。",
     "Give each slot its own role of lowercase letters, digits and hyphens, a name of at most {{max}} characters, and a hint of at most {{hint}} characters": "每個槽位要有不重複的角色（小寫字母、數字和連字號），名稱最多 {{max}} 個字元，說明最多 {{hint}} 個字元",
     "List the required slots first": "必需的槽位要排在前面",
+    "Only an audio model names its reference audios": "只有音訊模型才能設定音訊槽位",
     "Take reference audio, with the fewest reference audios at the required slots ({{required}}) and the most at the slots ({{count}})": "需要開啟參考音訊，最少數量等於必需槽位數（{{required}}），最多數量等於槽位數（{{count}}）",
     "Prompt name on the canvas": "畫布上的提示詞名稱",
     "Optional. What the canvas calls this prompt, such as the line to read, in its placeholder and in what the run button asks for.": "可選。畫布上對這段提示詞的稱呼，例如「要朗讀的台詞」，用於輸入框的預留文字和執行按鈕的提示。",

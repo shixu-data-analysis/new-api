@@ -1,5 +1,5 @@
 /** Catalog definition rules shared by the repository check and Cloud. */
-import { collapsePromptWhitespaceIssue, rewriteFramePromptReferencesIssue, MAX_INPUT_TIERS, CONVERSATION_PROTOCOLS, conversationProtocolOf, defaultParamsIssues, credentialHeaderName, idempotencyHeaderIssue, imageTokenEstimateIssue, isAspectRatio, isPromptReferenceFormat, profileStatesIssue, videoTokenEstimateIssue, VIDEO_ESTIMATE_METHODS, IMAGE_OUTPUT_ESTIMATE_METHODS, IMAGE_REFERENCE_ESTIMATE_METHODS, PROMPT_TOKENIZERS, REQUEST_VALIDATOR_DURATION_FIELDS, REQUEST_VALIDATOR_MEDIA_CONSTRAINT_FIELDS, REQUEST_VALIDATOR_OPTION_FIELDS, REQUEST_VALIDATOR_OPTION_TYPES, REQUEST_VALIDATOR_OPTION_VALUE_FIELDS, REQUEST_VALIDATOR_PARAM_SCHEMA_FIELDS, REQUEST_VALIDATOR_REFERENCE_LIMIT_FIELDS, TOKEN_USAGE_CATEGORIES, videoQualityShortEdge, videoToolOperation, modelTakesMedia, OPTION_LABEL_MAX_LENGTH, TEXT_OPTION_MAX_LENGTH, optionLabelAccepts, textOptionAccepts, textOptionMaxLengthAccepts, numberOptionAccepts, numberOptionRangeIssue, AUDIO_SLOT_FIELDS, audioSlotRoleAccepts, HINT_MAX_LENGTH, hintAccepts } from "./index.mjs";
+import { collapsePromptWhitespaceIssue, rewriteFramePromptReferencesIssue, MAX_INPUT_TIERS, CONVERSATION_PROTOCOLS, conversationProtocolOf, defaultParamsIssues, credentialHeaderName, idempotencyHeaderIssue, imageTokenEstimateIssue, isAspectRatio, isPromptReferenceFormat, profileStatesIssue, videoTokenEstimateIssue, VIDEO_ESTIMATE_METHODS, IMAGE_OUTPUT_ESTIMATE_METHODS, IMAGE_REFERENCE_ESTIMATE_METHODS, PROMPT_TOKENIZERS, REQUEST_VALIDATOR_DURATION_FIELDS, REQUEST_VALIDATOR_MEDIA_CONSTRAINT_FIELDS, REQUEST_VALIDATOR_OPTION_FIELDS, REQUEST_VALIDATOR_OPTION_TYPES, REQUEST_VALIDATOR_OPTION_VALUE_FIELDS, REQUEST_VALIDATOR_PARAM_SCHEMA_FIELDS, REQUEST_VALIDATOR_REFERENCE_LIMIT_FIELDS, TOKEN_USAGE_CATEGORIES, videoQualityShortEdge, videoToolOperation, modelTakesMedia, OPTION_LABEL_MAX_LENGTH, TEXT_OPTION_MAX_LENGTH, optionLabelAccepts, textOptionAccepts, textOptionMaxLengthAccepts, numberOptionAccepts, numberOptionRangeIssue, audioSlotsIssue, HINT_MAX_LENGTH, hintAccepts } from "./index.mjs";
 
 const ID = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
 const PROFILE_ID = /^[a-z0-9]+(?:[.-][a-z0-9]+)*$/;
@@ -711,28 +711,6 @@ function validateVideoToolModel(productKey, capability, interaction, operation) 
   if (limits.maxTotalAudioVideoDurationMs !== undefined) fail(`${location}; it must not set referenceLimits.maxTotalAudioVideoDurationMs, since durationRange limits the source's length`);
 }
 
-// Audio slots name what each reference audio is for, in order (AUDIO-EMOTION-001). The canvas fills them in order, so the
-// required ones come first, and the audio counts are the slots': the required ones at least, all of them at most.
-function validateAudioSlots(limits, location) {
-  const slotsLocation = `${location}.audioSlots`;
-  const slots = array(limits.audioSlots, slotsLocation, 1);
-  slots.forEach((rawSlot, index) => {
-    const slotLocation = `${slotsLocation}[${index}]`;
-    const slot = object(rawSlot, slotLocation);
-    exactKeys(slot, AUDIO_SLOT_FIELDS, slotLocation);
-    if (!audioSlotRoleAccepts(slot.role)) fail(`${slotLocation}.role must be a role of lowercase letters, digits and hyphens, starting with a letter`);
-    if (!optionLabelAccepts(slot.label)) fail(`${slotLocation}.label must be a non-empty string of at most ${OPTION_LABEL_MAX_LENGTH} characters`);
-    if (typeof slot.required !== "boolean") fail(`${slotLocation}.required must be a boolean`);
-    if (slot.hint !== undefined && !hintAccepts(slot.hint)) fail(`${slotLocation}.hint must be a non-empty string of at most ${HINT_MAX_LENGTH} characters`);
-    if (slot.required && index > 0 && !slots[index - 1].required) fail(`${slotsLocation} must list the required slots first`);
-  });
-  unique(slots, (slot) => slot.role, `${slotsLocation} role`);
-  const required = slots.filter((slot) => slot.required).length;
-  if (limits.supportsAudioReference !== true || (limits.minAudioReferences ?? 0) !== required || limits.maxAudioReferences !== slots.length) {
-    fail(`${slotsLocation} needs supportsAudioReference, minAudioReferences equal to the required slots (${required}) and maxAudioReferences equal to the slots (${slots.length})`);
-  }
-}
-
 const SOURCE_LENGTH_MEDIA_FIELDS = ["minDurationMs", "maxDurationMs", "maxTotalDurationMs", "totalDurationWithinOutput", "maxTotalDurationWithOutputMs"];
 
 function validateReferenceLimits(raw, location) {
@@ -777,7 +755,9 @@ function validateReferenceLimits(raw, location) {
   if (limits.minPromptCharacters !== undefined && limits.maxPromptCharacters !== undefined && limits.minPromptCharacters > limits.maxPromptCharacters) {
     fail(`${location}.minPromptCharacters must not exceed maxPromptCharacters`);
   }
-  if (limits.audioSlots !== undefined) validateAudioSlots(limits, location);
+  // Audio slots name what each reference audio is for, in order (AUDIO-EMOTION-001).
+  const slotsIssue = audioSlotsIssue(limits);
+  if (slotsIssue) fail(`${location}.${slotsIssue.message}`);
   for (const kind of ["Image", "Audio"]) {
     if (limits[`min${kind}References`] !== undefined && limits[`max${kind}References`] !== undefined && limits[`min${kind}References`] > limits[`max${kind}References`]) {
       fail(`${location}.min${kind}References must not exceed max${kind}References`);
@@ -856,7 +836,8 @@ function validateModelShape(raw, location) {
   const paramSchema = validateParamSchema(interaction.paramSchema, `${name}.publicInteraction.paramSchema`, value.capability);
   if (defaultParams.sizeMap !== undefined) validateSizeMapShape(defaultParams.sizeMap, `${name}.publicInteraction.defaultParams.sizeMap`);
   validateReferenceLimits(interaction.referenceLimits, `${name}.publicInteraction.referenceLimits`);
-  if (interaction.referenceLimits.audioSlots !== undefined && value.capability !== "audio.generate") fail(`${name}.publicInteraction.referenceLimits.audioSlots is only for audio.generate models`);
+  const slotsIssue = audioSlotsIssue(interaction.referenceLimits, value.capability);
+  if (slotsIssue) fail(`${name}.publicInteraction.referenceLimits.${slotsIssue.message}`);
   const promptMinimum = promptMinimumIssue(interaction.referenceLimits, `${name}.publicInteraction.referenceLimits`);
   if (promptMinimum) fail(promptMinimum);
   if (paramSchema.options !== undefined) validateOptionShapes(paramSchema.options, `${name}.publicInteraction.paramSchema.options`);

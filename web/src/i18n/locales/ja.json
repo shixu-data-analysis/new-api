@@ -11468,6 +11468,7 @@
     "Optional. What each reference audio is for, in order, such as a voice and then an emotion; the user drags the audios into order. Required slots come first. The fewest and most reference audios follow the slots.": "任意。各リファレンス音声の用途を順番に指定します（例：声色、次に感情）。ユーザーはドラッグで順番を入れ替えます。必須スロットを先に並べます。リファレンス音声の最小数と最大数はスロットに合わせて決まります。",
     "Give each slot its own role of lowercase letters, digits and hyphens, a name of at most {{max}} characters, and a hint of at most {{hint}} characters": "各スロットに重複しないロール（小文字・数字・ハイフン）、{{max}} 文字以内の名前、{{hint}} 文字以内の説明を入力してください",
     "List the required slots first": "必須スロットを先に並べてください",
+    "Only an audio model names its reference audios": "音声スロットを設定できるのは音声モデルだけです",
     "Take reference audio, with the fewest reference audios at the required slots ({{required}}) and the most at the slots ({{count}})": "リファレンス音声を有効にし、最小数を必須スロット数（{{required}}）、最大数をスロット数（{{count}}）にしてください",
     "Prompt name on the canvas": "キャンバス上のプロンプト名",
     "Optional. What the canvas calls this prompt, such as the line to read, in its placeholder and in what the run button asks for.": "任意。キャンバスでのこのプロンプトの呼び名（例：読み上げるセリフ）。入力欄のプレースホルダーと実行ボタンの案内に使います。",

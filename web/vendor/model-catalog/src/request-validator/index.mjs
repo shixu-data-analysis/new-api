@@ -48,9 +48,37 @@ export const REQUEST_VALIDATOR_REFERENCE_LIMIT_FIELDS = Object.freeze([
 export const AUDIO_REFERENCE_ROLE = "audio-reference";
 /** The fields of one audio slot: the role its audio is sent with, its name on the canvas, whether it must be filled, a hint. */
 export const AUDIO_SLOT_FIELDS = Object.freeze(["role", "label", "required", "hint"]);
-/** A slot's role, the inputRole its audio carries: lowercase letters, digits and hyphens, starting with a letter. */
-export function audioSlotRoleAccepts(role) {
-  return typeof role === "string" && /^[a-z][a-z0-9-]{0,63}$/.test(role);
+// One slot: a role (the inputRole its audio carries: lowercase letters, digits and hyphens, starting with a letter), a
+// label, whether it is required, an optional hint, and nothing else.
+function audioSlotAccepts(slot) {
+  return Boolean(slot) && typeof slot === "object" && !Array.isArray(slot)
+    && Object.keys(slot).every((key) => AUDIO_SLOT_FIELDS.includes(key))
+    && typeof slot.role === "string" && /^[a-z][a-z0-9-]{0,63}$/.test(slot.role)
+    && optionLabelAccepts(slot.label) && typeof slot.required === "boolean"
+    && (slot.hint === undefined || hintAccepts(slot.hint));
+}
+/**
+ * Why a model's audio slots break the Catalog rule, or undefined when it declares none or keeps the rule. The canvas fills
+ * the slots in order, so the required ones come first, and the audio counts are the slots': the required ones at least,
+ * all of them at most. kind: "capability" (given a capability, the model is not an audio model), "shape" (no slots, a
+ * slot that is not one, or a role twice), "order" or "counts". The Catalog check reports the message; the admin form
+ * names the kind in its own words.
+ */
+export function audioSlotsIssue(limits, capability) {
+  const value = object(limits);
+  const slots = value.audioSlots;
+  if (slots === undefined) return undefined;
+  if (capability !== undefined && capability !== "audio.generate") return { kind: "capability", message: "audioSlots is only for audio.generate models" };
+  if (!Array.isArray(slots) || slots.length === 0) return { kind: "shape", message: "audioSlots must list at least one slot" };
+  const unfit = slots.findIndex((slot) => !audioSlotAccepts(slot));
+  if (unfit >= 0) return { kind: "shape", message: `audioSlots[${unfit}] must have a role of lowercase letters, digits and hyphens starting with a letter, a label of at most ${OPTION_LABEL_MAX_LENGTH} characters, a boolean required and an optional hint of at most ${HINT_MAX_LENGTH} characters, and nothing else` };
+  if (new Set(slots.map((slot) => slot.role)).size < slots.length) return { kind: "shape", message: "audioSlots must not repeat a role" };
+  if (slots.some((slot, index) => slot.required && index > 0 && !slots[index - 1].required)) return { kind: "order", message: "audioSlots must list the required slots first" };
+  const required = slots.filter((slot) => slot.required).length;
+  if (value.supportsAudioReference !== true || (value.minAudioReferences ?? 0) !== required || value.maxAudioReferences !== slots.length) {
+    return { kind: "counts", required, count: slots.length, message: `audioSlots needs supportsAudioReference, minAudioReferences equal to the required slots (${required}) and maxAudioReferences equal to the slots (${slots.length})` };
+  }
+  return undefined;
 }
 /**
  * The audio slots a model declares in referenceLimits.audioSlots (AUDIO-EMOTION-001): what each reference audio is for, in

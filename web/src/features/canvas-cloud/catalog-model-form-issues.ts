@@ -10,7 +10,8 @@ License, or (at your option) any later version.
 // without being opened is checked before the page publishes it.
 import { PROMPT_GUIDE_MAX_CHARACTERS } from '@pixmiao/model-catalog/catalog-definitions'
 import {
-  audioSlotRoleAccepts,
+  type AudioSlotsIssue,
+  audioSlotsIssue,
   defaultParamsIssues,
   HINT_MAX_LENGTH,
   hintAccepts,
@@ -312,50 +313,13 @@ export function modelFormIssues(
       { max: OPTION_LABEL_MAX_LENGTH }
     )
   }
-  const limits = interaction.referenceLimits
-  if (limits.audioSlots !== undefined) {
-    const slots = (
-      Array.isArray(limits.audioSlots) ? limits.audioSlots : []
-    ) as Array<{
-      role?: unknown
-      label?: unknown
-      required?: unknown
-      hint?: unknown
-    }>
-    const required = slots.filter((slot) => slot.required === true).length
-    const incomplete =
-      slots.length === 0 ||
-      new Set(slots.map((slot) => slot.role)).size < slots.length ||
-      slots.some(
-        (slot) =>
-          !audioSlotRoleAccepts(slot.role) ||
-          !optionLabelAccepts(slot.label) ||
-          (slot.hint !== undefined && !hintAccepts(slot.hint))
-      )
-    if (incomplete) {
-      found['referenceLimits.audioSlots'] = t(
-        'Give each slot its own role of lowercase letters, digits and hyphens, a name of at most {{max}} characters, and a hint of at most {{hint}} characters',
-        { max: OPTION_LABEL_MAX_LENGTH, hint: HINT_MAX_LENGTH }
-      )
-    } else if (
-      slots.some(
-        (slot, index) =>
-          slot.required === true &&
-          index > 0 &&
-          slots[index - 1].required !== true
-      )
-    ) {
-      found['referenceLimits.audioSlots'] = t('List the required slots first')
-    } else if (
-      limits.supportsAudioReference !== true ||
-      (limits.minAudioReferences ?? 0) !== required ||
-      limits.maxAudioReferences !== slots.length
-    ) {
-      found['referenceLimits.audioSlots'] = t(
-        'Take reference audio, with the fewest reference audios at the required slots ({{required}}) and the most at the slots ({{count}})',
-        { required, count: slots.length }
-      )
-    }
+  // The Catalog's audio slots rule, named here by the kind of problem it finds.
+  const slotsIssue = audioSlotsIssue(
+    interaction.referenceLimits,
+    draft.capability
+  )
+  if (slotsIssue) {
+    found['referenceLimits.audioSlots'] = audioSlotsMessage(slotsIssue, t)
   }
   // The shared request validator, as the Cloud checks a task; only worth reading once the form itself is complete.
   if (draft.capability !== 'chat.generate' && Object.keys(found).length === 0) {
@@ -381,4 +345,21 @@ export function modelFormIssues(
     })
   }
   return found
+}
+
+function audioSlotsMessage(issue: AudioSlotsIssue, t: TFunction): string {
+  if (issue.kind === 'counts') {
+    return t(
+      'Take reference audio, with the fewest reference audios at the required slots ({{required}}) and the most at the slots ({{count}})',
+      { required: issue.required, count: issue.count }
+    )
+  }
+  if (issue.kind === 'order') return t('List the required slots first')
+  if (issue.kind === 'capability') {
+    return t('Only an audio model names its reference audios')
+  }
+  return t(
+    'Give each slot its own role of lowercase letters, digits and hyphens, a name of at most {{max}} characters, and a hint of at most {{hint}} characters',
+    { max: OPTION_LABEL_MAX_LENGTH, hint: HINT_MAX_LENGTH }
+  )
 }

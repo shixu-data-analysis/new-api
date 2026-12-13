@@ -68,7 +68,10 @@ export declare const AUDIO_REFERENCE_ROLE: "audio-reference";
 /** One entry of referenceLimits.audioSlots: what a reference audio is for, in order (AUDIO-EMOTION-001). */
 export type AudioSlot = { role: string; label: string; required: boolean; hint?: string };
 export declare const AUDIO_SLOT_FIELDS: readonly string[];
-export declare function audioSlotRoleAccepts(role: unknown): role is string;
+export type AudioSlotsIssue =
+  | { kind: "capability" | "shape" | "order"; message: string }
+  | { kind: "counts"; required: number; count: number; message: string };
+export declare function audioSlotsIssue(referenceLimits: unknown, capability?: string): AudioSlotsIssue | undefined;
 /** The audio slots a model declares, or [] when it declares none or a malformed list. */
 export declare function audioSlotsOf(referenceLimits: unknown): AudioSlot[];
 export declare function resolveCatalogRequest(input?: { interaction?: CatalogInteraction; parameterBindings?: Record<string, unknown>; request?: Record<string, unknown> }): { request: Record<string, unknown>; issues: CatalogRequestValidationIssue[] };
