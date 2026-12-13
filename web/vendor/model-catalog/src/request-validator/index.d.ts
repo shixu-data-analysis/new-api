@@ -70,6 +70,8 @@ export type AudioSlot = { role: string; label: string; required: boolean; hint?:
 export type AudioSlotsIssue =
   | { kind: "capability" | "shape" | "order" | "optional"; message: string }
   | { kind: "counts"; required: number; count: number; message: string };
+/** The role a material carries after a Profile's roleMap: the trimmed mapped name, or the role itself. */
+export declare function mappedMediaRole(roleMap: unknown, role: string): string;
 export declare function audioSlotsIssue(referenceLimits: unknown, capability?: string): AudioSlotsIssue | undefined;
 /** The audio slots a model declares as written, or [] when it declares none, no list or a slot without a string role. */
 export declare function audioSlotsOf(referenceLimits: unknown): AudioSlot[];

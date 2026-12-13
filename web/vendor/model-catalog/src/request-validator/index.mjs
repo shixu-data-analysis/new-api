@@ -44,6 +44,15 @@ export const REQUEST_VALIDATOR_REFERENCE_LIMIT_FIELDS = Object.freeze([
   "supportsTextToVideo", "supportsImageToVideo", "supportsStartEndFrames", "supportsImageReference", "supportsVideoReference", "supportsAudioReference",
   "requiresImageInputWithVideo", "requiresVisualInputWithAudio", "videoOperations", "audioSlots",
 ]);
+/**
+ * The role a material carries after a Profile's advanced.media.roleMap: the mapped name when the map holds a non-empty
+ * string for the role, trimmed, else the role itself. The Executors, the request previews and the Catalog check share it.
+ */
+export function mappedMediaRole(roleMap, role) {
+  const map = object(roleMap);
+  const mapped = Object.hasOwn(map, role) ? map[role] : undefined;
+  return typeof mapped === "string" && mapped.trim() ? mapped.trim() : role;
+}
 /** The role of a reference audio on a model that declares no audio slots. */
 export const AUDIO_REFERENCE_ROLE = "audio-reference";
 // The fields of one audio slot: the role its audio is sent with, its name on the canvas, whether it must be filled, a hint.
