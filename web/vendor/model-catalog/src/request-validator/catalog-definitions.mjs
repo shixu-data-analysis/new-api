@@ -758,6 +758,11 @@ function validateReferenceLimits(raw, location) {
   // Audio slots name what each reference audio is for, in order (AUDIO-EMOTION-001).
   const slotsIssue = audioSlotsIssue(limits);
   if (slotsIssue) fail(`${location}.${slotsIssue.message}`);
+  // A model that refuses audio cannot ask for some: every request would fail its count or its combination. Images differ:
+  // an image-to-video or first-last-frame model needs images without supportsImageReference.
+  if ((limits.minAudioReferences ?? 0) > 0 && limits.supportsAudioReference === false) {
+    fail(`${location}.minAudioReferences needs supportsAudioReference`);
+  }
   for (const kind of ["Image", "Audio"]) {
     if (limits[`min${kind}References`] !== undefined && limits[`max${kind}References`] !== undefined && limits[`min${kind}References`] > limits[`max${kind}References`]) {
       fail(`${location}.min${kind}References must not exceed max${kind}References`);

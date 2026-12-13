@@ -46,8 +46,8 @@ export const REQUEST_VALIDATOR_REFERENCE_LIMIT_FIELDS = Object.freeze([
 ]);
 /** The role of a reference audio on a model that declares no audio slots. */
 export const AUDIO_REFERENCE_ROLE = "audio-reference";
-/** The fields of one audio slot: the role its audio is sent with, its name on the canvas, whether it must be filled, a hint. */
-export const AUDIO_SLOT_FIELDS = Object.freeze(["role", "label", "required", "hint"]);
+// The fields of one audio slot: the role its audio is sent with, its name on the canvas, whether it must be filled, a hint.
+const AUDIO_SLOT_FIELDS = Object.freeze(["role", "label", "required", "hint"]);
 // One slot: a role (the inputRole its audio carries: lowercase letters, digits and hyphens, starting with a letter), a
 // label, whether it is required, an optional hint, and nothing else.
 function audioSlotAccepts(slot) {
@@ -82,8 +82,9 @@ export function audioSlotsIssue(limits, capability) {
 }
 /**
  * The audio slots a model declares in referenceLimits.audioSlots (AUDIO-EMOTION-001): what each reference audio is for, in
- * order, such as a voice and then an optional emotion. The canvas sends the n-th audio with the n-th slot's role; none
- * declared, or a declaration the Catalog check would refuse, is [].
+ * order, such as a voice and then an optional emotion. The canvas sends the n-th audio with the n-th slot's role. It is []
+ * when none is declared, the value is no list or a slot has no string role; any other list comes back as written, so only
+ * audioSlotsIssue says whether it is valid.
  */
 export function audioSlotsOf(limits) {
   const slots = object(limits).audioSlots;
