@@ -11461,9 +11461,22 @@
     "The canvas shows a slider; any number from the smallest to the largest value is accepted.": "画布上显示滑块；最小值到最大值之间的任意数都可提交。",
     "Write a smallest value below the largest, and a positive step no wider than the range": "最小值须小于最大值，步长须大于 0 且不超过范围",
     "Write a default from the smallest to the largest value": "默认值须在最小值和最大值之间",
-    "An emotion reference needs at fewest 1 and at most 2 reference audios": "情绪参考要求参考音频最少 1 段、最多 2 段",
-    "Emotion reference": "情绪参考",
-    "The first audio sets the voice and an optional second audio the emotion; the user drags them into order.": "第 1 段音频定音色，可选的第 2 段定情绪；用户在画布上拖动调整顺序。",
-    "The second audio is the emotion reference": "第 2 段音频作为情绪参考"
+    "Audio slots": "音频槽位",
+    "Add a slot": "添加槽位",
+    "Role sent to the interface": "发送给接口的角色",
+    "Hint on the canvas": "画布上的说明",
+    "Optional. What each reference audio is for, in order, such as a voice and then an emotion; the user drags the audios into order. Required slots come first. The fewest and most reference audios follow the slots.": "可选。按顺序说明每段参考音频的用途，例如先音色、再情绪；用户拖动音频调整顺序。必需的槽位排在前面。参考音频的最少和最多数量随槽位确定。",
+    "Give each slot its own role of lowercase letters, digits and hyphens, a name of at most {{max}} characters, and a hint of at most {{hint}} characters": "每个槽位要有不重复的角色（小写字母、数字和连字符），名称最多 {{max}} 个字符，说明最多 {{hint}} 个字符",
+    "List the required slots first": "必需的槽位要排在前面",
+    "Take reference audio, with the fewest reference audios at the required slots ({{required}}) and the most at the slots ({{count}})": "需要开启参考音频，最少数量等于必需槽位数（{{required}}），最多数量等于槽位数（{{count}}）",
+    "Prompt name on the canvas": "画布上的提示词名称",
+    "Optional. What the canvas calls this prompt, such as the line to read, in its placeholder and in what the run button asks for.": "可选。画布上对这段提示词的称呼，例如“要朗读的台词”，用于输入框的占位文字和运行按钮的提示。",
+    "Hint under the control": "控件下方说明",
+    "Optional. One line under this control on the canvas, such as a suggested value; at most {{max}} characters.": "可选。画布上显示在该控件下方的一行说明，例如建议值；最多 {{max}} 个字符。",
+    "Write a hint of at most {{max}} characters": "说明最多 {{max}} 个字符，不能为空",
+    "Reference audio, in order: {{slots}}": "参考音频（按顺序）：{{slots}}",
+    "{{label}} (optional)": "{{label}}（可选）",
+    "{{label}}: {{hint}}": "{{label}}：{{hint}}",
+    "The prompt box asks for {{label}}": "提示词输入框要求填写：{{label}}"
   }
 }

@@ -11461,9 +11461,22 @@
     "The canvas shows a slider; any number from the smallest to the largest value is accepted.": "Le canevas affiche un curseur ; tout nombre entre la valeur minimale et la valeur maximale est accepté.",
     "Write a smallest value below the largest, and a positive step no wider than the range": "Saisissez une valeur minimale inférieure à la maximale et un pas positif ne dépassant pas l’intervalle",
     "Write a default from the smallest to the largest value": "Saisissez une valeur par défaut entre la valeur minimale et la maximale",
-    "An emotion reference needs at fewest 1 and at most 2 reference audios": "Une référence d’émotion exige au moins 1 et au plus 2 audios de référence",
-    "Emotion reference": "Référence d’émotion",
-    "The first audio sets the voice and an optional second audio the emotion; the user drags them into order.": "Le premier audio définit la voix et un second audio facultatif l’émotion ; l’utilisateur les ordonne par glisser-déposer.",
-    "The second audio is the emotion reference": "Le second audio sert de référence d’émotion"
+    "Audio slots": "Emplacements audio",
+    "Add a slot": "Ajouter un emplacement",
+    "Role sent to the interface": "Rôle envoyé à l’interface",
+    "Hint on the canvas": "Indication sur le canevas",
+    "Optional. What each reference audio is for, in order, such as a voice and then an emotion; the user drags the audios into order. Required slots come first. The fewest and most reference audios follow the slots.": "Facultatif. À quoi sert chaque audio de référence, dans l’ordre, par exemple une voix puis une émotion ; l’utilisateur fait glisser les audios pour les ordonner. Les emplacements requis viennent en premier. Le minimum et le maximum d’audios de référence suivent les emplacements.",
+    "Give each slot its own role of lowercase letters, digits and hyphens, a name of at most {{max}} characters, and a hint of at most {{hint}} characters": "Donnez à chaque emplacement son propre rôle en minuscules, chiffres et tirets, un nom d’au plus {{max}} caractères et une indication d’au plus {{hint}} caractères",
+    "List the required slots first": "Placez d’abord les emplacements requis",
+    "Take reference audio, with the fewest reference audios at the required slots ({{required}}) and the most at the slots ({{count}})": "Activez l’audio de référence, avec un minimum égal aux emplacements requis ({{required}}) et un maximum égal aux emplacements ({{count}})",
+    "Prompt name on the canvas": "Nom du prompt sur le canevas",
+    "Optional. What the canvas calls this prompt, such as the line to read, in its placeholder and in what the run button asks for.": "Facultatif. Le nom que le canevas donne à ce prompt, par exemple le texte à lire, dans son texte indicatif et dans ce que demande le bouton d’exécution.",
+    "Hint under the control": "Indication sous la commande",
+    "Optional. One line under this control on the canvas, such as a suggested value; at most {{max}} characters.": "Facultatif. Une ligne sous cette commande sur le canevas, par exemple une valeur conseillée ; au plus {{max}} caractères.",
+    "Write a hint of at most {{max}} characters": "Écrivez une indication d’au plus {{max}} caractères",
+    "Reference audio, in order: {{slots}}": "Audio de référence, dans l’ordre : {{slots}}",
+    "{{label}} (optional)": "{{label}} (facultatif)",
+    "{{label}}: {{hint}}": "{{label}} : {{hint}}",
+    "The prompt box asks for {{label}}": "La zone de prompt demande : {{label}}"
   }
 }

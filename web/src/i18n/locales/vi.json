@@ -11461,9 +11461,22 @@
     "The canvas shows a slider; any number from the smallest to the largest value is accepted.": "Canvas hiển thị thanh trượt; mọi số từ giá trị nhỏ nhất đến lớn nhất đều được chấp nhận.",
     "Write a smallest value below the largest, and a positive step no wider than the range": "Giá trị nhỏ nhất phải nhỏ hơn lớn nhất, bước phải dương và không vượt quá khoảng",
     "Write a default from the smallest to the largest value": "Giá trị mặc định phải nằm giữa giá trị nhỏ nhất và lớn nhất",
-    "An emotion reference needs at fewest 1 and at most 2 reference audios": "Tham chiếu cảm xúc cần ít nhất 1 và nhiều nhất 2 âm thanh tham chiếu",
-    "Emotion reference": "Tham chiếu cảm xúc",
-    "The first audio sets the voice and an optional second audio the emotion; the user drags them into order.": "Âm thanh thứ nhất quyết định giọng, âm thanh thứ hai (tùy chọn) quyết định cảm xúc; người dùng kéo để đổi thứ tự.",
-    "The second audio is the emotion reference": "Âm thanh thứ hai là tham chiếu cảm xúc"
+    "Audio slots": "Vị trí âm thanh",
+    "Add a slot": "Thêm vị trí",
+    "Role sent to the interface": "Vai trò gửi tới giao diện",
+    "Hint on the canvas": "Gợi ý trên canvas",
+    "Optional. What each reference audio is for, in order, such as a voice and then an emotion; the user drags the audios into order. Required slots come first. The fewest and most reference audios follow the slots.": "Tùy chọn. Công dụng của từng âm thanh tham chiếu theo thứ tự, ví dụ giọng rồi đến cảm xúc; người dùng kéo để sắp xếp âm thanh. Vị trí bắt buộc đứng trước. Số âm thanh tham chiếu tối thiểu và tối đa theo các vị trí.",
+    "Give each slot its own role of lowercase letters, digits and hyphens, a name of at most {{max}} characters, and a hint of at most {{hint}} characters": "Mỗi vị trí cần một vai trò riêng gồm chữ thường, chữ số và dấu gạch nối, tên tối đa {{max}} ký tự và gợi ý tối đa {{hint}} ký tự",
+    "List the required slots first": "Đặt các vị trí bắt buộc lên trước",
+    "Take reference audio, with the fewest reference audios at the required slots ({{required}}) and the most at the slots ({{count}})": "Bật âm thanh tham chiếu, với số tối thiểu bằng số vị trí bắt buộc ({{required}}) và số tối đa bằng số vị trí ({{count}})",
+    "Prompt name on the canvas": "Tên prompt trên canvas",
+    "Optional. What the canvas calls this prompt, such as the line to read, in its placeholder and in what the run button asks for.": "Tùy chọn. Tên canvas dùng cho prompt này, ví dụ lời thoại cần đọc, trong chữ gợi ý của ô nhập và trong yêu cầu của nút chạy.",
+    "Hint under the control": "Gợi ý dưới điều khiển",
+    "Optional. One line under this control on the canvas, such as a suggested value; at most {{max}} characters.": "Tùy chọn. Một dòng dưới điều khiển này trên canvas, ví dụ giá trị đề xuất; tối đa {{max}} ký tự.",
+    "Write a hint of at most {{max}} characters": "Viết gợi ý tối đa {{max}} ký tự",
+    "Reference audio, in order: {{slots}}": "Âm thanh tham chiếu theo thứ tự: {{slots}}",
+    "{{label}} (optional)": "{{label}} (tùy chọn)",
+    "{{label}}: {{hint}}": "{{label}}: {{hint}}",
+    "The prompt box asks for {{label}}": "Ô prompt yêu cầu: {{label}}"
   }
 }

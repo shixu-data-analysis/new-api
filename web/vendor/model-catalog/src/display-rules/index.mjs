@@ -2,7 +2,7 @@
  * What the canvas generation panel shows for a model. Canvas Web renders it and the admin form previews it, so one rule
  * change takes effect in both; each side keeps its own controls and styles.
  */
-import { declaredDurations, declaresDuration, durationRangeForQuality, sourceVideoBilledSeconds, sourceVideoLengthProblem, numberOptionRangeIssue, textOptionMaxLengthAccepts, videoDepthOperation, videoQualityShortEdge, videoToolOperation, videoUpscaleOperation, videoUpscaleTierBlock } from "../request-validator/index.mjs";
+import { declaredDurations, declaresDuration, durationRangeForQuality, sourceVideoBilledSeconds, sourceVideoLengthProblem, audioSlotsOf, hintAccepts, numberOptionRangeIssue, textOptionMaxLengthAccepts, videoDepthOperation, videoQualityShortEdge, videoToolOperation, videoUpscaleOperation, videoUpscaleTierBlock } from "../request-validator/index.mjs";
 
 const object = (value) => (value && typeof value === "object" && !Array.isArray(value) ? value : {});
 const stringList = (value) => (Array.isArray(value) ? value.filter((entry) => typeof entry === "string") : []);
@@ -82,14 +82,16 @@ export function modelOptionsFromSchema(schema) {
   if (!Array.isArray(raw)) return [];
   return raw.flatMap((entry) => {
     if (!entry || typeof entry !== "object" || typeof entry.key !== "string" || !entry.key || typeof entry.label !== "string") return [];
-    if (entry.type === "boolean") return [{ key: entry.key, label: entry.label, type: "boolean" }];
+    // A line shown under the control, such as the speed most lines read well at (AUDIO-EMOTION-001).
+    const hint = hintAccepts(entry.hint) ? { hint: entry.hint } : {};
+    if (entry.type === "boolean") return [{ key: entry.key, label: entry.label, type: "boolean", ...hint }];
     // A number option is chosen on a slider from min to max, moving step at a time.
-    if (entry.type === "number") return numberOptionRangeIssue(entry.min, entry.max, entry.step) ? [] : [{ key: entry.key, label: entry.label, type: "number", min: entry.min, max: entry.max, step: entry.step }];
+    if (entry.type === "number") return numberOptionRangeIssue(entry.min, entry.max, entry.step) ? [] : [{ key: entry.key, label: entry.label, type: "number", min: entry.min, max: entry.max, step: entry.step, ...hint }];
     const values = Array.isArray(entry.values) ? entry.values.filter((value) => value && typeof value === "object" && typeof value.value === "string" && typeof value.label === "string").map((value) => ({ value: value.value, label: value.label })) : [];
     // A text option is written freely within a maxLength the validator allows; its values are only suggestions, so it
     // may have none.
-    if (entry.type === "text") return textOptionMaxLengthAccepts(entry.maxLength) ? [{ key: entry.key, label: entry.label, type: "text", maxLength: entry.maxLength, values }] : [];
-    return entry.type === "enum" && values.length ? [{ key: entry.key, label: entry.label, type: "enum", values }] : [];
+    if (entry.type === "text") return textOptionMaxLengthAccepts(entry.maxLength) ? [{ key: entry.key, label: entry.label, type: "text", maxLength: entry.maxLength, values, ...hint }] : [];
+    return entry.type === "enum" && values.length ? [{ key: entry.key, label: entry.label, type: "enum", values, ...hint }] : [];
   });
 }
 
@@ -143,6 +145,9 @@ export function generationPanelRules(input) {
     supportsTransparentBackground: image && backgroundModes.includes("transparent"),
     transparentNeedsSingleAlphaImage: schema.backgroundInput === "singleAlphaImage",
     modelOptions: modelOptionsFromSchema(schema),
+    // What an audio model's prompt is called and what each reference audio is for (AUDIO-EMOTION-001).
+    promptLabel: input?.capability === "audio.generate" && typeof schema.promptLabel === "string" ? schema.promptLabel : undefined,
+    audioSlots: input?.capability === "audio.generate" ? audioSlotsOf(limits) : [],
     optionDefaults: Object.fromEntries(modelOptionsFromSchema(schema).map((option) => [option.key, defaults[option.key]])),
     batchOptions: modelBatchOptions(schema),
     defaultBatchSize: typeof defaults.batchSize === "number" ? defaults.batchSize : undefined,

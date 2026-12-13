@@ -9,11 +9,12 @@ import { ModelReferenceSection } from '../components/catalog-edit/ModelEditorSec
 
 function modelOf(
   capability: string,
-  referenceLimits: Record<string, unknown> = {}
+  referenceLimits: Record<string, unknown> = {},
+  paramSchema: Record<string, unknown> = {}
 ): CatalogModelDefinition {
   return {
     capability,
-    release: { publicInteraction: { referenceLimits } },
+    release: { publicInteraction: { referenceLimits, paramSchema } },
   } as unknown as CatalogModelDefinition
 }
 
@@ -317,55 +318,116 @@ describe('a text model that takes images', () => {
   })
 })
 
-// AUDIO-EMOTION-001: an audio model taking reference audio can read the second one as the emotion.
-describe('an emotion reference', () => {
-  it('is offered only while the audio model takes reference audio, and is stored as true or nothing', async () => {
+// AUDIO-EMOTION-001: an audio model taking reference audio names what each audio is for, and names its prompt.
+describe('audio slots', () => {
+  const voice = { role: 'voice', label: '音色', required: true }
+  const emotion = { role: 'emotion', label: '情绪', required: false }
+  const slotted = (audioSlots: unknown[]) =>
+    modelOf('audio.generate', {
+      supportsAudioReference: true,
+      minAudioReferences: 1,
+      maxAudioReferences: 2,
+      audioSlots,
+    })
+
+  it('adds a first slot as required, and the reference audio counts follow the slots', async () => {
     const calls: Array<[string[], unknown]> = []
     renderSection(
       modelOf('audio.generate', { supportsAudioReference: true }),
       { audio: true },
       (path, value) => calls.push([path, value])
     )
-    await userEvent.click(
-      screen.getByRole('switch', {
-        name: 'The second audio is the emotion reference',
-      })
-    )
+    await userEvent.click(screen.getByRole('button', { name: 'Add a slot' }))
     expect(calls).toEqual([
-      [['referenceLimits', 'supportsEmotionAudioReference'], true],
+      [
+        ['referenceLimits', 'audioSlots'],
+        [{ role: '', label: '', required: true }],
+      ],
+      [['referenceLimits', 'minAudioReferences'], 1],
+      [['referenceLimits', 'maxAudioReferences'], 1],
     ])
   })
 
-  it('is cleared with the reference audio it reads', async () => {
+  it('edits a slot, drops an emptied hint, moves a slot up and deletes one', async () => {
     const calls: Array<[string[], unknown]> = []
     renderSection(
-      modelOf('audio.generate', {
-        supportsAudioReference: true,
-        supportsEmotionAudioReference: true,
-      }),
+      slotted([voice, { ...emotion, hint: '不加时沿用音色的语气' }]),
       { audio: true },
       (path, value) => calls.push([path, value])
     )
-    expect(
-      screen.getByRole('switch', {
-        name: 'The second audio is the emotion reference',
-      })
-    ).toBeChecked()
-    await userEvent.click(
-      screen.getByRole('switch', { name: 'Audio reference' })
+    fireEvent.change(
+      screen.getAllByRole('textbox', { name: 'Name on the canvas' })[0],
+      { target: { value: '声音' } }
     )
-    expect(calls).toContainEqual([
-      ['referenceLimits', 'supportsEmotionAudioReference'],
-      undefined,
+    expect(calls[0]).toEqual([
+      ['referenceLimits', 'audioSlots'],
+      [
+        { ...voice, label: '声音' },
+        { ...emotion, hint: '不加时沿用音色的语气' },
+      ],
+    ])
+    calls.length = 0
+    fireEvent.change(
+      screen.getAllByRole('textbox', { name: 'Hint on the canvas' })[1],
+      { target: { value: '' } }
+    )
+    expect(Object.keys((calls[0][1] as Array<object>)[1])).toEqual([
+      'role',
+      'label',
+      'required',
+    ])
+    calls.length = 0
+    await userEvent.click(screen.getByRole('button', { name: 'Move up' }))
+    expect(calls).toEqual([
+      [
+        ['referenceLimits', 'audioSlots'],
+        [{ ...emotion, hint: '不加时沿用音色的语气' }, voice],
+      ],
+      [['referenceLimits', 'minAudioReferences'], 1],
+      [['referenceLimits', 'maxAudioReferences'], 2],
+    ])
+    calls.length = 0
+    await userEvent.click(screen.getAllByRole('button', { name: 'Delete' })[0])
+    expect(calls).toEqual([
+      [
+        ['referenceLimits', 'audioSlots'],
+        [{ ...emotion, hint: '不加时沿用音色的语气' }],
+      ],
+      [['referenceLimits', 'minAudioReferences'], undefined],
+      [['referenceLimits', 'maxAudioReferences'], 1],
     ])
   })
 
-  it('is not offered to an audio model without reference audio', () => {
+  it('are cleared with the reference audio they name', async () => {
+    const calls: Array<[string[], unknown]> = []
+    renderSection(slotted([voice, emotion]), { audio: true }, (path, value) =>
+      calls.push([path, value])
+    )
+    await userEvent.click(
+      screen.getByRole('switch', { name: 'Audio reference' })
+    )
+    expect(calls).toContainEqual([['referenceLimits', 'audioSlots'], undefined])
+  })
+
+  it('are not offered to an audio model without reference audio', () => {
     renderSection(modelOf('audio.generate'), { audio: true })
     expect(
-      screen.queryByRole('switch', {
-        name: 'The second audio is the emotion reference',
-      })
+      screen.queryByRole('button', { name: 'Add a slot' })
     ).not.toBeInTheDocument()
+  })
+
+  it("name an audio model's prompt, and only an audio model's", () => {
+    const calls: Array<[string[], unknown]> = []
+    renderSection(
+      modelOf('audio.generate', {}, { promptLabel: '要朗读的台词' }),
+      { audio: true },
+      (path, value) => calls.push([path, value])
+    )
+    const field = screen.getByRole('textbox', {
+      name: 'Prompt name on the canvas',
+    })
+    expect(field).toHaveValue('要朗读的台词')
+    fireEvent.change(field, { target: { value: '' } })
+    expect(calls).toEqual([[['paramSchema', 'promptLabel'], undefined]])
   })
 })

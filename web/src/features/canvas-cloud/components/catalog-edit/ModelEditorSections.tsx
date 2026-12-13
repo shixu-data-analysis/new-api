@@ -39,6 +39,7 @@ import type {
 } from '../../catalog-edit-types'
 import { tokenCategoryLabelKey } from '../../lib/token-rate-summary'
 import type { CanvasTokenCategory } from '../../types'
+import { AudioSlotsField } from './AudioSlotsField'
 import { fieldError } from './catalog-edit-errors'
 import {
   EditField,
@@ -49,6 +50,7 @@ import {
   ValuePills,
 } from './EditFields'
 import { type NumberOption, NumberOptionControl } from './NumberOptionControl'
+import { OptionHintField } from './OptionHintField'
 import { InputTiersField, JsonValueField } from './TextModelFields'
 import { type TextOption, TextOptionControl } from './TextOptionControl'
 
@@ -1155,15 +1157,23 @@ export function ModelParametersSection(props: SectionProps) {
       name: field.key,
       sentTo: field.field,
       body: (
-        <CustomFieldControl
-          field={field}
-          draft={draft}
-          set={set}
-          error={errorAt('defaultParams', field.key)}
-          optionError={(part) =>
-            errorAt('paramSchema', 'options', field.key, part)
-          }
-        />
+        <>
+          <CustomFieldControl
+            field={field}
+            draft={draft}
+            set={set}
+            error={errorAt('defaultParams', field.key)}
+            optionError={(part) =>
+              errorAt('paramSchema', 'options', field.key, part)
+            }
+          />
+          <OptionHintField
+            optionKey={field.key}
+            options={(schema.options ?? []) as Array<{ key: string }>}
+            error={errorAt('paramSchema', 'options', field.key, 'hint')}
+            onOptions={(next) => set(['paramSchema', 'options'], next)}
+          />
+        </>
       ),
     })
   }
@@ -1602,12 +1612,9 @@ export function ModelReferenceSection(
                   if (text && row[1] === 'supportsImageReference' && !next) {
                     set(['paramSchema', 'imageInputTokens'], undefined)
                   }
-                  // An audio model reads an emotion audio only while it takes audio (AUDIO-EMOTION-001).
+                  // An audio model names its audios only while it takes audio (AUDIO-EMOTION-001).
                   if (audio && row[1] === 'supportsAudioReference' && !next) {
-                    set(
-                      ['referenceLimits', 'supportsEmotionAudioReference'],
-                      undefined
-                    )
+                    set(['referenceLimits', 'audioSlots'], undefined)
                   }
                 }}
               />
@@ -1697,6 +1704,30 @@ export function ModelReferenceSection(
       </p>
       {number('minPromptCharacters', t('Fewest prompt characters'))}
       {number('maxPromptCharacters', t('Most prompt characters'))}
+      {audio ? (
+        <EditField
+          label={t('Prompt name on the canvas')}
+          help={t(
+            'Optional. What the canvas calls this prompt, such as the line to read, in its placeholder and in what the run button asks for.'
+          )}
+          error={fieldError(errors, ['paramSchema', 'promptLabel'])}
+          was={was(['paramSchema', 'promptLabel'])}
+        >
+          {(id, describedBy) => (
+            <Input
+              id={id}
+              aria-describedby={describedBy}
+              value={String(interactionOf(draft).paramSchema.promptLabel ?? '')}
+              onChange={(event) =>
+                set(
+                  ['paramSchema', 'promptLabel'],
+                  event.target.value || undefined
+                )
+              }
+            />
+          )}
+        </EditField>
+      ) : null}
       <EditField
         label={t('Prompt guide for Agents')}
         wide
@@ -1927,30 +1958,11 @@ export function ModelReferenceSection(
             />
           ) : null}
           {audio && limits.supportsAudioReference === true ? (
-            <EditField
-              label={t('Emotion reference')}
-              wide
-              error={fieldError(errors, [
-                'referenceLimits',
-                'supportsEmotionAudioReference',
-              ])}
-              help={t(
-                'The first audio sets the voice and an optional second audio the emotion; the user drags them into order.'
-              )}
-            >
-              {() => (
-                <SwitchField
-                  label={t('The second audio is the emotion reference')}
-                  checked={limits.supportsEmotionAudioReference === true}
-                  onChange={(next) =>
-                    set(
-                      ['referenceLimits', 'supportsEmotionAudioReference'],
-                      next ? true : undefined
-                    )
-                  }
-                />
-              )}
-            </EditField>
+            <AudioSlotsField
+              limits={limits}
+              error={fieldError(errors, ['referenceLimits', 'audioSlots'])}
+              set={set}
+            />
           ) : null}
           {text || audio ? null : (
             <>

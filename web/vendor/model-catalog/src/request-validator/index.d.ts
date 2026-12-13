@@ -45,7 +45,7 @@ export type CatalogInputAssetMetadata = {
   durationMs?: number;
   frameRate?: number;
   hasAlpha?: boolean;
-  inputRole?: "first-frame" | "last-frame" | typeof EMOTION_AUDIO_ROLE | string;
+  inputRole?: "first-frame" | "last-frame" | typeof AUDIO_REFERENCE_ROLE | string;
 };
 export type CatalogInteraction = {
   defaultParams?: Record<string, unknown>;
@@ -63,8 +63,14 @@ export declare const REQUEST_VALIDATOR_OPTION_VALUE_FIELDS: readonly string[];
 export declare const REQUEST_VALIDATOR_OPTION_TYPES: readonly string[];
 export declare const REQUEST_VALIDATOR_REFERENCE_LIMIT_FIELDS: readonly string[];
 export declare const REQUEST_VALIDATOR_MEDIA_CONSTRAINT_FIELDS: readonly string[];
-/** The role of an audio reference that sets how the line is spoken (referenceLimits.supportsEmotionAudioReference). */
-export declare const EMOTION_AUDIO_ROLE: "emotion-reference";
+/** The role of a reference audio on a model that declares no audio slots. */
+export declare const AUDIO_REFERENCE_ROLE: "audio-reference";
+/** One entry of referenceLimits.audioSlots: what a reference audio is for, in order (AUDIO-EMOTION-001). */
+export type AudioSlot = { role: string; label: string; required: boolean; hint?: string };
+export declare const AUDIO_SLOT_FIELDS: readonly string[];
+export declare function audioSlotRoleAccepts(role: unknown): role is string;
+/** The audio slots a model declares, or [] when it declares none or a malformed list. */
+export declare function audioSlotsOf(referenceLimits: unknown): AudioSlot[];
 export declare function resolveCatalogRequest(input?: { interaction?: CatalogInteraction; parameterBindings?: Record<string, unknown>; request?: Record<string, unknown> }): { request: Record<string, unknown>; issues: CatalogRequestValidationIssue[] };
 /** Whether a request to this model needs a prompt: only a declared minPromptCharacters of 0 takes none. */
 export declare function promptRequired(referenceLimits: unknown): boolean;
@@ -134,6 +140,9 @@ export declare function textOptionMaxLengthAccepts(maxLength: unknown): boolean;
 export declare const OPTION_LABEL_MAX_LENGTH: number;
 /** Whether this is a name an option or one of its values may have: written, and at most OPTION_LABEL_MAX_LENGTH characters. */
 export declare function optionLabelAccepts(label: unknown): boolean;
+export declare const HINT_MAX_LENGTH: number;
+/** Whether this is a hint an option or an audio slot may have: written, and at most HINT_MAX_LENGTH characters. */
+export declare function hintAccepts(hint: unknown): boolean;
 export declare function thousandCharacterPoints(unitPoints: string | number | bigint, characters: number): string;
 export declare function splitEvenly(total: string | number | bigint, count: number): string[];
 export declare function imageTokenEstimateIssue(interaction: CatalogInteraction): string | undefined;

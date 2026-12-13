@@ -1,8 +1,11 @@
+import type { AudioSlot } from "../request-validator/index.js";
+
+/** hint: a line shown under the control (AUDIO-EMOTION-001). */
 export type ModelOption =
-  | { key: string; label: string; type: "enum"; values: Array<{ value: string; label: string }> }
-  | { key: string; label: string; type: "boolean" }
-  | { key: string; label: string; type: "text"; maxLength: number; values: Array<{ value: string; label: string }> }
-  | { key: string; label: string; type: "number"; min: number; max: number; step: number };
+  | { key: string; label: string; type: "enum"; values: Array<{ value: string; label: string }>; hint?: string }
+  | { key: string; label: string; type: "boolean"; hint?: string }
+  | { key: string; label: string; type: "text"; maxLength: number; values: Array<{ value: string; label: string }>; hint?: string }
+  | { key: string; label: string; type: "number"; min: number; max: number; step: number; hint?: string };
 export type VideoReferenceMode = "text-to-video" | "image-to-video" | "first-last-frame" | "image-reference";
 export type GenerationPanelInput = { capability: string; paramSchema?: unknown; defaultParams?: unknown; referenceLimits?: unknown; quality?: unknown };
 export type GenerationPanelRules = {
@@ -20,6 +23,10 @@ export type GenerationPanelRules = {
   supportsTransparentBackground: boolean;
   transparentNeedsSingleAlphaImage: boolean;
   modelOptions: ModelOption[];
+  /** What an audio model calls its prompt, when it names it. */
+  promptLabel?: string;
+  /** What each reference audio of an audio model is for, in order; [] when it declares none. */
+  audioSlots: AudioSlot[];
   optionDefaults: Record<string, unknown>;
   batchOptions: number[];
   defaultBatchSize?: number;

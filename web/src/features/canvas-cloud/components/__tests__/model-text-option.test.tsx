@@ -258,3 +258,44 @@ describe('a field the user slides', () => {
     expect(view.defaults().emo_weight).toBe(0.8)
   })
 })
+
+// AUDIO-EMOTION-001: any option may carry one line under its control on the canvas.
+describe('an option hint', () => {
+  it('is offered once the field is an option, and an emptied hint leaves the key out', () => {
+    const option = {
+      key: 'emotion',
+      label: 'Emotion',
+      type: 'text',
+      maxLength: 20,
+    }
+    const view = renderParameters(
+      audioModel({ options: [option] }, { emotion: 'calm' }),
+      {
+        'paramSchema.options.emotion.hint':
+          'Write a hint of at most {{max}} characters',
+      }
+    )
+    const field = screen.getByRole('textbox', {
+      name: 'Hint under the control',
+    })
+    expect(
+      screen.getByText('Write a hint of at most {{max}} characters')
+    ).toBeInTheDocument()
+    fireEvent.change(field, { target: { value: '两三个字最自然' } })
+    expect(view.schema().options).toEqual([
+      { ...option, hint: '两三个字最自然' },
+    ])
+    fireEvent.change(field, { target: { value: '' } })
+    expect(view.schema().options).toEqual([option])
+    expect(
+      Object.keys((view.schema().options as Array<object>)[0])
+    ).not.toContain('hint')
+  })
+
+  it('is not offered for a fixed value', () => {
+    renderParameters(audioModel({}, { emotion: 'calm' }))
+    expect(
+      screen.queryByRole('textbox', { name: 'Hint under the control' })
+    ).not.toBeInTheDocument()
+  })
+})

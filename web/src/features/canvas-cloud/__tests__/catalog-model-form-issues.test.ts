@@ -43,7 +43,8 @@ const sent: SentFields = {
 function issuesOf(
   option: Record<string, unknown>,
   emotion: unknown = 'calm',
-  referenceLimits: Record<string, unknown> = {}
+  referenceLimits: Record<string, unknown> = {},
+  paramSchema: Record<string, unknown> = {}
 ) {
   const draft = {
     productKey: 'test.audio.voice',
@@ -53,7 +54,10 @@ function issuesOf(
       channelId: '',
       execution: { providerModel: { modelId: 'test-audio' } },
       publicInteraction: {
-        paramSchema: { options: [{ key: 'emotion', type: 'text', ...option }] },
+        paramSchema: {
+          ...paramSchema,
+          options: [{ key: 'emotion', type: 'text', ...option }],
+        },
         defaultParams: { emotion },
         referenceLimits,
       },
@@ -186,33 +190,66 @@ describe('a number option and an emotion reference in the model form', () => {
     ).toBe('Write a name of at most {{max}} characters')
   })
 
-  it('needs one to two reference audios for an emotion reference', () => {
-    const key = 'referenceLimits.supportsEmotionAudioReference'
+  it('checks audio slots by the Catalog rules: roles, names, order and counts', () => {
+    const key = 'referenceLimits.audioSlots'
+    const voice = { role: 'voice', label: '音色', required: true }
+    const emotion = { role: 'emotion', label: '情绪', required: false }
     const on = {
       supportsAudioReference: true,
-      supportsEmotionAudioReference: true,
+      minAudioReferences: 1,
+      maxAudioReferences: 2,
     }
-    expect(
-      issuesOf(slider, 0.6, {
-        ...on,
-        minAudioReferences: 1,
-        maxAudioReferences: 2,
-      })[key]
-    ).toBeUndefined()
-    expect(
-      issuesOf(slider, 0.6, {
-        ...on,
-        minAudioReferences: 0,
-        maxAudioReferences: 2,
-      })[key]
-    ).toBe(
-      'An emotion reference needs at fewest 1 and at most 2 reference audios'
+    const issue = (limits: Record<string, unknown>) =>
+      issuesOf(slider, 0.6, limits)[key]
+    expect(issue({ ...on, audioSlots: [voice, emotion] })).toBeUndefined()
+    const incomplete =
+      'Give each slot its own role of lowercase letters, digits and hyphens, a name of at most {{max}} characters, and a hint of at most {{hint}} characters'
+    for (const audioSlots of [
+      [],
+      [voice, { ...emotion, role: 'Emotion' }],
+      [voice, { ...emotion, role: 'voice' }],
+      [voice, { ...emotion, label: '' }],
+      [voice, { ...emotion, hint: 'x'.repeat(101) }],
+    ]) {
+      expect(issue({ ...on, audioSlots })).toBe(incomplete)
+    }
+    expect(issue({ ...on, audioSlots: [emotion, voice] })).toBe(
+      'List the required slots first'
     )
+    const counts =
+      'Take reference audio, with the fewest reference audios at the required slots ({{required}}) and the most at the slots ({{count}})'
     expect(
-      issuesOf(slider, 0.6, { ...on, minAudioReferences: 1 })[key]
-    ).toBeDefined()
+      issue({ ...on, maxAudioReferences: 3, audioSlots: [voice, emotion] })
+    ).toBe(counts)
     expect(
-      issuesOf(slider, 0.6, { minAudioReferences: 0 })[key]
+      issue({ ...on, minAudioReferences: 0, audioSlots: [voice, emotion] })
+    ).toBe(counts)
+    expect(
+      issue({
+        ...on,
+        supportsAudioReference: false,
+        audioSlots: [voice, emotion],
+      })
+    ).toBe(counts)
+    expect(issue({ minAudioReferences: 0 })).toBeUndefined()
+  })
+
+  it("checks an option's hint and an audio model's prompt name", () => {
+    const hintKey = 'paramSchema.options.emotion.hint'
+    expect(
+      issuesOf({ ...slider, hint: '建议 0.9–1.1' }, 0.6)[hintKey]
     ).toBeUndefined()
+    for (const hint of [' ', 'x'.repeat(101)]) {
+      expect(issuesOf({ ...slider, hint }, 0.6)[hintKey]).toBe(
+        'Write a hint of at most {{max}} characters'
+      )
+    }
+    const labelKey = 'paramSchema.promptLabel'
+    expect(
+      issuesOf(slider, 0.6, {}, { promptLabel: '要朗读的台词' })[labelKey]
+    ).toBeUndefined()
+    expect(
+      issuesOf(slider, 0.6, {}, { promptLabel: 'x'.repeat(41) })[labelKey]
+    ).toBe('Write a name of at most {{max}} characters')
   })
 })

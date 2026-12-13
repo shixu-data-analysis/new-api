@@ -4,20 +4,20 @@
   "sourceRepository": "pixmiao/pixmiao-catalog",
   "sourceCommit": "WORKTREE",
   "validatorVersion": "1.26.0",
-  "vectorsSha256": "a6e255fb9ef02f69c86d2fb1c73498fa2f7c52883a1feb465b085d069a2d4ab2",
+  "vectorsSha256": "6a7fe2e4f00ce2b8c1d13a92039751ed7107c449f07c3bf14d94ffe13b00968e",
   "generatorSha256": "e9d8cd8c823f074880a9b1e36f963b4b8738a301deecdb8654c2de2ca0aadfb4",
-  "runtimeSha256": "8129a0b167befcefa9aa9472ff68150d8cc73d9697603b9384058321a2b45ce2",
+  "runtimeSha256": "7f5d5dbd0f14a1fa7de592bf9903bcef2fbcdbbd3c505c4b3b4714e940368c00",
   "files": {
     "index.mjs": "4e29f5e4dea8aceb38eac0fd813d6f3bf149371e44c74cbd49cd41d0f380b5c6",
     "package.json": "b8150b678dcf13db8c6bf85af8e3d01e4d83ee638db766b279aaaa62cfd8eec6",
-    "src/display-rules/index.d.ts": "3e29fdd2f709efcb997a109197e92d67a390fa12b1692576e5038f3dd709a63e",
-    "src/display-rules/index.mjs": "f431e797c7f130a6c087a7b3e7406e843e506c6dddb4c19c03d50defaed08902",
+    "src/display-rules/index.d.ts": "fd6cdc4ad731c0cfc1c4d939356e8d63ff93d3232d8007736390269ad2d9d06c",
+    "src/display-rules/index.mjs": "897ab442582715204f0bcc908566e4535f03b3c8f34b09359b4ed6b98f85b302",
     "src/request-validator/catalog-definitions.d.ts": "762f67d0376a7f080bacca82d4964f3e4f4286b416aa25d86228de0268dcc57e",
-    "src/request-validator/catalog-definitions.mjs": "b9fbe7b7887f04112dbda5de61668dc82192cd2ff1bf347672c2780506c5f0ae",
-    "src/request-validator/index.d.ts": "1c6ae4ccab07ce51ef61cfaf68a503d911c74c7d7a09a2340f3ac52787dd7132",
-    "src/request-validator/index.mjs": "8129a0b167befcefa9aa9472ff68150d8cc73d9697603b9384058321a2b45ce2",
+    "src/request-validator/catalog-definitions.mjs": "ae2d02c7eef2ebd49e6111aae0aea96b643034af8132b0ce0a6409b52343f3ca",
+    "src/request-validator/index.d.ts": "0bd8fe1c208b56de002e6431b2447c55734b06bd3ed83c28d8a32d77514540ef",
+    "src/request-validator/index.mjs": "7f5d5dbd0f14a1fa7de592bf9903bcef2fbcdbbd3c505c4b3b4714e940368c00",
     "test-vectors.mjs": "aba3e22a13f7daf1e80a17806fa741d6c340cacd3a7cdbb0d5e7abce46653d09",
-    "tests/request-validator-vectors.json": "a6e255fb9ef02f69c86d2fb1c73498fa2f7c52883a1feb465b085d069a2d4ab2",
+    "tests/request-validator-vectors.json": "6a7fe2e4f00ce2b8c1d13a92039751ed7107c449f07c3bf14d94ffe13b00968e",
     "verify-snapshot.mjs": "2ba39ae10d58418ddd127589b878b06aa0fe4085cb329b71e64f720a3eaa65ba"
   }
 }

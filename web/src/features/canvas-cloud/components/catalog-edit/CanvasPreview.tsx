@@ -8,7 +8,7 @@ License, or (at your option) any later version.
 */
 import './canvas-preview.css'
 import { generationPanelRules } from '@pixmiao/model-catalog/display-rules'
-import { useState } from 'react'
+import { Fragment, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { Textarea } from '@/components/ui/textarea'
@@ -231,6 +231,79 @@ export function CanvasPreview(props: {
       onPick={set('quality')}
     />
   ) : null
+  const optionControl = (option: (typeof rules.modelOptions)[number]) => {
+    const value = pick(`option:${option.key}`, rules.optionDefaults[option.key])
+    // A number option is a slider with its value beside it, shown with its step's decimals (AUDIO-EMOTION-001).
+    if (option.type === 'number') {
+      const current = Number(value)
+      const decimals = String(option.step).split('.')[1]?.length ?? 0
+      return (
+        <section key={option.key}>
+          <strong>{option.label}</strong>
+          <div className='videoDurationControl'>
+            <input
+              className='catalog-canvas-range'
+              aria-label={option.label}
+              type='range'
+              min={option.min}
+              max={option.max}
+              step={option.step}
+              value={Number.isFinite(current) ? current : option.min}
+              onChange={(event) =>
+                set(`option:${option.key}`)(event.target.value)
+              }
+            />
+            <span className='videoDurationCurrent'>
+              {Number.isFinite(current) ? current.toFixed(decimals) : '—'}
+            </span>
+          </div>
+        </section>
+      )
+    }
+    const suggestions = (
+      option.type === 'boolean'
+        ? [
+            ['true', t('On')],
+            ['false', t('Off')],
+          ]
+        : option.values.map((entry) => [
+            entry.value,
+            entry.label || entry.value,
+          ])
+    ) as Array<[string, string]>
+    if (option.type !== 'text') {
+      return (
+        <CanvasPreviewSegmented
+          key={option.key}
+          title={option.label}
+          options={suggestions}
+          value={value}
+          onPick={set(`option:${option.key}`)}
+        />
+      )
+    }
+    // A text option is written freely; its suggestions only fill the text in.
+    return (
+      <section key={option.key}>
+        <strong>{option.label}</strong>
+        {suggestions.length ? (
+          <CanvasPreviewSegmented
+            title={t('Suggested text')}
+            options={suggestions}
+            value={value}
+            onPick={set(`option:${option.key}`)}
+          />
+        ) : null}
+        <Textarea
+          aria-label={option.label}
+          rows={2}
+          maxLength={option.maxLength}
+          value={value}
+          onChange={(event) => set(`option:${option.key}`)(event.target.value)}
+        />
+      </section>
+    )
+  }
   return (
     <aside
       aria-label={t('What the user sees')}
@@ -241,6 +314,30 @@ export function CanvasPreview(props: {
         <div className='catalog-canvas-model'>
           {model.displayName || t('(unnamed model)')}
         </div>
+        {/* What an audio model calls its audios and its prompt (AUDIO-EMOTION-001). */}
+        {rules.audioSlots.length ? (
+          <p className='catalog-canvas-hint'>
+            {t('Reference audio, in order: {{slots}}', {
+              slots: rules.audioSlots
+                .map((slot) => {
+                  const name = slot.required
+                    ? slot.label
+                    : t('{{label}} (optional)', { label: slot.label })
+                  return slot.hint
+                    ? t('{{label}}: {{hint}}', { label: name, hint: slot.hint })
+                    : name
+                })
+                .join(t('; ')),
+            })}
+          </p>
+        ) : null}
+        {rules.promptLabel ? (
+          <p className='catalog-canvas-hint'>
+            {t('The prompt box asks for {{label}}', {
+              label: rules.promptLabel,
+            })}
+          </p>
+        ) : null}
         {modes.length ? (
           <CanvasPreviewSegmented
             title={t('Video mode')}
@@ -287,86 +384,14 @@ export function CanvasPreview(props: {
               {ratioGrid}
             </>
           )}
-          {rules.modelOptions.map((option) => {
-            const value = pick(
-              `option:${option.key}`,
-              rules.optionDefaults[option.key]
-            )
-            // A number option is a slider with its value beside it, shown with its step's decimals (AUDIO-EMOTION-001).
-            if (option.type === 'number') {
-              const current = Number(value)
-              const decimals = String(option.step).split('.')[1]?.length ?? 0
-              return (
-                <section key={option.key}>
-                  <strong>{option.label}</strong>
-                  <div className='videoDurationControl'>
-                    <input
-                      className='catalog-canvas-range'
-                      aria-label={option.label}
-                      type='range'
-                      min={option.min}
-                      max={option.max}
-                      step={option.step}
-                      value={Number.isFinite(current) ? current : option.min}
-                      onChange={(event) =>
-                        set(`option:${option.key}`)(event.target.value)
-                      }
-                    />
-                    <span className='videoDurationCurrent'>
-                      {Number.isFinite(current)
-                        ? current.toFixed(decimals)
-                        : '—'}
-                    </span>
-                  </div>
-                </section>
-              )
-            }
-            const suggestions = (
-              option.type === 'boolean'
-                ? [
-                    ['true', t('On')],
-                    ['false', t('Off')],
-                  ]
-                : option.values.map((entry) => [
-                    entry.value,
-                    entry.label || entry.value,
-                  ])
-            ) as Array<[string, string]>
-            if (option.type !== 'text') {
-              return (
-                <CanvasPreviewSegmented
-                  key={option.key}
-                  title={option.label}
-                  options={suggestions}
-                  value={value}
-                  onPick={set(`option:${option.key}`)}
-                />
-              )
-            }
-            // A text option is written freely; its suggestions only fill the text in.
-            return (
-              <section key={option.key}>
-                <strong>{option.label}</strong>
-                {suggestions.length ? (
-                  <CanvasPreviewSegmented
-                    title={t('Suggested text')}
-                    options={suggestions}
-                    value={value}
-                    onPick={set(`option:${option.key}`)}
-                  />
-                ) : null}
-                <Textarea
-                  aria-label={option.label}
-                  rows={2}
-                  maxLength={option.maxLength}
-                  value={value}
-                  onChange={(event) =>
-                    set(`option:${option.key}`)(event.target.value)
-                  }
-                />
-              </section>
-            )
-          })}
+          {rules.modelOptions.map((option) => (
+            <Fragment key={option.key}>
+              {optionControl(option)}
+              {option.hint ? (
+                <p className='catalog-canvas-hint'>{option.hint}</p>
+              ) : null}
+            </Fragment>
+          ))}
           {rules.supportsAudioGeneration ? (
             <CanvasPreviewSegmented
               title={t('Audio')}

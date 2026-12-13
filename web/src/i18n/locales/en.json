@@ -11461,9 +11461,22 @@
     "The canvas shows a slider; any number from the smallest to the largest value is accepted.": "The canvas shows a slider; any number from the smallest to the largest value is accepted.",
     "Write a smallest value below the largest, and a positive step no wider than the range": "Write a smallest value below the largest, and a positive step no wider than the range",
     "Write a default from the smallest to the largest value": "Write a default from the smallest to the largest value",
-    "An emotion reference needs at fewest 1 and at most 2 reference audios": "An emotion reference needs at fewest 1 and at most 2 reference audios",
-    "Emotion reference": "Emotion reference",
-    "The first audio sets the voice and an optional second audio the emotion; the user drags them into order.": "The first audio sets the voice and an optional second audio the emotion; the user drags them into order.",
-    "The second audio is the emotion reference": "The second audio is the emotion reference"
+    "Audio slots": "Audio slots",
+    "Add a slot": "Add a slot",
+    "Role sent to the interface": "Role sent to the interface",
+    "Hint on the canvas": "Hint on the canvas",
+    "Optional. What each reference audio is for, in order, such as a voice and then an emotion; the user drags the audios into order. Required slots come first. The fewest and most reference audios follow the slots.": "Optional. What each reference audio is for, in order, such as a voice and then an emotion; the user drags the audios into order. Required slots come first. The fewest and most reference audios follow the slots.",
+    "Give each slot its own role of lowercase letters, digits and hyphens, a name of at most {{max}} characters, and a hint of at most {{hint}} characters": "Give each slot its own role of lowercase letters, digits and hyphens, a name of at most {{max}} characters, and a hint of at most {{hint}} characters",
+    "List the required slots first": "List the required slots first",
+    "Take reference audio, with the fewest reference audios at the required slots ({{required}}) and the most at the slots ({{count}})": "Take reference audio, with the fewest reference audios at the required slots ({{required}}) and the most at the slots ({{count}})",
+    "Prompt name on the canvas": "Prompt name on the canvas",
+    "Optional. What the canvas calls this prompt, such as the line to read, in its placeholder and in what the run button asks for.": "Optional. What the canvas calls this prompt, such as the line to read, in its placeholder and in what the run button asks for.",
+    "Hint under the control": "Hint under the control",
+    "Optional. One line under this control on the canvas, such as a suggested value; at most {{max}} characters.": "Optional. One line under this control on the canvas, such as a suggested value; at most {{max}} characters.",
+    "Write a hint of at most {{max}} characters": "Write a hint of at most {{max}} characters",
+    "Reference audio, in order: {{slots}}": "Reference audio, in order: {{slots}}",
+    "{{label}} (optional)": "{{label}} (optional)",
+    "{{label}}: {{hint}}": "{{label}}: {{hint}}",
+    "The prompt box asks for {{label}}": "The prompt box asks for {{label}}"
   }
 }

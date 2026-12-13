@@ -1,5 +1,5 @@
 /** Catalog definition rules shared by the repository check and Cloud. */
-import { collapsePromptWhitespaceIssue, rewriteFramePromptReferencesIssue, MAX_INPUT_TIERS, CONVERSATION_PROTOCOLS, conversationProtocolOf, defaultParamsIssues, credentialHeaderName, idempotencyHeaderIssue, imageTokenEstimateIssue, isAspectRatio, isPromptReferenceFormat, profileStatesIssue, videoTokenEstimateIssue, VIDEO_ESTIMATE_METHODS, IMAGE_OUTPUT_ESTIMATE_METHODS, IMAGE_REFERENCE_ESTIMATE_METHODS, PROMPT_TOKENIZERS, REQUEST_VALIDATOR_DURATION_FIELDS, REQUEST_VALIDATOR_MEDIA_CONSTRAINT_FIELDS, REQUEST_VALIDATOR_OPTION_FIELDS, REQUEST_VALIDATOR_OPTION_TYPES, REQUEST_VALIDATOR_OPTION_VALUE_FIELDS, REQUEST_VALIDATOR_PARAM_SCHEMA_FIELDS, REQUEST_VALIDATOR_REFERENCE_LIMIT_FIELDS, TOKEN_USAGE_CATEGORIES, videoQualityShortEdge, videoToolOperation, modelTakesMedia, OPTION_LABEL_MAX_LENGTH, TEXT_OPTION_MAX_LENGTH, optionLabelAccepts, textOptionAccepts, textOptionMaxLengthAccepts, numberOptionAccepts, numberOptionRangeIssue } from "./index.mjs";
+import { collapsePromptWhitespaceIssue, rewriteFramePromptReferencesIssue, MAX_INPUT_TIERS, CONVERSATION_PROTOCOLS, conversationProtocolOf, defaultParamsIssues, credentialHeaderName, idempotencyHeaderIssue, imageTokenEstimateIssue, isAspectRatio, isPromptReferenceFormat, profileStatesIssue, videoTokenEstimateIssue, VIDEO_ESTIMATE_METHODS, IMAGE_OUTPUT_ESTIMATE_METHODS, IMAGE_REFERENCE_ESTIMATE_METHODS, PROMPT_TOKENIZERS, REQUEST_VALIDATOR_DURATION_FIELDS, REQUEST_VALIDATOR_MEDIA_CONSTRAINT_FIELDS, REQUEST_VALIDATOR_OPTION_FIELDS, REQUEST_VALIDATOR_OPTION_TYPES, REQUEST_VALIDATOR_OPTION_VALUE_FIELDS, REQUEST_VALIDATOR_PARAM_SCHEMA_FIELDS, REQUEST_VALIDATOR_REFERENCE_LIMIT_FIELDS, TOKEN_USAGE_CATEGORIES, videoQualityShortEdge, videoToolOperation, modelTakesMedia, OPTION_LABEL_MAX_LENGTH, TEXT_OPTION_MAX_LENGTH, optionLabelAccepts, textOptionAccepts, textOptionMaxLengthAccepts, numberOptionAccepts, numberOptionRangeIssue, AUDIO_SLOT_FIELDS, audioSlotRoleAccepts, HINT_MAX_LENGTH, hintAccepts } from "./index.mjs";
 
 const ID = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
 const PROFILE_ID = /^[a-z0-9]+(?:[.-][a-z0-9]+)*$/;
@@ -274,7 +274,7 @@ const REFERENCE_LIMIT_POSITIVE_INTEGER_FIELDS = ["maxPromptCharacters", "maxImag
 const REFERENCE_LIMIT_BOOLEAN_FIELDS = [
   "supportsTextToVideo", "supportsImageToVideo", "supportsStartEndFrames", "supportsImageReference",
   "supportsVideoReference", "supportsAudioReference", "requiresImageInputWithVideo",
-  "requiresVisualInputWithAudio", "supportsEmotionAudioReference",
+  "requiresVisualInputWithAudio",
 ];
 const REFERENCE_LIMIT_FIELDS = [
   ...REFERENCE_LIMIT_INTEGER_FIELDS,
@@ -282,6 +282,7 @@ const REFERENCE_LIMIT_FIELDS = [
   ...REFERENCE_LIMIT_BOOLEAN_FIELDS,
   "imageOperations",
   "videoOperations",
+  "audioSlots",
 ];
 const NON_VALIDATION_REFERENCE_FIELDS = ["imageOperations"];
 if (REQUEST_VALIDATOR_REFERENCE_LIMIT_FIELDS.some((field) => !REFERENCE_LIMIT_FIELDS.includes(field))) throw new Error("Catalog reference schema is missing a shared validator field");
@@ -327,6 +328,8 @@ const IMAGE_TOKEN_USAGE_CATEGORIES = TOKEN_USAGE_CATEGORIES.filter((category) =>
 // neither, since Cloud offers MILLION_TOKENS only when it can hold and settle the request.
 const IMAGE_TOKEN_PARAM_SCHEMA_FIELDS = ["tokenUsageCategories", "usageEstimate"];
 const VIDEO_TOKEN_PARAM_SCHEMA_FIELDS = ["tokenUsageCategories", "usageEstimate"];
+// What the canvas calls an audio model's prompt, such as 要朗读的台词 or 音乐描述 (AUDIO-EMOTION-001); display only.
+const AUDIO_PARAM_SCHEMA_FIELDS = ["promptLabel"];
 // The usage formats Cloud reads; Token-billed models need their Profile to declare one.
 const USAGE_PROTOCOLS = ["OPENAI_CHAT", "OPENAI_RESPONSES", "OPENAI_IMAGES", "ANTHROPIC", "GEMINI", "ARK_VIDEO_TASK"];
 
@@ -441,12 +444,21 @@ function validateTokenBilledModel(productKey, capability, interaction, profile) 
   if (issue) fail(`Model ${productKey} ${issue}`);
 }
 
+function capabilityParamSchemaFields(capability) {
+  if (capability === "chat.generate") return TEXT_PARAM_SCHEMA_FIELDS;
+  if (capability === "image.generate") return IMAGE_TOKEN_PARAM_SCHEMA_FIELDS;
+  if (capability === "video.generate") return VIDEO_TOKEN_PARAM_SCHEMA_FIELDS;
+  if (capability === "audio.generate") return AUDIO_PARAM_SCHEMA_FIELDS;
+  return [];
+}
+
 function validateParamSchema(raw, location, capability) {
   const schema = object(raw, location);
   const text = capability === "chat.generate";
   const image = capability === "image.generate";
   const video = capability === "video.generate";
-  exactKeys(schema, [...REQUEST_VALIDATOR_PARAM_SCHEMA_FIELDS, ...(text ? TEXT_PARAM_SCHEMA_FIELDS : image ? IMAGE_TOKEN_PARAM_SCHEMA_FIELDS : video ? VIDEO_TOKEN_PARAM_SCHEMA_FIELDS : [])], location);
+  exactKeys(schema, [...REQUEST_VALIDATOR_PARAM_SCHEMA_FIELDS, ...capabilityParamSchemaFields(capability)], location);
+  if (schema.promptLabel !== undefined && !optionLabelAccepts(schema.promptLabel)) fail(`${location}.promptLabel must be a non-empty string of at most ${OPTION_LABEL_MAX_LENGTH} characters`);
   if (text) validateTextParamSchema(schema, location);
   if ((image || video) && (schema.tokenUsageCategories !== undefined || schema.usageEstimate !== undefined)) {
     if (schema.tokenUsageCategories === undefined || schema.usageEstimate === undefined) fail(`${location} must declare tokenUsageCategories and usageEstimate together`);
@@ -563,6 +575,7 @@ function validateOptionShapes(raw, location) {
     if (!/^[A-Za-z][A-Za-z0-9_]*$/.test(key) || RESERVED_OPTION_KEYS.has(key)) fail(`${optionLocation}.key must be a plain identifier that is not a reserved parameter`);
     if (!optionLabelAccepts(option.label)) fail(`${optionLocation}.label must be a non-empty string of at most ${OPTION_LABEL_MAX_LENGTH} characters`);
     if (!REQUEST_VALIDATOR_OPTION_TYPES.includes(option.type)) fail(`${optionLocation}.type must be one of ${REQUEST_VALIDATOR_OPTION_TYPES.join(", ")}`);
+    if (option.hint !== undefined && !hintAccepts(option.hint)) fail(`${optionLocation}.hint must be a non-empty string of at most ${HINT_MAX_LENGTH} characters`);
     if (option.type !== "text" && option.maxLength !== undefined) fail(`${optionLocation}.maxLength is only allowed for text options`);
     if (option.type !== "number" && ["min", "max", "step"].some((field) => option[field] !== undefined)) fail(`${optionLocation}.min, max and step are only allowed for number options`);
     if (option.type === "number") {
@@ -698,6 +711,28 @@ function validateVideoToolModel(productKey, capability, interaction, operation) 
   if (limits.maxTotalAudioVideoDurationMs !== undefined) fail(`${location}; it must not set referenceLimits.maxTotalAudioVideoDurationMs, since durationRange limits the source's length`);
 }
 
+// Audio slots name what each reference audio is for, in order (AUDIO-EMOTION-001). The canvas fills them in order, so the
+// required ones come first, and the audio counts are the slots': the required ones at least, all of them at most.
+function validateAudioSlots(limits, location) {
+  const slotsLocation = `${location}.audioSlots`;
+  const slots = array(limits.audioSlots, slotsLocation, 1);
+  slots.forEach((rawSlot, index) => {
+    const slotLocation = `${slotsLocation}[${index}]`;
+    const slot = object(rawSlot, slotLocation);
+    exactKeys(slot, AUDIO_SLOT_FIELDS, slotLocation);
+    if (!audioSlotRoleAccepts(slot.role)) fail(`${slotLocation}.role must be a role of lowercase letters, digits and hyphens, starting with a letter`);
+    if (!optionLabelAccepts(slot.label)) fail(`${slotLocation}.label must be a non-empty string of at most ${OPTION_LABEL_MAX_LENGTH} characters`);
+    if (typeof slot.required !== "boolean") fail(`${slotLocation}.required must be a boolean`);
+    if (slot.hint !== undefined && !hintAccepts(slot.hint)) fail(`${slotLocation}.hint must be a non-empty string of at most ${HINT_MAX_LENGTH} characters`);
+    if (slot.required && index > 0 && !slots[index - 1].required) fail(`${slotsLocation} must list the required slots first`);
+  });
+  unique(slots, (slot) => slot.role, `${slotsLocation} role`);
+  const required = slots.filter((slot) => slot.required).length;
+  if (limits.supportsAudioReference !== true || (limits.minAudioReferences ?? 0) !== required || limits.maxAudioReferences !== slots.length) {
+    fail(`${slotsLocation} needs supportsAudioReference, minAudioReferences equal to the required slots (${required}) and maxAudioReferences equal to the slots (${slots.length})`);
+  }
+}
+
 const SOURCE_LENGTH_MEDIA_FIELDS = ["minDurationMs", "maxDurationMs", "maxTotalDurationMs", "totalDurationWithinOutput", "maxTotalDurationWithOutputMs"];
 
 function validateReferenceLimits(raw, location) {
@@ -742,10 +777,7 @@ function validateReferenceLimits(raw, location) {
   if (limits.minPromptCharacters !== undefined && limits.maxPromptCharacters !== undefined && limits.minPromptCharacters > limits.maxPromptCharacters) {
     fail(`${location}.minPromptCharacters must not exceed maxPromptCharacters`);
   }
-  // The second audio sets the emotion and the voice is always there, so the model takes one or two audios.
-  if (limits.supportsEmotionAudioReference === true && (limits.minAudioReferences !== 1 || limits.maxAudioReferences !== 2)) {
-    fail(`${location}.supportsEmotionAudioReference needs minAudioReferences 1 and maxAudioReferences 2`);
-  }
+  if (limits.audioSlots !== undefined) validateAudioSlots(limits, location);
   for (const kind of ["Image", "Audio"]) {
     if (limits[`min${kind}References`] !== undefined && limits[`max${kind}References`] !== undefined && limits[`min${kind}References`] > limits[`max${kind}References`]) {
       fail(`${location}.min${kind}References must not exceed max${kind}References`);
@@ -824,7 +856,7 @@ function validateModelShape(raw, location) {
   const paramSchema = validateParamSchema(interaction.paramSchema, `${name}.publicInteraction.paramSchema`, value.capability);
   if (defaultParams.sizeMap !== undefined) validateSizeMapShape(defaultParams.sizeMap, `${name}.publicInteraction.defaultParams.sizeMap`);
   validateReferenceLimits(interaction.referenceLimits, `${name}.publicInteraction.referenceLimits`);
-  if (interaction.referenceLimits.supportsEmotionAudioReference === true && value.capability !== "audio.generate") fail(`${name}.publicInteraction.referenceLimits.supportsEmotionAudioReference is only for audio.generate models`);
+  if (interaction.referenceLimits.audioSlots !== undefined && value.capability !== "audio.generate") fail(`${name}.publicInteraction.referenceLimits.audioSlots is only for audio.generate models`);
   const promptMinimum = promptMinimumIssue(interaction.referenceLimits, `${name}.publicInteraction.referenceLimits`);
   if (promptMinimum) fail(promptMinimum);
   if (paramSchema.options !== undefined) validateOptionShapes(paramSchema.options, `${name}.publicInteraction.paramSchema.options`);

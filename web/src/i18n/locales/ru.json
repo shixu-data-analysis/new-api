@@ -11461,9 +11461,22 @@
     "The canvas shows a slider; any number from the smallest to the largest value is accepted.": "На холсте показан ползунок; принимается любое число от наименьшего до наибольшего значения.",
     "Write a smallest value below the largest, and a positive step no wider than the range": "Наименьшее значение должно быть меньше наибольшего, а шаг — положительным и не шире диапазона",
     "Write a default from the smallest to the largest value": "Значение по умолчанию должно быть между наименьшим и наибольшим",
-    "An emotion reference needs at fewest 1 and at most 2 reference audios": "Для эмоционального образца нужно не меньше 1 и не больше 2 эталонных аудио",
-    "Emotion reference": "Эмоциональный образец",
-    "The first audio sets the voice and an optional second audio the emotion; the user drags them into order.": "Первое аудио задаёт голос, необязательное второе — эмоцию; пользователь меняет порядок перетаскиванием.",
-    "The second audio is the emotion reference": "Второе аудио — эмоциональный образец"
+    "Audio slots": "Слоты аудио",
+    "Add a slot": "Добавить слот",
+    "Role sent to the interface": "Роль для интерфейса",
+    "Hint on the canvas": "Подсказка на холсте",
+    "Optional. What each reference audio is for, in order, such as a voice and then an emotion; the user drags the audios into order. Required slots come first. The fewest and most reference audios follow the slots.": "Необязательно. Назначение каждого аудиообразца по порядку, например голос, затем эмоция; пользователь перетаскивает аудио, чтобы задать порядок. Обязательные слоты идут первыми. Минимум и максимум аудиообразцов следуют за слотами.",
+    "Give each slot its own role of lowercase letters, digits and hyphens, a name of at most {{max}} characters, and a hint of at most {{hint}} characters": "Задайте каждому слоту свою роль из строчных букв, цифр и дефисов, название не длиннее {{max}} символов и подсказку не длиннее {{hint}} символов",
+    "List the required slots first": "Поставьте обязательные слоты первыми",
+    "Take reference audio, with the fewest reference audios at the required slots ({{required}}) and the most at the slots ({{count}})": "Включите аудиообразцы: минимум равен числу обязательных слотов ({{required}}), максимум — числу слотов ({{count}})",
+    "Prompt name on the canvas": "Название промпта на холсте",
+    "Optional. What the canvas calls this prompt, such as the line to read, in its placeholder and in what the run button asks for.": "Необязательно. Как холст называет этот промпт, например текст для озвучки: в подсказке поля ввода и в том, что просит кнопка запуска.",
+    "Hint under the control": "Подсказка под элементом",
+    "Optional. One line under this control on the canvas, such as a suggested value; at most {{max}} characters.": "Необязательно. Одна строка под этим элементом на холсте, например рекомендуемое значение; не длиннее {{max}} символов.",
+    "Write a hint of at most {{max}} characters": "Введите подсказку не длиннее {{max}} символов",
+    "Reference audio, in order: {{slots}}": "Аудиообразцы по порядку: {{slots}}",
+    "{{label}} (optional)": "{{label}} (необязательно)",
+    "{{label}}: {{hint}}": "{{label}}: {{hint}}",
+    "The prompt box asks for {{label}}": "Поле промпта просит: {{label}}"
   }
 }

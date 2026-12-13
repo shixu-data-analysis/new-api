@@ -10,7 +10,10 @@ License, or (at your option) any later version.
 // without being opened is checked before the page publishes it.
 import { PROMPT_GUIDE_MAX_CHARACTERS } from '@pixmiao/model-catalog/catalog-definitions'
 import {
+  audioSlotRoleAccepts,
   defaultParamsIssues,
+  HINT_MAX_LENGTH,
+  hintAccepts,
   numberOptionAccepts,
   numberOptionRangeIssue,
   OPTION_LABEL_MAX_LENGTH,
@@ -289,15 +292,70 @@ export function modelFormIssues(
       )
     }
   }
-  // The Catalog's rule for an emotion reference: one voice, and the emotion audio as an optional second.
-  const limits = interaction.referenceLimits
-  if (
-    limits.supportsEmotionAudioReference === true &&
-    (limits.minAudioReferences !== 1 || limits.maxAudioReferences !== 2)
-  ) {
-    found['referenceLimits.supportsEmotionAudioReference'] = t(
-      'An emotion reference needs at fewest 1 and at most 2 reference audios'
+  // Any option may say in one line under its control how to choose (AUDIO-EMOTION-001).
+  for (const option of (interaction.paramSchema.options ?? []) as Array<{
+    key: string
+    hint?: unknown
+  }>) {
+    if (option.hint !== undefined && !hintAccepts(option.hint)) {
+      found[`paramSchema.options.${option.key}.hint`] = t(
+        'Write a hint of at most {{max}} characters',
+        { max: HINT_MAX_LENGTH }
+      )
+    }
+  }
+  // An audio model names its prompt and what each reference audio is for, by the Catalog's rules (AUDIO-EMOTION-001).
+  const promptLabel = interaction.paramSchema.promptLabel
+  if (promptLabel !== undefined && !optionLabelAccepts(promptLabel)) {
+    found['paramSchema.promptLabel'] = t(
+      'Write a name of at most {{max}} characters',
+      { max: OPTION_LABEL_MAX_LENGTH }
     )
+  }
+  const limits = interaction.referenceLimits
+  if (limits.audioSlots !== undefined) {
+    const slots = (
+      Array.isArray(limits.audioSlots) ? limits.audioSlots : []
+    ) as Array<{
+      role?: unknown
+      label?: unknown
+      required?: unknown
+      hint?: unknown
+    }>
+    const required = slots.filter((slot) => slot.required === true).length
+    const incomplete =
+      slots.length === 0 ||
+      new Set(slots.map((slot) => slot.role)).size < slots.length ||
+      slots.some(
+        (slot) =>
+          !audioSlotRoleAccepts(slot.role) ||
+          !optionLabelAccepts(slot.label) ||
+          (slot.hint !== undefined && !hintAccepts(slot.hint))
+      )
+    if (incomplete) {
+      found['referenceLimits.audioSlots'] = t(
+        'Give each slot its own role of lowercase letters, digits and hyphens, a name of at most {{max}} characters, and a hint of at most {{hint}} characters',
+        { max: OPTION_LABEL_MAX_LENGTH, hint: HINT_MAX_LENGTH }
+      )
+    } else if (
+      slots.some(
+        (slot, index) =>
+          slot.required === true &&
+          index > 0 &&
+          slots[index - 1].required !== true
+      )
+    ) {
+      found['referenceLimits.audioSlots'] = t('List the required slots first')
+    } else if (
+      limits.supportsAudioReference !== true ||
+      (limits.minAudioReferences ?? 0) !== required ||
+      limits.maxAudioReferences !== slots.length
+    ) {
+      found['referenceLimits.audioSlots'] = t(
+        'Take reference audio, with the fewest reference audios at the required slots ({{required}}) and the most at the slots ({{count}})',
+        { required, count: slots.length }
+      )
+    }
   }
   // The shared request validator, as the Cloud checks a task; only worth reading once the form itself is complete.
   if (draft.capability !== 'chat.generate' && Object.keys(found).length === 0) {

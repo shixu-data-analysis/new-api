@@ -74,3 +74,62 @@ describe('Canvas preview number option', () => {
     expect(screen.getByText('1.3')).toBeInTheDocument()
   })
 })
+
+// AUDIO-EMOTION-001: the preview names an audio model's audios and prompt, and shows each option's hint.
+describe('Canvas preview names from the model', () => {
+  it('lists the audio slots in order, the prompt name and an option hint', () => {
+    const interaction = model.release.publicInteraction
+    const named = {
+      ...model,
+      release: {
+        ...model.release,
+        publicInteraction: {
+          ...interaction,
+          paramSchema: {
+            promptLabel: '要朗读的台词',
+            options: [
+              {
+                ...(interaction.paramSchema.options as object[])[0],
+                hint: '建议 0.9–1.1',
+              },
+            ],
+          },
+          referenceLimits: {
+            supportsAudioReference: true,
+            minAudioReferences: 1,
+            maxAudioReferences: 2,
+            audioSlots: [
+              { role: 'voice', label: '音色', required: true },
+              {
+                role: 'emotion',
+                label: '情绪',
+                required: false,
+                hint: '可不加',
+              },
+            ],
+          },
+        },
+      },
+    } as unknown as CatalogModelDefinition
+    render(<CanvasPreview model={named} sent={sent} />)
+    expect(
+      screen.getByText(
+        'Reference audio, in order: 音色; 情绪 (optional): 可不加'
+      )
+    ).toBeInTheDocument()
+    expect(
+      screen.getByText('The prompt box asks for 要朗读的台词')
+    ).toBeInTheDocument()
+    expect(screen.getByText('建议 0.9–1.1')).toBeInTheDocument()
+  })
+
+  it('shows neither line for a model that names nothing', () => {
+    render(<CanvasPreview model={model} sent={sent} />)
+    expect(
+      screen.queryByText(/^Reference audio, in order:/)
+    ).not.toBeInTheDocument()
+    expect(
+      screen.queryByText(/^The prompt box asks for/)
+    ).not.toBeInTheDocument()
+  })
+})

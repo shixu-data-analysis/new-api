@@ -11461,9 +11461,22 @@
     "The canvas shows a slider; any number from the smallest to the largest value is accepted.": "キャンバスにはスライダーを表示します。最小値から最大値までの任意の数を受け付けます。",
     "Write a smallest value below the largest, and a positive step no wider than the range": "最小値は最大値より小さく、刻みは 0 より大きく範囲以内にしてください",
     "Write a default from the smallest to the largest value": "既定値は最小値から最大値の間にしてください",
-    "An emotion reference needs at fewest 1 and at most 2 reference audios": "感情リファレンスには参考音声が最少 1 本、最多 2 本必要です",
-    "Emotion reference": "感情リファレンス",
-    "The first audio sets the voice and an optional second audio the emotion; the user drags them into order.": "1 本目の音声で声色を、任意の 2 本目で感情を決めます。順番はユーザーがドラッグで入れ替えます。",
-    "The second audio is the emotion reference": "2 本目の音声を感情リファレンスにする"
+    "Audio slots": "音声スロット",
+    "Add a slot": "スロットを追加",
+    "Role sent to the interface": "インターフェースに送るロール",
+    "Hint on the canvas": "キャンバス上の説明",
+    "Optional. What each reference audio is for, in order, such as a voice and then an emotion; the user drags the audios into order. Required slots come first. The fewest and most reference audios follow the slots.": "任意。各リファレンス音声の用途を順番に指定します（例：声色、次に感情）。ユーザーはドラッグで順番を入れ替えます。必須スロットを先に並べます。リファレンス音声の最小数と最大数はスロットに合わせて決まります。",
+    "Give each slot its own role of lowercase letters, digits and hyphens, a name of at most {{max}} characters, and a hint of at most {{hint}} characters": "各スロットに重複しないロール（小文字・数字・ハイフン）、{{max}} 文字以内の名前、{{hint}} 文字以内の説明を入力してください",
+    "List the required slots first": "必須スロットを先に並べてください",
+    "Take reference audio, with the fewest reference audios at the required slots ({{required}}) and the most at the slots ({{count}})": "リファレンス音声を有効にし、最小数を必須スロット数（{{required}}）、最大数をスロット数（{{count}}）にしてください",
+    "Prompt name on the canvas": "キャンバス上のプロンプト名",
+    "Optional. What the canvas calls this prompt, such as the line to read, in its placeholder and in what the run button asks for.": "任意。キャンバスでのこのプロンプトの呼び名（例：読み上げるセリフ）。入力欄のプレースホルダーと実行ボタンの案内に使います。",
+    "Hint under the control": "コントロール下の説明",
+    "Optional. One line under this control on the canvas, such as a suggested value; at most {{max}} characters.": "任意。キャンバスでこのコントロールの下に表示する 1 行の説明（例：おすすめの値）。{{max}} 文字以内。",
+    "Write a hint of at most {{max}} characters": "説明は {{max}} 文字以内で入力してください",
+    "Reference audio, in order: {{slots}}": "リファレンス音声（順番）：{{slots}}",
+    "{{label}} (optional)": "{{label}}（任意）",
+    "{{label}}: {{hint}}": "{{label}}：{{hint}}",
+    "The prompt box asks for {{label}}": "プロンプト入力欄の案内：{{label}}"
   }
 }

@@ -1,6 +1,6 @@
 /** Catalog-driven request validation shared by browser and server runtimes. */
 export const REQUEST_VALIDATOR_VERSION = "1.26.0";
-export const REQUEST_VALIDATOR_VECTORS_SHA256 = "a6e255fb9ef02f69c86d2fb1c73498fa2f7c52883a1feb465b085d069a2d4ab2";
+export const REQUEST_VALIDATOR_VECTORS_SHA256 = "6a7fe2e4f00ce2b8c1d13a92039751ed7107c449f07c3bf14d94ffe13b00968e";
 
 export const CatalogRequestIssueCode = Object.freeze({
   PROMPT_TOO_LONG: "PROMPT_TOO_LONG",
@@ -33,7 +33,7 @@ export const REQUEST_VALIDATOR_PARAM_SCHEMA_FIELDS = Object.freeze([
   "minOutputTokens",
 ]);
 export const REQUEST_VALIDATOR_DURATION_FIELDS = Object.freeze(["min", "max", "step"]);
-export const REQUEST_VALIDATOR_OPTION_FIELDS = Object.freeze(["key", "label", "type", "values", "maxLength", "min", "max", "step"]);
+export const REQUEST_VALIDATOR_OPTION_FIELDS = Object.freeze(["key", "label", "type", "values", "maxLength", "min", "max", "step", "hint"]);
 export const REQUEST_VALIDATOR_OPTION_VALUE_FIELDS = Object.freeze(["value", "label"]);
 export const REQUEST_VALIDATOR_OPTION_TYPES = Object.freeze(["enum", "boolean", "text", "number"]);
 // The admin form and the canvas show a text option in a few lines; a longer limit would be a second prompt.
@@ -42,13 +42,26 @@ export const REQUEST_VALIDATOR_REFERENCE_LIMIT_FIELDS = Object.freeze([
   "minImageReferences", "maxImageReferences", "maxVideoReferences", "minAudioReferences", "maxAudioReferences", "maxTotalReferences", "maxImagesWithResults", "minPromptCharacters",
   "maxPromptCharacters", "maxTotalAudioVideoDurationMs",
   "supportsTextToVideo", "supportsImageToVideo", "supportsStartEndFrames", "supportsImageReference", "supportsVideoReference", "supportsAudioReference",
-  "requiresImageInputWithVideo", "requiresVisualInputWithAudio", "videoOperations", "supportsEmotionAudioReference",
+  "requiresImageInputWithVideo", "requiresVisualInputWithAudio", "videoOperations", "audioSlots",
 ]);
+/** The role of a reference audio on a model that declares no audio slots. */
+export const AUDIO_REFERENCE_ROLE = "audio-reference";
+/** The fields of one audio slot: the role its audio is sent with, its name on the canvas, whether it must be filled, a hint. */
+export const AUDIO_SLOT_FIELDS = Object.freeze(["role", "label", "required", "hint"]);
+/** A slot's role, the inputRole its audio carries: lowercase letters, digits and hyphens, starting with a letter. */
+export function audioSlotRoleAccepts(role) {
+  return typeof role === "string" && /^[a-z][a-z0-9-]{0,63}$/.test(role);
+}
 /**
- * The role of an audio reference that sets how the line is spoken, not whose voice reads it (AUDIO-EMOTION-001). Only a
- * model declaring referenceLimits.supportsEmotionAudioReference takes it; the canvas gives it to the second reference audio.
+ * The audio slots a model declares in referenceLimits.audioSlots (AUDIO-EMOTION-001): what each reference audio is for, in
+ * order, such as a voice and then an optional emotion. The canvas sends the n-th audio with the n-th slot's role; none
+ * declared, or a declaration the Catalog check would refuse, is [].
  */
-export const EMOTION_AUDIO_ROLE = "emotion-reference";
+export function audioSlotsOf(limits) {
+  const slots = object(limits).audioSlots;
+  if (!Array.isArray(slots) || !slots.every((slot) => slot && typeof slot === "object" && typeof slot.role === "string")) return [];
+  return slots;
+}
 export const REQUEST_VALIDATOR_MEDIA_CONSTRAINT_FIELDS = Object.freeze([
   "formats", "minDurationMs", "maxDurationMs", "maxTotalDurationMs", "totalDurationWithinOutput", "maxTotalDurationWithOutputMs", "maxFileSizeBytes", "maxTotalFileSizeBytes",
   "minShortEdgePx", "maxShortEdgePx", "minWidthPx", "maxWidthPx", "minHeightPx", "maxHeightPx", "minPixels", "maxPixels", "minAspectRatio", "maxAspectRatio", "minFrameRate", "maxFrameRate",
@@ -311,7 +324,6 @@ export function textOptionAccepts(value, maxLength) {
   return typeof value === "string" && value.trim() !== "" && Array.from(value).length <= maxLength;
 }
 
-/** Whether a text option may declare this maxLength: a whole number from 1 to TEXT_OPTION_MAX_LENGTH. */
 /** Whether a number option takes this value: a finite number from min to max. */
 export function numberOptionAccepts(value, min, max) {
   return typeof value === "number" && Number.isFinite(value) && value >= min && value <= max;
@@ -328,12 +340,19 @@ export function numberOptionRangeIssue(min, max, step) {
   return undefined;
 }
 
+/** Whether a text option may declare this maxLength: a whole number from 1 to TEXT_OPTION_MAX_LENGTH. */
 export function textOptionMaxLengthAccepts(maxLength) {
   return Number.isSafeInteger(maxLength) && maxLength >= 1 && maxLength <= TEXT_OPTION_MAX_LENGTH;
 }
 
 // The name of an option, or of one of its values, on a canvas button.
 export const OPTION_LABEL_MAX_LENGTH = 40;
+/** At most this many characters in the line shown under an option or beside an audio slot. */
+export const HINT_MAX_LENGTH = 100;
+/** Whether this is a hint an option or an audio slot may have: written, and at most HINT_MAX_LENGTH characters. */
+export function hintAccepts(hint) {
+  return typeof hint === "string" && hint.trim() !== "" && Array.from(hint).length <= HINT_MAX_LENGTH;
+}
 /** Whether this is a name an option or one of its values may have: written, and at most OPTION_LABEL_MAX_LENGTH characters. */
 export function optionLabelAccepts(label) {
   return typeof label === "string" && label.trim() !== "" && label.length <= OPTION_LABEL_MAX_LENGTH;
@@ -388,12 +407,15 @@ function checkMedia(interaction, metadata, issues, mode, outputSeconds) {
     if (unsupported && groups[kind].length > 0) add(issues, CatalogRequestIssueCode.REFERENCE_COMBINATION_UNSUPPORTED, "inputAssetIds", { mediaKind: kind });
   }
   if (mode === "text-to-video" && limits.supportsTextToVideo === false) add(issues, CatalogRequestIssueCode.REFERENCE_COMBINATION_UNSUPPORTED, "mode", { actual: mode });
-  // One voice and at most one emotion reference, and an emotion reference only beside a voice: the Profile reads each by its
-  // role, so a second voice or a lone emotion reference would leave it no voice to read the line in.
-  const emotionAudio = groups.audio.filter((entry) => entry.inputRole === EMOTION_AUDIO_ROLE).length;
-  const voices = groups.audio.length - emotionAudio;
-  const takesEmotionAudio = limits.supportsEmotionAudioReference === true;
-  if ((emotionAudio > 0 && (!takesEmotionAudio || emotionAudio > 1 || voices !== 1)) || (takesEmotionAudio && voices > 1)) add(issues, CatalogRequestIssueCode.REFERENCE_COMBINATION_UNSUPPORTED, "inputRole", { mediaKind: "audio" });
+  // A model with audio slots reads each audio by its slot's role: every audio fills a declared slot once, and once any audio
+  // is there the required slots are filled, so the Profile never lacks the audio it must send (too few is counted above).
+  const slots = audioSlotsOf(limits);
+  if (slots.length && groups.audio.length) {
+    const roles = groups.audio.map((entry) => entry.inputRole);
+    const declared = new Set(slots.map((slot) => slot.role));
+    const missing = slots.some((slot) => slot.required === true && !roles.includes(slot.role));
+    if (missing || new Set(roles).size !== roles.length || roles.some((role) => !declared.has(role))) add(issues, CatalogRequestIssueCode.REFERENCE_COMBINATION_UNSUPPORTED, "inputRole", { mediaKind: "audio" });
+  }
   if (mode === "first-last-frame" && limits.supportsStartEndFrames === true) {
     const roles = metadata.map((entry) => entry.inputRole).filter((value) => value !== undefined);
     if (roles.length !== 2 || !roles.includes("first-frame") || !roles.includes("last-frame")) add(issues, CatalogRequestIssueCode.REFERENCE_COMBINATION_UNSUPPORTED, "inputRole", { mediaKind: "image" });
