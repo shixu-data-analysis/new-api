@@ -46,6 +46,26 @@ describe('catalog check messages an administrator can cause', () => {
     )
   })
 
+  // AUDIO-EMOTION-001: a Profile reading audios by role reads every slot's role.
+  it('names the audio slot whose role the interface does not read, at the slots', () => {
+    const failure = {
+      message: 'Catalog bundle validation failed',
+      diagnostics: [
+        {
+          jsonPath: '$.models[0].release.publicInteraction.referenceLimits',
+          valueSummary:
+            'Model a declares the audio slot mood, but the submit request of its Profile tts@1.0.0 reads no audio with that role',
+        },
+      ],
+    }
+    const named = ((key: string, values?: { role?: string }) =>
+      key.replace('{{role}}', values?.role ?? '')) as unknown as TFunction
+    expect(catalogEditErrorText(failure, named)).toBe(
+      'The interface configuration reads no audio with the slot role mood; rename the slot or read that role in the request'
+    )
+    expect(catalogErrorField(failure)).toBe('referenceLimits.audioSlots')
+  })
+
   it('asks for the prompt minimum a model leaves unstated', () => {
     expect(
       catalogEditErrorText(

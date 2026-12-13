@@ -163,6 +163,15 @@ function catalogDefinitionMessage(message: string, t: TFunction): string {
           'This model takes videos, but its interface configuration does not send them; set the video delivery and where the request puts them, or turn video references off'
         ),
     ],
+    // AUDIO-EMOTION-001: a Profile reading audios by role reads every slot's role.
+    [
+      /declares the audio slot ([a-z][a-z0-9-]*), but/,
+      (match) =>
+        t(
+          'The interface configuration reads no audio with the slot role {{role}}; rename the slot or read that role in the request',
+          { role: match[1] }
+        ),
+    ],
     [
       /takes audio references, but/,
       () =>
@@ -308,6 +317,7 @@ export function catalogErrorField(
   if (/takes images and must declare maxImageReferences/.test(text)) {
     return 'referenceLimits.maxImageReferences'
   }
+  if (/declares the audio slot/.test(text)) return 'referenceLimits.audioSlots'
   const sentKind = /takes (image|video|audio) references, but/.exec(text)?.[1]
   if (sentKind) {
     return `referenceLimits.max${sentKind[0].toUpperCase()}${sentKind.slice(1)}References`
