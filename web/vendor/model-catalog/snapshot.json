@@ -13,7 +13,7 @@
     "src/display-rules/index.d.ts": "427d61ba1c73ecdc23992b5cccc7a6321935dbe14e45cf191f68ec3e925cdd99",
     "src/display-rules/index.mjs": "7306727a4ae0eaedea12dd56289eb2add35a05719ebda9b2e911f89200a7419b",
     "src/request-validator/catalog-definitions.d.ts": "762f67d0376a7f080bacca82d4964f3e4f4286b416aa25d86228de0268dcc57e",
-    "src/request-validator/catalog-definitions.mjs": "a7ba156974838ec658d28ea9c8a64f8e1cd743886eb8e6cc61d3070349c2a706",
+    "src/request-validator/catalog-definitions.mjs": "33365f2d36c80d9193c82d03536041e56fb728fa3b2ebca79531a80ac254723b",
     "src/request-validator/index.d.ts": "f1364ffc434a2e87b6aecfb2b657b09836141bd41636ba9e015c9ee6e6afc73e",
     "src/request-validator/index.mjs": "8373805ee8830950ab6438c4d7a631b52236be796ad2c1d1af9b19387c92d62e",
     "test-vectors.mjs": "aba3e22a13f7daf1e80a17806fa741d6c340cacd3a7cdbb0d5e7abce46653d09",

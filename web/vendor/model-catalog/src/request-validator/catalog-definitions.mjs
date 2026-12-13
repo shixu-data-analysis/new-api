@@ -982,14 +982,23 @@ function listedMedia(template, found = new Set()) {
 
 const MEDIA_ROLE_READERS = ["mediaUrlByRole", "mediaUrlsByRole", "mediaItemsByRole"];
 
-// The literal roles a template reads its materials by.
-function readMediaRoles(template, found = new Set()) {
-  if (Array.isArray(template)) for (const item of template) readMediaRoles(item, found);
-  else if (template && typeof template === "object") {
-    if (MEDIA_ROLE_READERS.includes(template.$call) && Array.isArray(template.args) && typeof template.args[1] === "string") found.add(template.args[1]);
-    for (const value of Object.values(template)) readMediaRoles(value, found);
+// How a template reads its audios: by the literal roles it names, or as a whole (the list itself, a position in it, or a
+// role it computes), which may send any audio.
+function audioReads(template, reads = { roles: new Set(), whole: false }) {
+  if (Array.isArray(template)) {
+    for (const item of template) audioReads(item, reads);
+    return reads;
   }
-  return found;
+  if (!template || typeof template !== "object") return reads;
+  if (MEDIA_ROLE_READERS.includes(template.$call) && Array.isArray(template.args) && template.args[0]?.$ref === "media.audios") {
+    if (typeof template.args[1] === "string") reads.roles.add(template.args[1]);
+    else reads.whole = true;
+    for (const argument of template.args.slice(1)) audioReads(argument, reads);
+    return reads;
+  }
+  if (template.$ref === "media.audios" || (typeof template.$ref === "string" && template.$ref.startsWith("media.audios."))) reads.whole = true;
+  for (const value of Object.values(template)) audioReads(value, reads);
+  return reads;
 }
 
 /**
@@ -1005,11 +1014,11 @@ export function modelMediaDeliveryIssue(capability, referenceLimits, profile) {
     if (!profile?.advanced?.media?.[kind]?.delivery) return `takes ${kind} references, but its Profile ${profile?.id}@${profile?.version} declares no advanced.media.${kind}.delivery`;
     if (!sent.some((ref) => ref === `media.${kind}s` || ref.startsWith(`media.${kind}s.`))) return `takes ${kind} references, but the submit request of its Profile ${profile?.id}@${profile?.version} sends no media.${kind}s`;
   }
-  // Each audio carries its slot's role (AUDIO-EMOTION-001). A Profile that reads audios by role and misses one drops
-  // that audio after the Quote; one that sends the list as a whole sends every audio.
-  const read = readMediaRoles([request.body, request.bodyWithImages, request.query]);
+  // Each audio carries its slot's role (AUDIO-EMOTION-001). A Profile that reads audios only by literal roles and misses
+  // one drops that audio after the Quote; one that also reads them as a whole may send every audio.
+  const reads = audioReads([request.body, request.bodyWithImages, request.query]);
   const roleMap = profile?.advanced?.media?.roleMap ?? {};
-  const unread = read.size === 0 ? undefined : audioSlotsOf(referenceLimits).find((slot) => !read.has(roleMap[slot.role] ?? slot.role));
+  const unread = reads.whole || reads.roles.size === 0 ? undefined : audioSlotsOf(referenceLimits).find((slot) => !reads.roles.has(roleMap[slot.role] ?? slot.role));
   if (unread) return `declares the audio slot ${unread.role}, but the submit request of its Profile ${profile?.id}@${profile?.version} reads no audio with that role`;
   return undefined;
 }
