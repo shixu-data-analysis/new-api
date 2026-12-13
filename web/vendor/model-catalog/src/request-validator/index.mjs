@@ -70,7 +70,7 @@ function audioSlotAccepts(slot) {
  * Why a model's audio slots break the Catalog rule, or undefined when it declares none or keeps the rule. The canvas fills
  * the slots in order, so the required ones come first, and the audio counts are the slots': the required ones at least,
  * all of them at most. kind: "capability" (given a capability, the model is not an audio model), "shape" (no slots, a
- * slot that is not one, or a role twice), "order" or "counts". The Catalog check reports the message; the admin form
+ * slot that is not one, or a role twice), "order", "optional" (more than one optional slot) or "counts". The Catalog check reports the message; the admin form
  * names the kind in its own words.
  */
 export function audioSlotsIssue(limits, capability) {
