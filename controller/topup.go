@@ -5,9 +5,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
-	"os"
 	"strconv"
-	"strings"
 	"sync"
 	"time"
 
@@ -23,12 +21,6 @@ import (
 	"github.com/samber/lo"
 	"github.com/shopspring/decimal"
 )
-
-const canvasRechargePurchaseURLEnvironment = "CANVAS_RECHARGE_PURCHASE_URL"
-
-func canvasRechargePurchaseURL() string {
-	return strings.TrimSpace(os.Getenv(canvasRechargePurchaseURLEnvironment))
-}
 
 func GetTopUpInfo(c *gin.Context) {
 	complianceConfirmed := operation_setting.IsPaymentComplianceConfirmed()
@@ -129,6 +121,7 @@ func GetTopUpInfo(c *gin.Context) {
 		"discount":                     operation_setting.GetPaymentSetting().AmountDiscount,
 		"topup_link":                   common.TopUpLink,
 		"canvas_recharge_purchase_url": canvasRechargePurchaseURL(),
+		"canvas_recharge_fee_notice":   canvasRechargeFeeNoticeFromEnvironment(),
 	}
 	common.ApiSuccess(c, data)
 }
