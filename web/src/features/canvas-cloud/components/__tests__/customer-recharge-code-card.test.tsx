@@ -56,7 +56,14 @@ const renderCard = () => {
       />
     </QueryClientProvider>
   )
-  return { stateOf }
+  const queryMeta = (read: 'link' | 'notice') =>
+    queryClient.getQueryCache().find({
+      queryKey:
+        read === 'link'
+          ? ['canvas-cloud', 'recharge-purchase-link']
+          : ['canvas-cloud', 'recharge-purchase-notice'],
+    })?.meta
+  return { stateOf, queryMeta }
 }
 
 const shop = 'https://shop.example.com/canvas-codes'
@@ -136,6 +143,17 @@ describe('Canvas customer recharge card', () => {
     expect(
       await screen.findByRole('link', { name: entryName })
     ).toHaveAttribute('href', shop)
+  })
+
+  it('keeps both purchase reads from leaving the page on a server error', async () => {
+    vi.mocked(getCanvasRechargePurchaseLink).mockResolvedValue(shop)
+    vi.mocked(getCanvasRechargePurchaseNotice).mockResolvedValue(null)
+    const { queryMeta } = renderCard()
+
+    await waitFor(() =>
+      expect(queryMeta('notice')).toEqual({ handlesOwnErrors: true })
+    )
+    expect(queryMeta('link')).toEqual({ handlesOwnErrors: true })
   })
 
   it('hides the entry when the notice fails to load', async () => {

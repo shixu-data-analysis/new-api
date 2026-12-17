@@ -43,13 +43,16 @@ interface CustomerRechargeCodeCardProps {
 export function CustomerRechargeCodeCard(props: CustomerRechargeCodeCardProps) {
   // The link comes from New API and the notice from Cloud. The entry carries the shop address only once the notice is
   // known (null included), so neither a click while it loads nor a notice that failed to load opens the shop unasked.
+  // Either read failing only hides the entry; the customer stays on the page.
   const purchaseLink = useQuery({
     queryKey: ['canvas-cloud', 'recharge-purchase-link'],
     queryFn: getCanvasRechargePurchaseLink,
+    meta: { handlesOwnErrors: true },
   })
   const purchaseNotice = useQuery({
     queryKey: rechargePurchaseNoticeQueryKeys.customer,
     queryFn: getCanvasRechargePurchaseNotice,
+    meta: { handlesOwnErrors: true },
   })
 
   return (

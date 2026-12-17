@@ -352,8 +352,12 @@ export async function getCanvasCatalogSnapshot(): Promise<CanvasCatalogSnapshot>
 }
 
 export async function getCanvasRechargePurchaseLink(): Promise<string | null> {
-  const response = (await api.get<TopupLinkResponse>('/api/user/topup/info'))
-    .data
+  // A link that fails to load hides the purchase entry; the customer gets no raw error for it.
+  const response = (
+    await api.get<TopupLinkResponse>('/api/user/topup/info', {
+      skipErrorHandler: true,
+    })
+  ).data
   if (response.success !== true) return null
   return normalizeCanvasRechargePurchaseLink(
     response.data?.canvas_recharge_purchase_url

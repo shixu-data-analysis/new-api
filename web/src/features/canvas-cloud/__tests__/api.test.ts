@@ -1274,7 +1274,9 @@ describe('Canvas Cloud API boundary', () => {
     await expect(getCanvasRechargePurchaseLink()).resolves.toBe(
       'https://shop.example.com/canvas-codes'
     )
-    expect(mocks.get).toHaveBeenCalledWith('/api/user/topup/info')
+    expect(mocks.get).toHaveBeenCalledWith('/api/user/topup/info', {
+      skipErrorHandler: true,
+    })
     expect(normalizeCanvasRechargePurchaseLink('/store/canvas')).toBe(
       '/store/canvas'
     )
