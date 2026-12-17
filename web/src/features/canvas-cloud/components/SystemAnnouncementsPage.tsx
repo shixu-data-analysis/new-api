@@ -23,13 +23,14 @@ import { Tabs, TabsContent } from '@/components/ui/tabs'
 
 import { AdminAnnouncements } from './AdminAnnouncements'
 import { AdminConventionVersions } from './AdminConventionVersions'
+import { AdminModelNews } from './AdminModelNews'
 import {
   CanvasManagementTabsList,
   CanvasManagementTabsTrigger,
 } from './CanvasManagementTabs'
 
-// 运营 › 系统公告: announcements and, since COMMUNITY-CONVENTION-001, the community convention. Only the open tab puts its
-// actions in the title row.
+// 运营 › 系统公告: announcements, the community convention (COMMUNITY-CONVENTION-001) and the model news (MODEL-NEWS-001).
+// Only the open tab puts its actions in the title row.
 export function SystemAnnouncementsPage(props: {
   titleActionSlot?: HTMLElement | null
 }) {
@@ -44,6 +45,9 @@ export function SystemAnnouncementsPage(props: {
         <CanvasManagementTabsTrigger value='convention'>
           {t('Community convention')}
         </CanvasManagementTabsTrigger>
+        <CanvasManagementTabsTrigger value='model-news'>
+          {t('Model news')}
+        </CanvasManagementTabsTrigger>
       </CanvasManagementTabsList>
       <TabsContent value='announcements'>
         <AdminAnnouncements
@@ -56,6 +60,9 @@ export function SystemAnnouncementsPage(props: {
         <AdminConventionVersions
           titleActionSlot={tab === 'convention' ? props.titleActionSlot : null}
         />
+      </TabsContent>
+      <TabsContent value='model-news'>
+        <AdminModelNews />
       </TabsContent>
     </Tabs>
   )

@@ -689,6 +689,36 @@ export interface CanvasAdminAnnouncementQuery {
   pageSize: number
 }
 
+// MODEL-NEWS-001: a base price as Cloud compares it; tokenRates for a price per million Tokens, points otherwise.
+export interface CanvasModelNewsPrice {
+  billingUnit: CanvasBillingUnit
+  points: string | null
+  tokenRates: Record<string, string> | null
+}
+
+export interface CanvasAdminModelNewsItem {
+  id: string
+  kind: 'NEW_MODEL' | 'NEW_SPEC' | 'PRICE_CHANGE'
+  modelKey: string
+  displayName: string
+  combinationKey: string | null
+  /** The specification's parameters; null for a new model or a specification no longer in the catalog. */
+  parameters: Record<string, unknown> | null
+  priceGroupName: string
+  previousPrice: CanvasModelNewsPrice | null
+  /** The price after a price change, or a new specification's price when it was detected. */
+  currentPrice: CanvasModelNewsPrice | null
+  occurredAt: string
+  /** The model's 客户端提示 is off: customers get none of its news. */
+  suppressed: boolean
+}
+
+export interface CanvasAdminModelNewsList extends CanvasPage<CanvasAdminModelNewsItem> {
+  /** 上新提示: new models and specs become news; price changes are recorded either way. */
+  announceNewModels: boolean
+  visibleDays: number
+}
+
 export interface CanvasAnnouncementInput {
   title: string
   body: string
@@ -713,6 +743,33 @@ export interface CanvasCustomerPointSummary {
   paidExpiryDays: number
   /** Usable points whose lots expire within 30 days, computed by Cloud. */
   expiringSoonPoints: string
+}
+
+/** 购买提示: shown before the recharge code shop opens, written in the admin in one language and shown as written. */
+export interface CanvasRechargePurchaseContact {
+  label: string
+  value: string
+  /** Decided by Cloud: link opens the https address, text is shown to copy. */
+  kind: 'link' | 'text'
+}
+
+export interface CanvasRechargePurchaseNotice {
+  title: string
+  body: string
+  contact: CanvasRechargePurchaseContact | null
+}
+
+export interface CanvasRechargePurchaseNoticeSettings extends CanvasRechargePurchaseNotice {
+  enabled: boolean
+  version: number | null
+  effectiveAt: string | null
+}
+
+export interface CanvasRechargePurchaseNoticeSettingsInput {
+  enabled: boolean
+  title: string
+  body: string
+  contact: { label: string; value: string } | null
 }
 
 export interface CanvasRechargeCodeRedemptionResult {

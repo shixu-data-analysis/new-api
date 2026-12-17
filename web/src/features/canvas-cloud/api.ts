@@ -79,12 +79,16 @@ import type {
   CanvasAdminTaskPointRecord,
   CanvasAdminAnnouncement,
   CanvasAdminAnnouncementQuery,
+  CanvasAdminModelNewsList,
   CanvasAnnouncementInput,
   CanvasAnnouncementRetention,
   CanvasAnnouncementTag,
   CanvasCustomerPointSummary,
   CanvasCustomerRechargeRedemption,
   CanvasRechargeCodeRedemptionResult,
+  CanvasRechargePurchaseNotice,
+  CanvasRechargePurchaseNoticeSettings,
+  CanvasRechargePurchaseNoticeSettingsInput,
   CanvasCustomerTask,
   CanvasTaskAssetDownload,
   CanvasPage,
@@ -349,12 +353,57 @@ export async function getCanvasCatalogSnapshot(): Promise<CanvasCatalogSnapshot>
 }
 
 export async function getCanvasRechargePurchaseLink(): Promise<string | null> {
-  const response = (await api.get<TopupLinkResponse>('/api/user/topup/info'))
-    .data
+  // A link that fails to load hides the purchase entry; the customer gets no raw error for it.
+  const response = (
+    await api.get<TopupLinkResponse>('/api/user/topup/info', {
+      skipErrorHandler: true,
+    })
+  ).data
   if (response.success !== true) return null
   return normalizeCanvasRechargePurchaseLink(
     response.data?.canvas_recharge_purchase_url
   )
+}
+
+/** 购买提示 to show before the recharge code shop opens; null opens the shop at once. */
+export async function getCanvasRechargePurchaseNotice(): Promise<CanvasRechargePurchaseNotice | null> {
+  return (
+    // A notice that fails to load hides the purchase entry; the customer gets no raw error for it.
+    (
+      await api.get<{ notice: CanvasRechargePurchaseNotice | null }>(
+        '/canvas-api/v1/recharge-purchase-notice',
+        { skipErrorHandler: true }
+      )
+    ).data.notice
+  )
+}
+
+export const rechargePurchaseNoticeQueryKeys = {
+  customer: ['canvas-cloud', 'recharge-purchase-notice'] as const,
+}
+
+export async function getCanvasAdminRechargePurchaseNotice(): Promise<CanvasRechargePurchaseNoticeSettings> {
+  return (
+    // The settings button says itself that loading failed.
+    (
+      await api.get<CanvasRechargePurchaseNoticeSettings>(
+        `${webBase}/admin/recharge-purchase-notice`,
+        { skipErrorHandler: true }
+      )
+    ).data
+  )
+}
+
+export async function setCanvasAdminRechargePurchaseNotice(
+  input: CanvasRechargePurchaseNoticeSettingsInput
+): Promise<CanvasRechargePurchaseNoticeSettings> {
+  return (
+    await api.put<CanvasRechargePurchaseNoticeSettings>(
+      `${webBase}/admin/recharge-purchase-notice`,
+      input,
+      { skipErrorHandler: true }
+    )
+  ).data
 }
 
 export async function getCanvasAdminWorkspace(): Promise<CanvasAdminWorkspace> {
@@ -371,6 +420,49 @@ export async function getCanvasAuditEvents(
       params: query,
       signal,
     })
+  ).data
+}
+
+export const modelNewsQueryKeys = {
+  all: ['canvas-cloud', 'admin', 'model-news'] as const,
+}
+
+export async function getCanvasAdminModelNews(
+  query: { page: number; pageSize: number },
+  signal?: AbortSignal
+): Promise<CanvasAdminModelNewsList> {
+  return (
+    await api.get<CanvasAdminModelNewsList>(`${webBase}/admin/model-news`, {
+      params: query,
+      signal,
+    })
+  ).data
+}
+
+/** 上新提示: whether the detections after it record new models and specs as news. */
+export async function setCanvasModelNewsSettings(settings: {
+  announceNewModels: boolean
+}): Promise<{ announceNewModels: boolean }> {
+  return (
+    await api.put<{ announceNewModels: boolean }>(
+      `${webBase}/admin/model-news/settings`,
+      settings,
+      { skipErrorHandler: true }
+    )
+  ).data
+}
+
+/** Turns a model's news off for customers, past and future, or back on. */
+export async function setCanvasModelNewsSuppressed(
+  modelKey: string,
+  suppressed: boolean
+): Promise<{ modelKey: string; suppressed: boolean }> {
+  return (
+    await api.put<{ modelKey: string; suppressed: boolean }>(
+      `${webBase}/admin/model-news/suppressions/${encodeURIComponent(modelKey)}`,
+      { suppressed },
+      { skipErrorHandler: true }
+    )
   ).data
 }
 
