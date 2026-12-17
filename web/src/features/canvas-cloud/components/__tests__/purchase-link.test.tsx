@@ -165,8 +165,14 @@ describe('Canvas recharge purchase entry', () => {
     expect(dialog).toHaveTextContent(
       'For a single recharge of ¥300 or more, order from support by private message to skip the fee.'
     )
-    expect(screen.getByText('Support QQ')).toBeInTheDocument()
-    expect(screen.getByText('3653625238')).toBeInTheDocument()
+    // A screen reader hears the number with the description, not only the button names.
+    const description = (dialog.getAttribute('aria-describedby') ?? '')
+      .split(' ')
+      .map((id) => document.getElementById(id)?.textContent)
+    expect(description).toEqual([
+      'For a single recharge of ¥300 or more, order from support by private message to skip the fee.',
+      'Support QQ3653625238',
+    ])
     expect(screen.getByRole('link', { name: 'Buy directly' })).toHaveAttribute(
       'href',
       'https://shop.example.com/canvas-codes'

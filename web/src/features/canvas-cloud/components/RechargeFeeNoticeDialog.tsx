@@ -17,7 +17,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { BadgePercent, Check, Copy, ExternalLink } from 'lucide-react'
-import { type Ref, useRef, useState } from 'react'
+import { type Ref, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { Button, buttonVariants } from '@/components/ui/button'
@@ -48,6 +48,9 @@ export function RechargeFeeNoticeDialog(props: {
   const { notice } = props
   const primaryRef = useRef<HTMLElement>(null)
   const [copied, setCopied] = useState(false)
+  const id = useId()
+  const descriptionId = `${id}-description`
+  const contactId = `${id}-contact`
   const newTab = { target: '_blank', rel: 'noopener noreferrer' }
 
   return (
@@ -55,6 +58,12 @@ export function RechargeFeeNoticeDialog(props: {
       <DialogContent
         showCloseButton={false}
         initialFocus={primaryRef}
+        // The number to copy is read out with the description, not only the button names.
+        aria-describedby={
+          notice.contactKind === 'text'
+            ? `${descriptionId} ${contactId}`
+            : descriptionId
+        }
         className='sm:max-w-md'
       >
         <DialogHeader>
@@ -67,7 +76,7 @@ export function RechargeFeeNoticeDialog(props: {
               percent: notice.serviceFeePercent,
             })}
           </DialogTitle>
-          <DialogDescription>
+          <DialogDescription id={descriptionId}>
             {t(
               'For a single recharge of ¥{{min}} or more, order from support by private message to skip the fee.',
               { min: notice.feeFreeMinYuan }
@@ -75,7 +84,10 @@ export function RechargeFeeNoticeDialog(props: {
           </DialogDescription>
         </DialogHeader>
         {notice.contactKind === 'text' ? (
-          <p className='bg-muted/50 flex items-baseline gap-2 rounded-lg border px-3 py-2.5 text-sm'>
+          <p
+            id={contactId}
+            className='bg-muted/50 flex items-baseline gap-2 rounded-lg border px-3 py-2.5 text-sm'
+          >
             <span className='text-muted-foreground'>{notice.contactLabel}</span>
             <strong className='font-semibold tabular-nums select-all'>
               {notice.contact}
