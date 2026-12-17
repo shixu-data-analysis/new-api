@@ -689,6 +689,34 @@ export interface CanvasAdminAnnouncementQuery {
   pageSize: number
 }
 
+// MODEL-NEWS-001: a base price as Cloud compares it; tokenRates for a price per million Tokens, points otherwise.
+export interface CanvasModelNewsPrice {
+  billingUnit: CanvasBillingUnit
+  points: string | null
+  tokenRates: Record<string, string> | null
+}
+
+export interface CanvasAdminModelNewsItem {
+  id: string
+  kind: 'NEW_MODEL' | 'PRICE_CHANGE'
+  modelKey: string
+  displayName: string
+  combinationKey: string | null
+  /** The specification's parameters; null for a new model or a specification no longer in the catalog. */
+  parameters: Record<string, unknown> | null
+  priceGroupName: string
+  previousPrice: CanvasModelNewsPrice | null
+  currentPrice: CanvasModelNewsPrice | null
+  occurredAt: string
+  /** The model's 客户端提示 is off: customers get none of its news. */
+  suppressed: boolean
+}
+
+export interface CanvasAdminModelNewsList {
+  visibleDays: number
+  items: CanvasAdminModelNewsItem[]
+}
+
 export interface CanvasAnnouncementInput {
   title: string
   body: string

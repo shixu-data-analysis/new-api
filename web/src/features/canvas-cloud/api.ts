@@ -79,6 +79,7 @@ import type {
   CanvasAdminTaskPointRecord,
   CanvasAdminAnnouncement,
   CanvasAdminAnnouncementQuery,
+  CanvasAdminModelNewsList,
   CanvasAnnouncementInput,
   CanvasAnnouncementRetention,
   CanvasAnnouncementTag,
@@ -371,6 +372,34 @@ export async function getCanvasAuditEvents(
       params: query,
       signal,
     })
+  ).data
+}
+
+export const modelNewsQueryKeys = {
+  all: ['canvas-cloud', 'admin', 'model-news'] as const,
+}
+
+export async function getCanvasAdminModelNews(
+  signal?: AbortSignal
+): Promise<CanvasAdminModelNewsList> {
+  return (
+    await api.get<CanvasAdminModelNewsList>(`${webBase}/admin/model-news`, {
+      signal,
+    })
+  ).data
+}
+
+/** Turns a model's news off for customers, past and future, or back on. */
+export async function setCanvasModelNewsSuppressed(
+  modelKey: string,
+  suppressed: boolean
+): Promise<{ modelKey: string; suppressed: boolean }> {
+  return (
+    await api.put<{ modelKey: string; suppressed: boolean }>(
+      `${webBase}/admin/model-news/suppressions/${encodeURIComponent(modelKey)}`,
+      { suppressed },
+      { skipErrorHandler: true }
+    )
   ).data
 }
 

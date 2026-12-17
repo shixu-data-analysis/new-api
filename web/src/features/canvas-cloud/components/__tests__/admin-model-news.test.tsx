@@ -1,0 +1,191 @@
+/*
+Copyright (C) 2023-2026 QuantumNous
+
+This program is free software: you can redistribute it and/or modify
+it under the terms of the GNU Affero General Public License as
+published by the Free Software Foundation, either version 3 of the
+License, or (at your option) any later version.
+
+This program is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+GNU Affero General Public License for more details.
+
+You should have received a copy of the GNU Affero General Public License
+along with this program. If not, see <https://www.gnu.org/licenses/>.
+
+For commercial licensing, please contact support@quantumnous.com
+*/
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react'
+import i18next from 'i18next'
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+
+import en from '@/i18n/locales/en.json'
+
+import { AdminModelNews } from '../AdminModelNews'
+
+const apiMocks = vi.hoisted(() => ({
+  modelNewsQueryKeys: { all: ['canvas-cloud', 'admin', 'model-news'] },
+  getCanvasAdminModelNews: vi.fn(),
+  setCanvasModelNewsSuppressed: vi.fn(),
+}))
+vi.mock('../../api', () => apiMocks)
+
+const newModel = {
+  id: 'e-3',
+  kind: 'NEW_MODEL' as const,
+  modelKey: 'seedance-2-deal',
+  displayName: 'Seedance 2.0 Deal',
+  combinationKey: null,
+  parameters: null,
+  priceGroupName: 'Default group',
+  previousPrice: null,
+  currentPrice: null,
+  occurredAt: '2026-12-16T02:00:00.000Z',
+  suppressed: false,
+}
+const priceChange = {
+  ...newModel,
+  id: 'e-2',
+  kind: 'PRICE_CHANGE' as const,
+  combinationKey: 'quality=720p',
+  parameters: { quality: '720p' },
+  previousPrice: {
+    billingUnit: 'REQUEST' as const,
+    points: '35',
+    tokenRates: null,
+  },
+  currentPrice: {
+    billingUnit: 'REQUEST' as const,
+    points: '30',
+    tokenRates: null,
+  },
+  occurredAt: '2026-12-15T02:00:00.000Z',
+}
+const tokenChange = {
+  ...priceChange,
+  id: 'e-1',
+  modelKey: 'deepseek',
+  displayName: 'DeepSeek',
+  combinationKey: 'default',
+  parameters: {},
+  previousPrice: {
+    billingUnit: 'MILLION_TOKENS' as const,
+    points: null,
+    tokenRates: { input: '2', output: '6' },
+  },
+  currentPrice: {
+    billingUnit: 'MILLION_TOKENS' as const,
+    points: null,
+    tokenRates: { input: '2.0', output: '8' },
+  },
+}
+
+function renderPage() {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+  })
+  render(
+    <QueryClientProvider client={client}>
+      <AdminModelNews />
+    </QueryClientProvider>
+  )
+}
+
+describe('Canvas model news admin', () => {
+  beforeAll(() => {
+    i18next.addResourceBundle('en', 'translation', en.translation, true, true)
+  })
+
+  beforeEach(async () => {
+    vi.clearAllMocks()
+    await i18next.changeLanguage('en')
+    apiMocks.getCanvasAdminModelNews.mockResolvedValue({
+      visibleDays: 14,
+      items: [newModel, priceChange, tokenChange],
+    })
+    apiMocks.setCanvasModelNewsSuppressed.mockResolvedValue({
+      modelKey: 'seedance-2-deal',
+      suppressed: true,
+    })
+  })
+
+  it('lists the news with the specification, price group and price change', async () => {
+    renderPage()
+    const region = await screen.findByRole('region', { name: 'Model news' })
+    await within(region).findByText('DeepSeek')
+    const rows = within(region).getAllByRole('row').slice(1)
+    expect(rows).toHaveLength(3)
+    const [first, second, third] = rows as [
+      HTMLElement,
+      HTMLElement,
+      HTMLElement,
+    ]
+    expect(within(first).getByText('New model')).toBeTruthy()
+    expect(within(second).getByText('Price change')).toBeTruthy()
+    expect(within(second).getByText('720p')).toBeTruthy()
+    expect(within(second).getByText('Default group')).toBeTruthy()
+    expect(second.textContent).toContain('35 → 30 points per request')
+    // A Token price lists only the rates that changed; "2" and "2.0" are one rate.
+    expect(third.textContent).toContain('Output: 6 → 8')
+    expect(third.textContent).not.toContain('Input:')
+    expect(within(third).getByText('Default')).toBeTruthy()
+  })
+
+  it('turns a model’s client prompt off for every row of the model', async () => {
+    renderPage()
+    const switches = await screen.findAllByRole('switch', {
+      name: 'Client prompt for Seedance 2.0 Deal',
+    })
+    expect(switches).toHaveLength(2)
+    expect(
+      switches.every((item) => item.getAttribute('aria-checked') === 'true')
+    ).toBe(true)
+    fireEvent.click(switches[0] as HTMLElement)
+    await waitFor(() =>
+      expect(apiMocks.setCanvasModelNewsSuppressed).toHaveBeenCalledWith(
+        'seedance-2-deal',
+        true
+      )
+    )
+    await waitFor(() =>
+      expect(
+        screen
+          .getAllByRole('switch', {
+            name: 'Client prompt for Seedance 2.0 Deal',
+          })
+          .every((item) => item.getAttribute('aria-checked') === 'false')
+      ).toBe(true)
+    )
+    expect(
+      screen
+        .getByRole('switch', { name: 'Client prompt for DeepSeek' })
+        .getAttribute('aria-checked')
+    ).toBe('true')
+  })
+
+  it('says when there is no news and offers a retry when loading fails', async () => {
+    apiMocks.getCanvasAdminModelNews.mockResolvedValueOnce({
+      visibleDays: 14,
+      items: [],
+    })
+    renderPage()
+    expect(
+      await screen.findByText('No model news in the last 14 days.')
+    ).toBeTruthy()
+
+    apiMocks.getCanvasAdminModelNews.mockRejectedValueOnce(new Error('offline'))
+    renderPage()
+    fireEvent.click(await screen.findByRole('button', { name: 'Retry' }))
+    await waitFor(() =>
+      expect(apiMocks.getCanvasAdminModelNews).toHaveBeenCalledTimes(3)
+    )
+  })
+})

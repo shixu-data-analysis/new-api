@@ -679,6 +679,14 @@ const SPECS: Record<string, ActionSpec> = {
       { key: 'failure', label: 'Why it was not delivered', kind: 'enum' },
     ],
   },
+  // MODEL-NEWS-001: 运营 › 系统公告 › 模型动态
+  'model_news.suppression.updated': {
+    objectType: 'Model',
+    objectName: resourceKey,
+    fields: [
+      { key: 'suppressed', label: 'Client prompt turned off', kind: 'bool' },
+    ],
+  },
   'support.failure.notified': {
     objectType: 'Model',
     objectName: resourceKey,
@@ -1401,6 +1409,7 @@ const ACTION_LABEL_KEYS: Record<string, string> = {
   'announcement.retention.updated': 'Change visible time and cleanup',
   'support.settings.updated': 'Change support settings',
   'support.failure.notified': 'Notify customers of a failure result',
+  'model_news.suppression.updated': 'Change the model news client prompt',
   'notification.settings.updated': 'Change notification settings',
   'notification.delivered': 'Send a notification',
   'notification.failed': 'Notification not delivered',
