@@ -18,8 +18,8 @@ import { Textarea } from '@/components/ui/textarea'
 
 import type { SentFields } from '../../catalog-edit-logic'
 import type { CatalogModelDefinition } from '../../catalog-edit-types'
-import { CanvasDepthPreview } from './CanvasDepthPreview'
 import { CanvasPreviewSegmented } from './CanvasPreviewSegmented'
+import { CanvasToolSourcePreview } from './CanvasToolSourcePreview'
 import { CanvasUpscalePreview } from './CanvasUpscalePreview'
 
 const ratioSize = (ratio: string) => {
@@ -59,19 +59,20 @@ export function CanvasPreview(props: {
     referenceLimits: interaction.referenceLimits,
     quality,
   })
-  // Upscale and depth models appear in a video toolbar panel, not in the generation panel (VIDEO-UPSCALE-001,
-  // DEPTH-VIDEO-001).
-  if (rules.videoUpscale || rules.videoDepth) {
+  // Toolbar models appear in a node toolbar panel, not in the generation panel (VIDEO-UPSCALE-001, DEPTH-VIDEO-001,
+  // SEED-AUDIO-002).
+  const tool = rules.toolOperation
+  if (tool) {
     return (
       <aside
         aria-label={t('What the user sees')}
         className='grid min-w-0 gap-2 min-[1181px]:sticky min-[1181px]:top-0'
       >
         <div className='catalog-canvas-title'>{t('What the user sees')}</div>
-        {rules.videoUpscale ? (
+        {tool.name === 'upscale' ? (
           <CanvasUpscalePreview model={model} />
         ) : (
-          <CanvasDepthPreview model={model} />
+          <CanvasToolSourcePreview model={model} tool={tool} rules={rules} />
         )}
       </aside>
     )

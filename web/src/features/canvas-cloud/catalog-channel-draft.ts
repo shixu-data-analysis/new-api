@@ -10,6 +10,7 @@ License, or (at your option) any later version.
 // rewritten, so opening a Channel and changing nothing produces the same documents.
 import {
   businessCodeIssue,
+  responsePathsIssue,
   SUBMIT_RETRY_LIMITS,
   submitRetryIssue,
   type SubmitRetry,
@@ -17,6 +18,7 @@ import {
 import {
   conversationProtocolOf,
   mappedMediaRole,
+  responsePathSegments,
 } from '@pixmiao/model-catalog/request-validator'
 
 import {
@@ -425,6 +427,8 @@ export interface ChannelDraft {
   statusPath: string
   outputPaths: string
   errorPaths: string
+  /** Where the upstream states the seconds it billed (advanced.response.billedSecondsPaths), comma separated; empty when none. */
+  billedSecondsPaths: string
   /** Where an upstream that refuses with HTTP 200 puts its code (advanced.response.businessCode), dotted; empty when none. */
   refusalCodePath: string
   /** The codes of an accepted request, comma separated. */
@@ -725,6 +729,26 @@ function businessCodeIssues(draft: ChannelDraft): ChannelIssue[] {
   ]
 }
 
+// The response paths the Executor reads. The shared check decides; the form names the field and the path it cannot read.
+function responsePathIssues(draft: ChannelDraft): ChannelIssue[] {
+  const fields = ['outputPaths', 'errorPaths', 'billedSecondsPaths'] as const
+  return fields.flatMap((field) => {
+    const paths = toList(draft[field])
+    if (!responsePathsIssue({ [field]: paths })) return []
+    const refused = paths.find((path) => !responsePathSegments(path))
+    if (refused === undefined) {
+      return [{ path: field, key: 'List up to 20 paths' }]
+    }
+    return [
+      {
+        path: field,
+        key: 'A real call cannot read this path: {{path}}',
+        values: { path: refused },
+      },
+    ]
+  })
+}
+
 // The shared code list rules (success codes and retried codes), by the words of their message.
 function codeListMessage(issue: string, countKey: string): string | undefined {
   if (issue.includes('must list 1-')) return countKey
@@ -977,6 +1001,7 @@ export function blankChannelDraft(capability: string): ChannelDraft {
     statusPath: '',
     outputPaths: isChat ? STREAM_OUTPUT : '',
     errorPaths: isChat ? 'error.message' : '',
+    billedSecondsPaths: '',
     refusalCodePath: '',
     successCodes: '',
     retryTimes: '',
@@ -1091,6 +1116,9 @@ export function channelDraftFrom(
     statusPath: pointersAsPaths(map.response?.status),
     outputPaths: ((response.outputPaths ?? []) as string[]).join(', '),
     errorPaths: ((response.errorPaths ?? []) as string[]).join(', '),
+    billedSecondsPaths: ((response.billedSecondsPaths ?? []) as string[]).join(
+      ', '
+    ),
     refusalCodePath: businessCode ? pointerToPath(businessCode.path) : '',
     successCodes: businessCode ? businessCode.success.join(', ') : '',
     retryTimes: submitRetry ? String(submitRetry.maxRetries) : '',
@@ -1344,6 +1372,11 @@ export function buildProfile(
   }
   paths('outputPaths', draft.outputPaths)
   paths('errorPaths', draft.errorPaths)
+  // An upstream that bills seconds states them or the field is left out; an empty list is not a declaration.
+  const billedSecondsPaths = toList(draft.billedSecondsPaths)
+  if (billedSecondsPaths.length) {
+    response.billedSecondsPaths = billedSecondsPaths
+  } else delete response.billedSecondsPaths
   const businessCode = businessCodeOf(draft, base)
   if (businessCode) response.businessCode = businessCode
   else delete response.businessCode
@@ -1755,16 +1788,26 @@ export function channelIssues(
     }
   }
   if (!/^\/\S*$/.test(draft.submit.path.trim())) {
-    issues.push({ path: 'submit.path', key: 'Enter a path that starts with /' })
+    issues.push({
+      path: 'submit.path',
+      key: 'Enter a path that starts with /',
+    })
   }
   const levelsIssue = speaksConversation(draft)
     ? reasoningLevelsIssue(draft)
     : null
   if (levelsIssue) issues.push({ path: 'reasoningLevels', ...levelsIssue })
-  issues.push(...businessCodeIssues(draft), ...submitRetryIssues(draft))
+  issues.push(
+    ...businessCodeIssues(draft),
+    ...submitRetryIssues(draft),
+    ...responsePathIssues(draft)
+  )
   if (draft.workflow !== 'sync') {
     if (!/^\/\S*$/.test(draft.poll.path.trim())) {
-      issues.push({ path: 'poll.path', key: 'Enter a path that starts with /' })
+      issues.push({
+        path: 'poll.path',
+        key: 'Enter a path that starts with /',
+      })
     }
     const idInPath = draft.poll.path.match(POLL_ID)
     if (draft.poll.taskIdIn === 'path' && !idInPath) {
@@ -1838,7 +1881,10 @@ export function channelIssues(
   const allRows = [...draft.rows, ...draft.imageRows]
   const isPath = (path: string) => /^\/\S*$/.test(path.trim())
   if (draft.images && !isPath(draft.images.path)) {
-    issues.push({ path: 'images.path', key: 'Enter a path that starts with /' })
+    issues.push({
+      path: 'images.path',
+      key: 'Enter a path that starts with /',
+    })
   }
   if (!toList(draft.outputPaths).length) {
     issues.push({ path: 'outputPaths', key: 'Fill in this field' })
@@ -2349,6 +2395,7 @@ const PROFILE_FIELDS_WITH_CONTROLS: KnownFields = {
       usageProtocol: true,
       outputPaths: true,
       errorPaths: true,
+      billedSecondsPaths: true,
       businessCode: true,
       streaming: true,
       imageEvents: true,

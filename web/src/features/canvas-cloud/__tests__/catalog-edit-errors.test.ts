@@ -134,11 +134,15 @@ describe('catalog check messages an administrator can cause', () => {
       'A depth motion capture model takes exactly one reference video and no images, audio or prompt, keeps the other video modes off, makes one result, limits the source length only by its duration range in steps of 1 second and lists no resolutions',
     ],
     [
-      'Model rh.video.depth.referenceLimits.videoOperations must declare only one operation',
-      'A model can serve only one video toolbar operation',
+      'Model rh.video.depth.publicInteraction.referenceLimits must declare only one toolbar operation, not videoOperations.depth and videoOperations.dub',
+      'A model can serve only one toolbar operation',
+    ],
+    [
+      'Model xm.video.dub declares videoOperations.dub; it must declare exactly one option, an enum of its target languages',
+      'A dubbing model takes exactly one reference video and no images, audio or prompt, keeps the other video modes off, makes one result, offers its target languages as its one dropdown option, limits the source length only by its duration range in steps of 1 second and lists no resolutions',
     ],
   ])(
-    'explains a depth model refusal on the video operation field: %s',
+    'explains a video tool model refusal on the video operation field: %s',
     (message, text) => {
       expect(catalogEditErrorText({ message }, t)).toBe(text)
       expect(catalogErrorField({ message })).toBe(
@@ -146,6 +150,51 @@ describe('catalog check messages an administrator can cause', () => {
       )
     }
   )
+
+  // SEED-AUDIO-002: the shared validator's separation messages.
+  it.each([
+    [
+      'Model xm.audio.separate declares audioOperations.separate; it must not set audioSlots, since it takes one source',
+      'A separation model takes exactly one reference audio and no images or videos, needs a prompt of at least 1 character and a default prompt, sets no audio slots, holds one result at the quote and makes a result per returned track, and limits the source length only by its duration range in steps of 1 second',
+      'referenceLimits.audioOperations',
+    ],
+    [
+      'Model xm.audio.separate declares audioOperations.separate but Profile xm.audio declares no advanced.response.billedSecondsPaths',
+      'A separation model needs its interface configuration to read the seconds the upstream billed; fill in the billed seconds paths of the interface configuration',
+      'referenceLimits.audioOperations',
+    ],
+    [
+      'Model xm.audio.separate declares audioOperations.separate; it must set paramSchema.defaultPrompt',
+      'A separation model takes exactly one reference audio and no images or videos, needs a prompt of at least 1 character and a default prompt, sets no audio slots, holds one result at the quote and makes a result per returned track, and limits the source length only by its duration range in steps of 1 second',
+      'paramSchema.defaultPrompt',
+    ],
+    [
+      'Model xm.audio.separate paramSchema.defaultPrompt is refused by its own prompt limits: PROMPT_TOO_LONG',
+      'The default prompt is outside the prompt limits of this model',
+      'paramSchema.defaultPrompt',
+    ],
+    [
+      'Model xm.audio.voice sets paramSchema.defaultPrompt, which only a separation (audioOperations.separate) uses',
+      'Only a separation model uses a default prompt; clear it or turn Separation only on',
+      'paramSchema.defaultPrompt',
+    ],
+  ])('explains a separation refusal: %s', (message, text, field) => {
+    expect(catalogEditErrorText({ message }, t)).toBe(text)
+    expect(catalogErrorField({ message })).toBe(field)
+  })
+
+  it.each([
+    [
+      'Model xm.audio.separate referenceLimits.audioOperations.separate.maxTracks must be a positive safe integer',
+      'referenceLimits.audioOperations.separate.maxTracks',
+    ],
+    [
+      'Model xm.audio.separate referenceLimits.audioOperations.separate.estimatedTracks must not exceed maxTracks',
+      'referenceLimits.audioOperations.separate.estimatedTracks',
+    ],
+  ])('points a track count refusal at its field: %s', (message, field) => {
+    expect(catalogErrorField({ message })).toBe(field)
+  })
 
   // TEXT-IMAGE-TOKENS-EDIT-001: the shared validator's text image messages point to their fields.
   it.each([

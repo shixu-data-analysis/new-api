@@ -8,7 +8,10 @@ License, or (at your option) any later version.
 */
 import { describe, expect, it } from 'vitest'
 
-import { taskOutputOutcomes } from '../task-output-outcomes'
+import {
+  separationBilledUsage,
+  taskOutputOutcomes,
+} from '../task-output-outcomes'
 import type {
   CanvasAdminOutputRetrievalAttempt,
   CanvasAdminTaskManualResult,
@@ -148,5 +151,43 @@ describe('taskOutputOutcomes', () => {
       false
     )
     expect(outcome?.retrieval).toMatchObject({ step: 'STORAGE', failures: 1 })
+  })
+})
+
+describe('separationBilledUsage', () => {
+  it('reads the seconds the upstream billed and the tracks it returned from a separation track', () => {
+    const usage = { billedSeconds: '30', tracks: 3 }
+    expect(
+      separationBilledUsage([
+        output(0, { usageSnapshot: usage }),
+        output(1, { usageSnapshot: usage }),
+      ])
+    ).toEqual({ seconds: '30', tracks: 3 })
+  })
+
+  it('names no tracks when none was delivered: the seconds were billed, nothing was split', () => {
+    // More tracks than the model takes fail the separation whole; its first position keeps the seconds billed.
+    expect(
+      separationBilledUsage([
+        output(0, {
+          executionStatus: 'CONFIRMED_FAILED',
+          billingStatus: 'RELEASED_FAILED',
+          settledPoints: null,
+          usageSnapshot: { billedSeconds: '189', tracks: 1 },
+        }),
+      ])
+    ).toEqual({ seconds: '189', tracks: null })
+  })
+
+  it('is null for a separation without billed seconds and for any other task', () => {
+    expect(
+      separationBilledUsage([output(0, { usageSnapshot: { tracks: 3 } })])
+    ).toBeNull()
+    expect(
+      separationBilledUsage([
+        output(0, { usageSnapshot: { source: 'PROVIDER' } }),
+        output(1, { usageSnapshot: null }),
+      ])
+    ).toBeNull()
   })
 })

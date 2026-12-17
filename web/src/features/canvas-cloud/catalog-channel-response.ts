@@ -26,6 +26,7 @@ import {
 import type { CatalogJson } from './catalog-edit-types'
 import { dotted } from './executor-shared/providerRequestValues'
 import {
+  billedSecondsMatch,
   errorMessageMatch,
   firstPointer,
   operationTaskIdMapping,
@@ -43,14 +44,40 @@ export type ResponseState = 'asset' | 'submit' | TaskState
 
 const TASK_STATES: TaskState[] = ['pending', 'running', 'succeeded', 'failed']
 const SAMPLE_TASK_ID = 'task_123'
+export const SAMPLE_BILLED_SECONDS = 12.3
+
+// A segment key[field=value] selects the list item whose field holds value, as the Executor reads it (Cloud's
+// scripts/catalog-request-preview.ts); paths through the same item share it.
+const FILTER_SEGMENT = /^(.+)\[([A-Za-z_][A-Za-z0-9_-]*)=([A-Za-z0-9_.-]+)\]$/
+
+// A dotted path's segments split at the dots outside brackets, since a filter value may hold one (a[k=v.1].url).
+const DOTTED_SEGMENT = /(?:[^.[\]]|\[[^\]]*\])+/g
 
 function setPath(target: CatalogJson, path: string, value: unknown) {
-  const parts = path.replace(/^\//, '').replaceAll('/', '.').split('.')
+  const parts = path.startsWith('/')
+    ? path.slice(1).split('/')
+    : (path.match(DOTTED_SEGMENT) ?? [])
   let node = target
   parts.forEach((part, index) => {
+    const last = index === parts.length - 1
+    const filter = FILTER_SEGMENT.exec(part)
+    if (filter) {
+      const [, key, field, match] = filter
+      if (!Array.isArray(node[key])) node[key] = []
+      const items = node[key] as CatalogJson[]
+      let item = items.find((candidate) => candidate[field] === match)
+      if (!item) {
+        item = { [field]: match }
+        items.push(item)
+      }
+      if (last && value && typeof value === 'object') {
+        Object.assign(item, value)
+      }
+      node = item
+      return
+    }
     const many = part.endsWith('[]')
     const key = many ? part.slice(0, -2) : part
-    const last = index === parts.length - 1
     if (many) {
       if (!Array.isArray(node[key])) node[key] = [last ? value : {}]
       if (!last) node = (node[key] as CatalogJson[])[0]
@@ -136,6 +163,7 @@ export type ResponseSource =
   | { what: 'status'; path: string; state: TaskState; value: string }
   | { what: 'result' | 'error'; path: string }
   | { what: 'usage' }
+  | { what: 'billedSeconds'; path: string }
   | { what: 'assetId'; path: string; remoteId: string }
   | { what: 'assetStatus'; path: string; value: string }
 
@@ -145,7 +173,7 @@ export interface SampleResponse {
   sources: ResponseSource[]
   /** The paths and values after the first, which the example cannot show. */
   alsoRead: Array<{
-    what: 'state' | 'taskId' | 'status' | 'result' | 'error'
+    what: 'state' | 'taskId' | 'status' | 'result' | 'error' | 'billedSeconds'
     values: string
   }>
 }
@@ -206,6 +234,8 @@ export function sampleResponse(
   const statuses = state === 'submit' ? [] : toList(draft.statusPath)
   const outputs = state === 'succeeded' ? toList(draft.outputPaths) : []
   const errors = state === 'failed' ? toList(draft.errorPaths) : []
+  const billedSeconds =
+    state === 'succeeded' ? toList(draft.billedSecondsPaths) : []
   const answer: CatalogJson = {}
   const sources: ResponseSource[] = []
   if (polls && taskIds[0]) {
@@ -225,6 +255,10 @@ export function sampleResponse(
     setPath(answer, errors[0], errorText)
     sources.push({ what: 'error', path: errors[0] })
   }
+  if (billedSeconds[0]) {
+    setPath(answer, billedSeconds[0], SAMPLE_BILLED_SECONDS)
+    sources.push({ what: 'billedSeconds', path: billedSeconds[0] })
+  }
   if (state === 'succeeded' && SAMPLE_USAGE[draft.usageProtocol]) {
     Object.assign(answer, SAMPLE_USAGE[draft.usageProtocol])
     sources.push({ what: 'usage' })
@@ -238,6 +272,7 @@ export function sampleResponse(
       ['status', statuses],
       ['result', outputs],
       ['error', errors],
+      ['billedSeconds', billedSeconds],
     ] as const
   )
     .filter(([, values]) => values.length > 1)
@@ -253,7 +288,7 @@ export function sampleResponse(
 /** One value read from a pasted answer: the path that read it, or every path tried. */
 export interface ResponseReading {
   /** `refusal`: the answer carries a business code that refuses the request, which the Executor reads first. */
-  what: 'refusal' | 'taskId' | 'status' | 'result' | 'error'
+  what: 'refusal' | 'taskId' | 'status' | 'result' | 'error' | 'billedSeconds'
   found: unknown[]
   path?: string
   tried: string[]
@@ -397,7 +432,49 @@ export function readResponseSample(
     bad: !outputs.values.length,
   })
   readings.push(errorReading(response, profile))
+  if (
+    pathList(dotted(profile, 'advanced.response.billedSecondsPaths')).length
+  ) {
+    readings.push(billedSecondsReading(response, profile))
+  }
   return readings
+}
+
+// The seconds a separation settles by (SEED-AUDIO-002): the first billed-seconds path that holds a number.
+function billedSecondsReading(
+  response: CatalogJson,
+  profile: CatalogJson
+): ResponseReading {
+  const paths = dotted(profile, 'advanced.response.billedSecondsPaths')
+  const tried = pathList(paths)
+  const match = billedSecondsMatch(response, paths)
+  if (match) {
+    return {
+      what: 'billedSeconds',
+      found: [match.value],
+      path: match.path,
+      tried,
+      bad: false,
+    }
+  }
+  return {
+    what: 'billedSeconds',
+    found: [],
+    tried,
+    ...refusedPathOf(response, tried),
+    bad: true,
+  }
+}
+
+// The first path the Executor refuses to read, which a real call cannot read.
+function refusedPathOf(
+  response: CatalogJson,
+  tried: string[]
+): { refusedPath?: string } {
+  const refusedPath = tried.find(
+    (path) => restrictedJsonPath(response, path) === null
+  )
+  return refusedPath === undefined ? {} : { refusedPath }
 }
 
 // The failure reason the Executor reads first: the first error path that holds text.
@@ -417,14 +494,11 @@ function errorReading(
       bad: false,
     }
   }
-  const refusedPath = tried.find(
-    (path) => restrictedJsonPath(response, path) === null
-  )
   return {
     what: 'error',
     found: [],
     tried,
-    ...(refusedPath === undefined ? {} : { refusedPath }),
+    ...refusedPathOf(response, tried),
     bad: true,
   }
 }

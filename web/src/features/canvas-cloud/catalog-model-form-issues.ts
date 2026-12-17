@@ -305,6 +305,11 @@ export function modelFormIssues(
       )
     }
   }
+  // A separation's default prompt is text the canvas fills in; blank text is none (SEED-AUDIO-002).
+  const defaultPrompt = interaction.paramSchema.defaultPrompt
+  if (defaultPrompt !== undefined && !String(defaultPrompt).trim()) {
+    found['paramSchema.defaultPrompt'] = t('Fill in the default prompt')
+  }
   // An audio model names its prompt and what each reference audio is for, by the Catalog's rules (AUDIO-EMOTION-001).
   const promptLabel = interaction.paramSchema.promptLabel
   if (promptLabel !== undefined && !optionLabelAccepts(promptLabel)) {

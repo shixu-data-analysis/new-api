@@ -114,6 +114,35 @@ describe('Channel form', () => {
     )
   })
 
+  // A path the Executor cannot read would read nothing at run time (SEED-AUDIO-002).
+  it('names the response path a real call cannot read, in the field that lists it', () => {
+    const draft = blankChannelDraft('audio.generate')
+    draft.workflow = 'sync'
+    draft.submit.path = '/v1/audio'
+    draft.outputPaths = 'artifacts[type=audio].url'
+    draft.errorPaths = 'error.message, data..message'
+    draft.billedSecondsPaths = '$.billing_seconds'
+    const issues = channelIssues(draft).filter((issue) =>
+      ['outputPaths', 'errorPaths', 'billedSecondsPaths'].includes(issue.path)
+    )
+    expect(issues).toEqual([
+      {
+        path: 'errorPaths',
+        key: 'A real call cannot read this path: {{path}}',
+        values: { path: 'data..message' },
+      },
+      {
+        path: 'billedSecondsPaths',
+        key: 'A real call cannot read this path: {{path}}',
+        values: { path: '$.billing_seconds' },
+      },
+    ])
+    draft.outputPaths = Array.from({ length: 21 }, (_, i) => `d${i}`).join(',')
+    expect(
+      channelIssues(draft).find((issue) => issue.path === 'outputPaths')
+    ).toEqual({ path: 'outputPaths', key: 'List up to 20 paths' })
+  })
+
   it('changes only the operation the form changed, and keeps what the form cannot show', () => {
     const contract = {
       openapi: '3.1.0',
@@ -558,6 +587,27 @@ describe('Channel form', () => {
       (edited.advanced as { response: { outputPaths: string[] } }).response
         .outputPaths
     ).toEqual(['data.result_url'])
+  })
+
+  // SEED-AUDIO-002: a separation reads the seconds the upstream billed.
+  it('keeps the billed seconds paths and leaves the field out once they are cleared', () => {
+    const { profile, contract } = catalogChannel('hfsyapi-video')
+    ;(
+      profile.advanced as { response: Record<string, unknown> }
+    ).response.billedSecondsPaths = ['billing_seconds']
+    const billed = (built: Record<string, unknown>) =>
+      (built.advanced as { response: Record<string, unknown> }).response
+        .billedSecondsPaths
+    const draft = channelDraftFrom(profile, contract)
+    expect(draft.billedSecondsPaths).toBe('billing_seconds')
+    expect(billed(buildProfile(draft, profile, 'x'))).toEqual([
+      'billing_seconds',
+    ])
+    draft.billedSecondsPaths = ' '
+    expect(billed(buildProfile(draft, profile, 'x'))).toBeUndefined()
+    expect(unsupportedProfileFields(profile)).not.toContain(
+      'advanced.response.billedSecondsPaths'
+    )
   })
 })
 

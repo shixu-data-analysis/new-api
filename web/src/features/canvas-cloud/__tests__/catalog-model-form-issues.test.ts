@@ -272,4 +272,15 @@ describe('a number option and audio slots in the model form', () => {
       issuesOf(slider, 0.6, {}, { promptLabel: 'x'.repeat(41) })[labelKey]
     ).toBe('Write a name of at most {{max}} characters')
   })
+
+  // SEED-AUDIO-002: a blank default prompt is none, said here in the form's language.
+  it("checks a separation's default prompt", () => {
+    const key = 'paramSchema.defaultPrompt'
+    expect(
+      issuesOf(slider, 0.6, {}, { defaultPrompt: '分成人声和伴奏' })[key]
+    ).toBeUndefined()
+    expect(issuesOf(slider, 0.6, {}, { defaultPrompt: '  ' })[key]).toBe(
+      'Fill in the default prompt'
+    )
+  })
 })

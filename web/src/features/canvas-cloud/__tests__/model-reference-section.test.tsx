@@ -505,3 +505,79 @@ describe('audio slots', () => {
     expect(calls).toEqual([[['paramSchema', 'promptLabel'], undefined]])
   })
 })
+
+// SEED-AUDIO-002: a video model can be made a dubbing model; an audio model a separation model with its default prompt.
+describe('a video model can be made a dubbing model', () => {
+  it('replaces another toolbar operation when dubbing is turned on', async () => {
+    const calls: Array<[string[], unknown]> = []
+    renderSection(
+      modelOf('video.generate', { videoOperations: { depth: {} } }),
+      { video: true },
+      (path, value) => calls.push([path, value])
+    )
+    await userEvent.click(screen.getByRole('switch', { name: 'Dubbing only' }))
+    expect(calls).toEqual([
+      [['referenceLimits', 'videoOperations'], { dub: {} }],
+    ])
+  })
+
+  it('cannot be turned on when the interface takes no video', () => {
+    renderSection(modelOf('video.generate'), { first: true })
+    expect(
+      screen.getByRole('switch', { name: 'Dubbing only' })
+    ).toHaveAttribute('aria-disabled', 'true')
+  })
+})
+
+describe('an audio model can be made a separation model', () => {
+  it('turns separation on while it takes a reference audio, leaving its tracks to fill in', async () => {
+    const calls: Array<[string[], unknown]> = []
+    renderSection(
+      modelOf('audio.generate', { supportsAudioReference: true }),
+      { audio: true },
+      (path, value) => calls.push([path, value])
+    )
+    expect(screen.queryByLabelText('Default prompt')).not.toBeInTheDocument()
+    await userEvent.click(
+      screen.getByRole('switch', { name: 'Separation only' })
+    )
+    expect(calls).toEqual([
+      [['referenceLimits', 'audioOperations'], { separate: {} }],
+    ])
+  })
+
+  it('sets the estimated and most tracks and the default prompt once on', () => {
+    const calls: Array<[string[], unknown]> = []
+    renderSection(
+      modelOf('audio.generate', {
+        supportsAudioReference: true,
+        audioOperations: { separate: { estimatedTracks: 3, maxTracks: 6 } },
+      }),
+      { audio: true },
+      (path, value) => calls.push([path, value])
+    )
+    fireEvent.change(screen.getByLabelText('Most tracks'), {
+      target: { value: '4' },
+    })
+    fireEvent.change(screen.getByLabelText('Default prompt'), {
+      target: { value: '分成人声和伴奏' },
+    })
+    expect(calls).toEqual([
+      [
+        ['referenceLimits', 'audioOperations'],
+        { separate: { estimatedTracks: 3, maxTracks: 4 } },
+      ],
+      [['paramSchema', 'defaultPrompt'], '分成人声和伴奏'],
+    ])
+  })
+
+  it('cannot be turned on while it takes no reference audio', () => {
+    renderSection(modelOf('audio.generate', { supportsImageReference: true }), {
+      reference: true,
+      audio: true,
+    })
+    expect(
+      screen.getByRole('switch', { name: 'Separation only' })
+    ).toHaveAttribute('aria-disabled', 'true')
+  })
+})

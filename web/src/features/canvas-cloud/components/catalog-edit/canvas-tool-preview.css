@@ -1,14 +1,14 @@
-/* A Canvas Web video toolbar panel (VideoUpscaleControl, VideoDepthControl) inside the admin preview: header chip, model field, summary rows, full-width confirm. */
-.catalog-canvas-video-tool-header {
+/* A Canvas Web node toolbar panel (video upscale, depth, dubbing; audio separation) inside the admin preview: header chip, model field, summary rows, full-width confirm. */
+.catalog-canvas-tool-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
 }
-.catalog-canvas-video-tool-header strong {
+.catalog-canvas-tool-header strong {
   color: var(--text);
   font-size: 14px;
 }
-.catalog-canvas-video-tool-header span {
+.catalog-canvas-tool-header span {
   border-radius: 999px;
   background: color-mix(in srgb, var(--accent) 16%, transparent);
   padding: 3px 8px;
@@ -16,7 +16,7 @@
   font-size: 11px;
   font-weight: 650;
 }
-.catalog-canvas-video-tool-select {
+.catalog-canvas-tool-select {
   display: flex;
   height: 36px;
   align-items: center;
@@ -27,7 +27,18 @@
   font-size: 13px;
   font-weight: 600;
 }
-.catalog-canvas-video-tool-row {
+/* A separation's 分轨要求 wraps over several lines, as the canvas's text box shows it. */
+.catalog-canvas-tool-text {
+  border: 1px solid #3d3d3d;
+  border-radius: 8px;
+  padding: 8px 10px;
+  color: var(--text);
+  font-size: 13px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.catalog-canvas-tool-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -37,12 +48,12 @@
   color: var(--text-muted);
   font-size: 11px;
 }
-.catalog-canvas-video-tool-row strong {
+.catalog-canvas-tool-row strong {
   color: var(--text);
   font-size: 12px;
   font-variant-numeric: tabular-nums;
 }
-.catalog-canvas-video-tool-confirm {
+.catalog-canvas-tool-confirm {
   display: grid;
   height: 36px;
   place-items: center;
@@ -52,12 +63,12 @@
   font-size: 13px;
   font-weight: 650;
 }
-.catalog-canvas-video-tool-confirm.is-unavailable {
+.catalog-canvas-tool-confirm.is-unavailable {
   cursor: not-allowed;
   opacity: 0.5;
 }
 /* A tier the source rules out stays visible but cannot be picked, as on the canvas. */
-.catalog-canvas-video-tool .qualitySegmented button:disabled {
+.catalog-canvas-tool .qualitySegmented button:disabled {
   cursor: not-allowed;
   opacity: 0.45;
 }

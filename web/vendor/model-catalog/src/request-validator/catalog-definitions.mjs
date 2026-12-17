@@ -1,5 +1,5 @@
 /** Catalog definition rules shared by the repository check and Cloud. */
-import { collapsePromptWhitespaceIssue, rewriteFramePromptReferencesIssue, MAX_INPUT_TIERS, CONVERSATION_PROTOCOLS, conversationProtocolOf, defaultParamsIssues, credentialHeaderName, idempotencyHeaderIssue, imageTokenEstimateIssue, isAspectRatio, isPromptReferenceFormat, profileStatesIssue, videoTokenEstimateIssue, VIDEO_ESTIMATE_METHODS, IMAGE_OUTPUT_ESTIMATE_METHODS, IMAGE_REFERENCE_ESTIMATE_METHODS, PROMPT_TOKENIZERS, REQUEST_VALIDATOR_DURATION_FIELDS, REQUEST_VALIDATOR_MEDIA_CONSTRAINT_FIELDS, REQUEST_VALIDATOR_OPTION_FIELDS, REQUEST_VALIDATOR_OPTION_TYPES, REQUEST_VALIDATOR_OPTION_VALUE_FIELDS, REQUEST_VALIDATOR_PARAM_SCHEMA_FIELDS, REQUEST_VALIDATOR_REFERENCE_LIMIT_FIELDS, TOKEN_USAGE_CATEGORIES, videoQualityShortEdge, videoToolOperation, modelTakesMedia, OPTION_LABEL_MAX_LENGTH, TEXT_OPTION_MAX_LENGTH, optionLabelAccepts, textOptionAccepts, textOptionMaxLengthAccepts, numberOptionAccepts, numberOptionRangeIssue, audioSlotsIssue, audioSlotsOf, mappedMediaRole, HINT_MAX_LENGTH, hintAccepts, MEDIA_FORMATS, canonicalMediaFormat } from "./index.mjs";
+import { collapsePromptWhitespaceIssue, rewriteFramePromptReferencesIssue, MAX_INPUT_TIERS, CONVERSATION_PROTOCOLS, conversationProtocolOf, defaultParamsIssues, credentialHeaderName, idempotencyHeaderIssue, imageTokenEstimateIssue, isAspectRatio, isPromptReferenceFormat, profileStatesIssue, responsePathSegments, RESPONSE_PATHS_MAX, videoTokenEstimateIssue, VIDEO_ESTIMATE_METHODS, IMAGE_OUTPUT_ESTIMATE_METHODS, IMAGE_REFERENCE_ESTIMATE_METHODS, PROMPT_TOKENIZERS, REQUEST_VALIDATOR_DURATION_FIELDS, REQUEST_VALIDATOR_MEDIA_CONSTRAINT_FIELDS, REQUEST_VALIDATOR_OPTION_FIELDS, REQUEST_VALIDATOR_OPTION_TYPES, REQUEST_VALIDATOR_OPTION_VALUE_FIELDS, REQUEST_VALIDATOR_PARAM_SCHEMA_FIELDS, REQUEST_VALIDATOR_REFERENCE_LIMIT_FIELDS, TOKEN_USAGE_CATEGORIES, videoQualityShortEdge, toolOperation, TOOL_OPERATIONS, promptIssues, modelTakesMedia, OPTION_LABEL_MAX_LENGTH, TEXT_OPTION_MAX_LENGTH, optionLabelAccepts, textOptionAccepts, textOptionMaxLengthAccepts, numberOptionAccepts, numberOptionRangeIssue, audioSlotsIssue, audioSlotsOf, mappedMediaRole, HINT_MAX_LENGTH, hintAccepts, MEDIA_FORMATS, canonicalMediaFormat } from "./index.mjs";
 
 const ID = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
 const PROFILE_ID = /^[a-z0-9]+(?:[.-][a-z0-9]+)*$/;
@@ -216,6 +216,8 @@ function validateProfile(profile, location) {
   if (profile.advanced?.request !== undefined) validateRequestOptions(profile, object(profile.advanced.request, `${location}.advanced.request`), `${location}.advanced.request`);
   const codeIssue = profile.advanced?.response === undefined ? undefined : businessCodeIssue(object(profile.advanced.response, `${location}.advanced.response`), `${location}.advanced.response`);
   if (codeIssue) fail(codeIssue);
+  const pathsIssue = profile.advanced?.response === undefined ? undefined : responsePathsIssue(profile.advanced.response, `${location}.advanced.response`);
+  if (pathsIssue) fail(pathsIssue);
   const pollIntervalMs = profile.advanced?.status === undefined ? undefined : object(profile.advanced.status, `${location}.advanced.status`).pollIntervalMs;
   // The Cloud Executor applies the same range when it imports the Bundle and when it runs a frozen Profile.
   if (pollIntervalMs !== undefined && (!Number.isSafeInteger(pollIntervalMs) || pollIntervalMs < 1000 || pollIntervalMs > 3600000)) {
@@ -282,6 +284,7 @@ const REFERENCE_LIMIT_FIELDS = [
   ...REFERENCE_LIMIT_BOOLEAN_FIELDS,
   "imageOperations",
   "videoOperations",
+  "audioOperations",
   "audioSlots",
 ];
 const NON_VALIDATION_REFERENCE_FIELDS = ["imageOperations"];
@@ -291,7 +294,9 @@ const IMAGE_OPERATION_FIELDS = ["camera-angle", "relight", "region-edit"];
 // The compiler decides how the boxes reach the model, so an unknown one could not be compiled on the canvas.
 const REGION_EDIT_COMPILERS = ["canvas.semantic.region-edit.bbox.v1", "canvas.semantic.region-edit.marked-image.v1"];
 const IMAGE_OPERATION_MODES = new Set(["prompt", "native"]);
-const VIDEO_OPERATION_FIELDS = ["upscale", "depth"];
+// What each toolbar operation declares: an upscale whether it also rebuilds at the source's resolution; a separation the
+// tracks its hold assumes and the most tracks it lands (SEED-AUDIO-002).
+const TOOL_OPERATION_SETTING_FIELDS = { upscale: ["sameResolution"], depth: [], dub: [], separate: ["estimatedTracks", "maxTracks"] };
 
 function finiteNumber(value, location, integer = false) {
   if (typeof value !== "number" || !Number.isFinite(value) || (integer && !Number.isSafeInteger(value)) || value < 0) {
@@ -328,8 +333,9 @@ const IMAGE_TOKEN_USAGE_CATEGORIES = TOKEN_USAGE_CATEGORIES.filter((category) =>
 // neither, since Cloud offers MILLION_TOKENS only when it can hold and settle the request.
 const IMAGE_TOKEN_PARAM_SCHEMA_FIELDS = ["tokenUsageCategories", "usageEstimate"];
 const VIDEO_TOKEN_PARAM_SCHEMA_FIELDS = ["tokenUsageCategories", "usageEstimate"];
-// What the canvas calls an audio model's prompt, such as 要朗读的台词 or 音乐描述 (AUDIO-EMOTION-001); display only.
-const AUDIO_PARAM_SCHEMA_FIELDS = ["promptLabel"];
+// What the canvas calls an audio model's prompt, such as 要朗读的台词 or 音乐描述 (AUDIO-EMOTION-001), and the prompt it
+// fills in for the customer to change, such as a separation's 分轨要求 (SEED-AUDIO-002); display only.
+const AUDIO_PARAM_SCHEMA_FIELDS = ["promptLabel", "defaultPrompt"];
 // The usage formats Cloud reads; Token-billed models need their Profile to declare one.
 const USAGE_PROTOCOLS = ["OPENAI_CHAT", "OPENAI_RESPONSES", "OPENAI_IMAGES", "ANTHROPIC", "GEMINI", "ARK_VIDEO_TASK"];
 
@@ -459,6 +465,7 @@ function validateParamSchema(raw, location, capability) {
   const video = capability === "video.generate";
   exactKeys(schema, [...REQUEST_VALIDATOR_PARAM_SCHEMA_FIELDS, ...capabilityParamSchemaFields(capability)], location);
   if (schema.promptLabel !== undefined && !optionLabelAccepts(schema.promptLabel)) fail(`${location}.promptLabel must be a non-empty string of at most ${OPTION_LABEL_MAX_LENGTH} characters`);
+  if (schema.defaultPrompt !== undefined && (typeof schema.defaultPrompt !== "string" || !schema.defaultPrompt.trim())) fail(`${location}.defaultPrompt must be a non-empty string`);
   if (text) validateTextParamSchema(schema, location);
   if ((image || video) && (schema.tokenUsageCategories !== undefined || schema.usageEstimate !== undefined)) {
     if (schema.tokenUsageCategories === undefined || schema.usageEstimate === undefined) fail(`${location} must declare tokenUsageCategories and usageEstimate together`);
@@ -678,23 +685,40 @@ function validateMediaConstraints(raw, location) {
   return constraints;
 }
 
-// A video toolbar model (upscale, depth) does only that: one source video in, no prompt, one result billed for the source's
-// own seconds. An upscale also lists target resolutions it can compare with the source's short edge; a depth video keeps
-// the source's size, so it lists none.
-function validateVideoToolModel(productKey, capability, interaction, operation) {
+// A toolbar model does only its operation: one source of its kind in, one result position at the Quote, billed for the
+// source's own seconds. An upscale also lists target resolutions it can compare with the source's short edge; a depth
+// video and a dub keep the source's size, so they list none. A separation alone takes a prompt, its 分轨要求, which it
+// fills in by default, and its Profile reads the seconds the upstream billed, since it settles by them (SEED-AUDIO-002).
+function validateToolModel(productKey, capability, interaction, tool, profile) {
   const limits = interaction.referenceLimits;
   const schema = interaction.paramSchema;
-  const location = `Model ${productKey} declares videoOperations.${operation}`;
-  if (capability !== "video.generate") fail(`${location} but is not a video model`);
-  if (limits.supportsVideoReference !== true || limits.maxVideoReferences !== 1) fail(`${location}; it must accept exactly one reference video`);
-  for (const field of ["supportsTextToVideo", "supportsImageToVideo", "supportsStartEndFrames", "supportsImageReference", "supportsAudioReference"]) {
+  const location = `Model ${productKey} declares ${tool.sourceKind}Operations.${tool.name}`;
+  if (capability !== `${tool.sourceKind}.generate`) fail(`${location} but its capability is not ${tool.sourceKind}.generate`);
+  const [sourceFlag, sourceMaximum] = { video: ["supportsVideoReference", "maxVideoReferences"], audio: ["supportsAudioReference", "maxAudioReferences"] }[tool.sourceKind];
+  if (limits[sourceFlag] !== true || limits[sourceMaximum] !== 1) fail(`${location}; it must accept exactly one reference ${tool.sourceKind}`);
+  const otherFlags = ["supportsImageReference", "supportsVideoReference", "supportsAudioReference"].filter((field) => field !== sourceFlag);
+  // It takes one source, so no rule combining sources applies; one requiring another source would refuse every request.
+  for (const field of ["supportsTextToVideo", "supportsImageToVideo", "supportsStartEndFrames", "requiresImageInputWithVideo", "requiresVisualInputWithAudio", "rejectsImageWithVideoOrAudio", ...otherFlags]) {
     if (limits[field] === true) fail(`${location}; it must not set ${field}`);
   }
-  for (const field of ["maxImageReferences", "maxAudioReferences", "minPromptCharacters"]) {
+  const otherMaximums = ["maxImageReferences", "maxVideoReferences", "maxAudioReferences"].filter((field) => field !== sourceMaximum);
+  for (const field of tool.name === "separate" ? otherMaximums : [...otherMaximums, "minPromptCharacters"]) {
     if (limits[field] !== undefined && limits[field] !== 0) fail(`${location}; ${field} must be 0`);
   }
+  if (limits.audioSlots !== undefined) fail(`${location}; it must not set audioSlots, since it takes one source`);
+  if (tool.name === "separate") {
+    if (!(limits.minPromptCharacters >= 1)) fail(`${location}; it must set minPromptCharacters to at least 1, since the upstream refuses a separation without one`);
+    if (schema.defaultPrompt === undefined) fail(`${location}; it must set paramSchema.defaultPrompt`);
+    const paths = profile.advanced?.response?.billedSecondsPaths;
+    // Each path is one the Executor reads: the Profile's own check (responsePathsIssue) runs first.
+    if (!Array.isArray(paths) || paths.length === 0) fail(`${location} but Profile ${profile.id} declares no advanced.response.billedSecondsPaths`);
+  }
+  // The panel offers a dub's one option as its target languages, one run each.
+  if (tool.name === "dub" && !(Array.isArray(schema.options) && schema.options.length === 1 && schema.options[0]?.type === "enum")) {
+    fail(`${location}; it must declare exactly one option, an enum of its target languages`);
+  }
   if (schema.maxBatchSize !== 1) fail(`${location}; paramSchema.maxBatchSize must be 1`);
-  if (operation === "upscale") {
+  if (tool.name === "upscale") {
     const qualities = array(schema.qualities, `${location}: paramSchema.qualities`, 1);
     const unknown = qualities.filter((quality) => videoQualityShortEdge(quality) === undefined);
     if (unknown.length) fail(`${location}; qualities ${unknown.join(", ")} have no resolution to compare with the source`);
@@ -707,10 +731,10 @@ function validateVideoToolModel(productKey, capability, interaction, operation) 
   // The seconds are the source's whatever the tier, so one range covers every tier.
   if (schema.durationRangeByQuality !== undefined) fail(`${location}; it must not set durationRangeByQuality`);
   // The source's length is the billed duration, so durationRange is its only limit; any length limit the request validator
-  // checks on the exact length of the one source video (single or total) would refuse sources the panel offers.
-  const video = interaction.mediaConstraints?.video ?? {};
+  // checks on the exact length of the one source (single or total) would refuse sources the panel offers.
+  const source = interaction.mediaConstraints?.[tool.sourceKind] ?? {};
   for (const field of SOURCE_LENGTH_MEDIA_FIELDS) {
-    if (video[field] !== undefined) fail(`${location}; it must not set mediaConstraints.video.${field}, since durationRange limits the source's length`);
+    if (source[field] !== undefined) fail(`${location}; it must not set mediaConstraints.${tool.sourceKind}.${field}, since durationRange limits the source's length`);
   }
   if (limits.maxTotalAudioVideoDurationMs !== undefined) fail(`${location}; it must not set referenceLimits.maxTotalAudioVideoDurationMs, since durationRange limits the source's length`);
 }
@@ -744,18 +768,26 @@ function validateReferenceLimits(raw, location) {
       }
     }
   }
-  if (limits.videoOperations !== undefined) {
-    const operations = object(limits.videoOperations, `${location}.videoOperations`);
-    exactKeys(operations, VIDEO_OPERATION_FIELDS, `${location}.videoOperations`);
-    if (operations.upscale !== undefined) {
-      const upscale = object(operations.upscale, `${location}.videoOperations.upscale`);
-      exactKeys(upscale, ["sameResolution"], `${location}.videoOperations.upscale`);
-      if (typeof upscale.sameResolution !== "boolean") fail(`${location}.videoOperations.upscale.sameResolution must be a boolean`);
+  const declaredTools = [];
+  for (const [sourceKind, names] of Object.entries(TOOL_OPERATIONS)) {
+    const field = `${sourceKind}Operations`;
+    if (limits[field] === undefined) continue;
+    const operations = object(limits[field], `${location}.${field}`);
+    exactKeys(operations, names, `${location}.${field}`);
+    for (const [name, raw] of Object.entries(operations)) {
+      const settings = object(raw, `${location}.${field}.${name}`);
+      exactKeys(settings, TOOL_OPERATION_SETTING_FIELDS[name], `${location}.${field}.${name}`);
+      if (name === "upscale" && typeof settings.sameResolution !== "boolean") fail(`${location}.${field}.upscale.sameResolution must be a boolean`);
+      if (name === "separate") {
+        positiveNumber(settings.estimatedTracks, `${location}.${field}.separate.estimatedTracks`, true);
+        positiveNumber(settings.maxTracks, `${location}.${field}.separate.maxTracks`, true);
+        if (settings.estimatedTracks > settings.maxTracks) fail(`${location}.${field}.separate.estimatedTracks must not exceed maxTracks`);
+      }
+      declaredTools.push(`${field}.${name}`);
     }
-    if (operations.depth !== undefined) exactKeys(object(operations.depth, `${location}.videoOperations.depth`), [], `${location}.videoOperations.depth`);
-    // The toolbar offers a model for one operation, and its result node shows which one ran.
-    if (Object.keys(operations).length > 1) fail(`${location}.videoOperations must declare only one operation`);
   }
+  // The toolbar offers a model for one operation, and its result node shows which one ran.
+  if (declaredTools.length > 1) fail(`${location} must declare only one toolbar operation, not ${declaredTools.join(" and ")}`);
   if (limits.minPromptCharacters !== undefined && limits.maxPromptCharacters !== undefined && limits.minPromptCharacters > limits.maxPromptCharacters) {
     fail(`${location}.minPromptCharacters must not exceed maxPromptCharacters`);
   }
@@ -1226,6 +1258,24 @@ export function businessCodeIssue(response, responseLocation = "advanced.respons
   return businessCodeListIssue(value.success, `${location}.success`);
 }
 
+/**
+ * The first problem of the response paths of a Profile's `advanced.response` (named `responseLocation`), or undefined:
+ * each of `outputPaths`, `errorPaths` and `billedSecondsPaths` lists at most RESPONSE_PATHS_MAX paths the Executor reads
+ * (responsePathSegments). A path it refuses reads nothing, so a task would lose its results, its failure reason or the
+ * seconds a separation settles by without a word.
+ */
+export function responsePathsIssue(response, responseLocation = "advanced.response") {
+  for (const field of ["outputPaths", "errorPaths", "billedSecondsPaths"]) {
+    const paths = response?.[field];
+    if (paths === undefined) continue;
+    const location = `${responseLocation}.${field}`;
+    if (!Array.isArray(paths) || paths.length > RESPONSE_PATHS_MAX) return `${location} must list at most ${RESPONSE_PATHS_MAX} paths`;
+    const refused = paths.find((path) => !responsePathSegments(path));
+    if (refused !== undefined) return `${location} has a path the Executor cannot read: ${String(refused).slice(0, 80)}`;
+  }
+  return undefined;
+}
+
 /** The first problem of a list of business codes, as `businessCode.success` and `submitRetry.when.businessCodes` hold. */
 function businessCodeListIssue(codes, location) {
   if (!Array.isArray(codes) || codes.length < 1 || codes.length > MAX_BUSINESS_SUCCESS_CODES) return `${location} must list 1-${MAX_BUSINESS_SUCCESS_CODES} codes`;
@@ -1437,8 +1487,12 @@ export function validateCatalogDefinitions(read, options = {}) {
     }
     const deliveryIssue = modelMediaDeliveryIssue(value.capability, referenceLimits, channel.profile);
     if (deliveryIssue) fail(`Model ${productKey} ${deliveryIssue}`);
-    const videoTool = videoToolOperation(referenceLimits);
-    if (videoTool) validateVideoToolModel(productKey, value.capability, interaction, videoTool);
+    const tool = toolOperation(referenceLimits);
+    if (tool) validateToolModel(productKey, value.capability, interaction, tool, channel.profile);
+    // Only the separation panel fills a prompt in; anywhere else a default prompt would show nowhere.
+    if (paramSchema.defaultPrompt !== undefined && tool?.name !== "separate") fail(`Model ${productKey} sets paramSchema.defaultPrompt, which only a separation (audioOperations.separate) uses`);
+    const defaultPromptIssue = promptIssues(referenceLimits, paramSchema.defaultPrompt)[0];
+    if (defaultPromptIssue) fail(`Model ${productKey} paramSchema.defaultPrompt is refused by its own prompt limits: ${defaultPromptIssue.code}`);
     if (paramSchema.usageEstimate !== undefined) validateTokenBilledModel(productKey, value.capability, interaction, channel.profile);
     // A text model takes images only when it says so, with how many and what one counts, so every image can be held.
     if (value.capability === "chat.generate" && (referenceLimits.supportsImageReference === true) !== (paramSchema.imageInputTokens !== undefined)) fail(`Model ${productKey} must declare supportsImageReference: true and imageInputTokens together`);

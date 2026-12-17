@@ -146,6 +146,82 @@ describe('answers of a task', () => {
   })
 })
 
+// SEED-AUDIO-002: a path may select a list item by a field, and the example holds an item that matches.
+describe('an answer read through a list item filter', () => {
+  it('writes the item with its field, and reads it back as a real call does', () => {
+    const draft = videoTask()
+    draft.outputPaths = 'data.outputs[kind=audio].url'
+    const done = sampleResponse(draft, 'succeeded', 'boom')
+    expect(JSON.parse(done.text).data.outputs).toEqual([
+      { kind: 'audio', url: 'https://example.com/out.mp4' },
+    ])
+    expect(
+      readResponseSample(profileOf(draft), done.text, 'query').find(
+        (reading) => reading.what === 'result'
+      )
+    ).toMatchObject({ found: ['https://example.com/out.mp4'], bad: false })
+    // A filter value may hold a dot; the path still splits at the dots outside brackets.
+    draft.outputPaths = 'data.outputs[kind=audio.v1].url'
+    expect(
+      JSON.parse(sampleResponse(draft, 'succeeded', 'boom').text).data.outputs
+    ).toEqual([{ kind: 'audio.v1', url: 'https://example.com/out.mp4' }])
+  })
+})
+
+// SEED-AUDIO-002: a separation settles by the seconds the upstream billed.
+describe('the billed seconds of a separation', () => {
+  it('puts a number at the first path of a success answer and reads it back as a real call does', () => {
+    const draft = videoTask()
+    draft.billedSecondsPaths = 'data.billing_seconds, usage.seconds'
+    const done = sampleResponse(draft, 'succeeded', 'boom')
+    expect(JSON.parse(done.text).data.billing_seconds).toBe(12.3)
+    expect(done.sources).toContainEqual({
+      what: 'billedSeconds',
+      path: 'data.billing_seconds',
+    })
+    expect(done.alsoRead).toContainEqual({
+      what: 'billedSeconds',
+      values: 'usage.seconds',
+    })
+    expect(
+      JSON.parse(sampleResponse(draft, 'running', 'boom').text).data
+        .billing_seconds
+    ).toBeUndefined()
+    const read = (text: string) =>
+      readResponseSample(profileOf(draft), text, 'query').find(
+        (reading) => reading.what === 'billedSeconds'
+      )
+    expect(read(done.text)).toMatchObject({
+      found: [12.3],
+      path: 'data.billing_seconds',
+      bad: false,
+    })
+    // Text is not a number of seconds, so a real call settles by none.
+    expect(
+      read('{"data":{"status":"done","billing_seconds":"12.3"}}')
+    ).toMatchObject({
+      found: [],
+      tried: ['data.billing_seconds', 'usage.seconds'],
+      bad: true,
+    })
+    draft.billedSecondsPaths = '$.seconds'
+    expect(read('{"seconds":3}')).toMatchObject({
+      found: [],
+      refusedPath: '$.seconds',
+    })
+  })
+
+  it('reads no billed seconds when the Profile declares no path', () => {
+    const draft = videoTask()
+    const done = sampleResponse(draft, 'succeeded', 'boom')
+    expect(
+      readResponseSample(profileOf(draft), done.text, 'query').some(
+        (reading) => reading.what === 'billedSeconds'
+      )
+    ).toBe(false)
+  })
+})
+
 describe('the poll request', () => {
   it('moves the task ID between the path and a query parameter', () => {
     const draft = videoTask()

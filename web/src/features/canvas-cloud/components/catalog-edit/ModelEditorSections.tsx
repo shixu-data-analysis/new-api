@@ -13,8 +13,7 @@ import {
 } from '@pixmiao/model-catalog/display-rules'
 import {
   REQUEST_VALIDATOR_MEDIA_CONSTRAINT_FIELDS,
-  videoDepthOperation,
-  videoUpscaleOperation,
+  toolOperation,
 } from '@pixmiao/model-catalog/request-validator'
 import { useRef } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -67,6 +66,16 @@ export interface SectionProps {
     keys: string[],
     named?: (before: unknown) => string
   ) => string | undefined
+}
+
+const SEPARATION_TRACKS = {
+  estimatedTracks: [
+    'referenceLimits',
+    'audioOperations',
+    'separate',
+    'estimatedTracks',
+  ],
+  maxTracks: ['referenceLimits', 'audioOperations', 'separate', 'maxTracks'],
 }
 
 function interactionOf(draft: CatalogModelDefinition) {
@@ -1705,14 +1714,30 @@ export function ModelReferenceSection(
     relight: t('Relight'),
     'region-edit': t('Region edit'),
   }
-  const upscale = videoUpscaleOperation(limits)
+  // A model serves one toolbar operation: turning one on replaces any other (DEPTH-VIDEO-001, SEED-AUDIO-002).
+  const tool = toolOperation(limits)
+  const upscale = tool?.name === 'upscale' ? tool.settings : undefined
   const setUpscale = (next: { sameResolution: boolean } | undefined) =>
     set(
       ['referenceLimits', 'videoOperations'],
       next ? { upscale: next } : undefined
     )
-  // A model serves one toolbar operation: turning one on replaces the other (DEPTH-VIDEO-001).
-  const depth = Boolean(videoDepthOperation(limits))
+  const depth = tool?.name === 'depth'
+  const dub = tool?.name === 'dub'
+  const separation = tool?.name === 'separate' ? tool.settings : undefined
+  const setSeparation = (
+    next: { estimatedTracks?: number; maxTracks?: number } | undefined
+  ) => set(['referenceLimits', 'audioOperations'], next && { separate: next })
+  // Only a separation fills a prompt in (Catalog refuses a default prompt elsewhere), so turning it off drops it too.
+  const turnSeparation = (on: boolean) => {
+    setSeparation(on ? {} : undefined)
+    if (!on) set(['paramSchema', 'defaultPrompt'], undefined)
+  }
+  // An operations error is shown at the operation that is on, or at the first of its kind when none is.
+  const videoToolError = (name: string) =>
+    (tool ? tool.name === name : name === 'upscale')
+      ? fieldError(errors, ['referenceLimits', 'videoOperations'])
+      : undefined
   const setOperation = (operation: string, next: boolean) => {
     const value = { ...operations }
     if (next) {
@@ -1750,6 +1775,35 @@ export function ModelReferenceSection(
               onChange={(event) =>
                 set(
                   ['paramSchema', 'promptLabel'],
+                  event.target.value || undefined
+                )
+              }
+            />
+          )}
+        </EditField>
+      ) : null}
+      {separation ||
+      interactionOf(draft).paramSchema.defaultPrompt !== undefined ? (
+        <EditField
+          label={t('Default prompt')}
+          wide
+          help={t(
+            'What a new separation starts with as its prompt; a separation model needs it and it meets the prompt limits above.'
+          )}
+          error={fieldError(errors, ['paramSchema', 'defaultPrompt'])}
+          was={was(['paramSchema', 'defaultPrompt'])}
+        >
+          {(id, describedBy) => (
+            <Textarea
+              id={id}
+              rows={3}
+              aria-describedby={describedBy}
+              value={String(
+                interactionOf(draft).paramSchema.defaultPrompt ?? ''
+              )}
+              onChange={(event) =>
+                set(
+                  ['paramSchema', 'defaultPrompt'],
                   event.target.value || undefined
                 )
               }
@@ -1818,11 +1872,7 @@ export function ModelReferenceSection(
           <EditField
             label={t('Video upscale')}
             wide
-            error={
-              depth
-                ? undefined
-                : fieldError(errors, ['referenceLimits', 'videoOperations'])
-            }
+            error={videoToolError('upscale')}
             help={
               upscale
                 ? t(
@@ -1856,11 +1906,7 @@ export function ModelReferenceSection(
           <EditField
             label={t('Depth motion capture')}
             wide
-            error={
-              depth
-                ? fieldError(errors, ['referenceLimits', 'videoOperations'])
-                : undefined
-            }
+            error={videoToolError('depth')}
             help={
               depth
                 ? t(
@@ -1878,6 +1924,32 @@ export function ModelReferenceSection(
                   set(
                     ['referenceLimits', 'videoOperations'],
                     next ? { depth: {} } : undefined
+                  )
+                }
+              />
+            )}
+          </EditField>
+          <EditField
+            label={t('Video dubbing')}
+            wide
+            error={videoToolError('dub')}
+            help={
+              dub
+                ? t(
+                    'A dubbing model takes one source video and the target languages chosen on the canvas from its one dropdown option, makes one result per language and bills the source length; turn the other video modes off and list no resolutions.'
+                  )
+                : undefined
+            }
+          >
+            {() => (
+              <SwitchField
+                label={t('Dubbing only')}
+                checked={dub}
+                disabled={!accepted.video && !dub}
+                onChange={(next) =>
+                  set(
+                    ['referenceLimits', 'videoOperations'],
+                    next ? { dub: {} } : undefined
                   )
                 }
               />
@@ -1998,6 +2070,57 @@ export function ModelReferenceSection(
               error={fieldError(errors, ['referenceLimits', 'audioSlots'])}
               set={set}
             />
+          ) : null}
+          {audio ? (
+            <EditField
+              label={t('Audio separation')}
+              wide
+              error={errors['referenceLimits.audioOperations']}
+              help={
+                separation
+                  ? t(
+                      'A separation model takes one source audio and its prompt, holds the source length times the estimated tracks, settles the seconds the upstream bills and makes a result per returned track; turn audio slots off.'
+                    )
+                  : undefined
+              }
+            >
+              {() => (
+                <SwitchField
+                  label={t('Separation only')}
+                  checked={Boolean(separation)}
+                  disabled={
+                    limits.supportsAudioReference !== true && !separation
+                  }
+                  onChange={turnSeparation}
+                />
+              )}
+            </EditField>
+          ) : null}
+          {separation ? (
+            <>
+              <NumberField
+                label={t('Estimated tracks')}
+                help={t(
+                  'Required. The tracks the hold assumes for each source second.'
+                )}
+                value={separation.estimatedTracks}
+                error={fieldError(errors, SEPARATION_TRACKS.estimatedTracks)}
+                was={was(SEPARATION_TRACKS.estimatedTracks)}
+                onChange={(next) =>
+                  setSeparation({ ...separation, estimatedTracks: next })
+                }
+              />
+              <NumberField
+                label={t('Most tracks')}
+                help={t('Required. The most results one separation makes.')}
+                value={separation.maxTracks}
+                error={fieldError(errors, SEPARATION_TRACKS.maxTracks)}
+                was={was(SEPARATION_TRACKS.maxTracks)}
+                onChange={(next) =>
+                  setSeparation({ ...separation, maxTracks: next })
+                }
+              />
+            </>
           ) : null}
           {audioMixRule ? (
             <>

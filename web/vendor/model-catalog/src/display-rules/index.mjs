@@ -2,7 +2,7 @@
  * What the canvas generation panel shows for a model. Canvas Web renders it and the admin form previews it, so one rule
  * change takes effect in both; each side keeps its own controls and styles.
  */
-import { declaredDurations, declaresDuration, durationRangeForQuality, sourceVideoBilledSeconds, sourceVideoLengthProblem, audioSlotsOf, hintAccepts, numberOptionRangeIssue, optionLabelAccepts, textOptionMaxLengthAccepts, videoDepthOperation, videoQualityShortEdge, videoToolOperation, videoUpscaleOperation, videoUpscaleTierBlock } from "../request-validator/index.mjs";
+import { declaredDurations, declaresDuration, durationRangeForQuality, toolSourceBilledSeconds, toolSourceLengthProblem, audioSlotsOf, hintAccepts, numberOptionRangeIssue, optionLabelAccepts, textOptionMaxLengthAccepts, toolOperation, videoQualityShortEdge, videoUpscaleTierBlock } from "../request-validator/index.mjs";
 
 const object = (value) => (value && typeof value === "object" && !Array.isArray(value) ? value : {});
 const stringList = (value) => (Array.isArray(value) ? value.filter((entry) => typeof entry === "string") : []);
@@ -135,6 +135,7 @@ export function generationPanelRules(input) {
   const image = input?.capability === "image.generate";
   const backgroundModes = stringList(schema.backgroundModes);
   const durations = video ? durationOptions(schema, input?.quality ?? defaults.quality) : { values: [], discrete: false };
+  const tool = toolOperation(limits);
   return {
     aspectRatios: stringList(schema.aspectRatios),
     defaultAspectRatio: typeof defaults.aspectRatio === "string" ? defaults.aspectRatio : undefined,
@@ -156,10 +157,14 @@ export function generationPanelRules(input) {
     optionDefaults: Object.fromEntries(modelOptionsFromSchema(schema).map((option) => [option.key, defaults[option.key]])),
     batchOptions: modelBatchOptions(schema),
     defaultBatchSize: typeof defaults.batchSize === "number" ? defaults.batchSize : undefined,
-    // Upscale and depth models are used from the video node toolbar, not the generation panel (VIDEO-UPSCALE-001, DEPTH-VIDEO-001).
-    videoUpscale: video ? videoUpscaleOperation(limits) ?? null : null,
-    videoDepth: video && videoDepthOperation(limits) !== undefined,
-    videoModes: video && !videoToolOperation(limits) ? {
+    // Toolbar models are used from a media node toolbar, not the generation panel (VIDEO-UPSCALE-001, DEPTH-VIDEO-001,
+    // SEED-AUDIO-002); a model of another capability has no toolbar operation.
+    toolOperation: tool && input?.capability === `${tool.sourceKind}.generate` ? tool : null,
+    // A separation fills in its 分轨要求 for the customer to change (SEED-AUDIO-002).
+    defaultPrompt: input?.capability === "audio.generate" && typeof schema.defaultPrompt === "string" ? schema.defaultPrompt : undefined,
+    // A dub's one option, an enum, lists its target languages; each chosen language is a run of its own (SEED-AUDIO-002).
+    dubLanguages: tool?.name === "dub" && input?.capability === "video.generate" ? modelOptionsFromSchema(schema).find((option) => option.type === "enum") : undefined,
+    videoModes: video && !tool ? {
       textToVideo: videoModeSupported("text-to-video", limits),
       imageToVideo: videoModeSupported("image-to-video", limits),
       firstLastFrame: videoModeSupported("first-last-frame", limits),
@@ -176,7 +181,7 @@ export function generationPanelRules(input) {
  */
 export function videoUpscalePanelRules(input, source) {
   const schema = object(input?.paramSchema);
-  const upscale = videoUpscaleOperation(input?.referenceLimits);
+  const upscale = toolOperation(input?.referenceLimits)?.settings;
   const width = Number(source?.width) || null;
   const height = Number(source?.height) || null;
   const tiers = stringList(schema.qualities).map((quality) => {
@@ -191,15 +196,16 @@ export function videoUpscalePanelRules(input, source) {
 }
 
 /**
- * The depth panel of a video node for a source (DEPTH-VIDEO-001): the seconds it bills, or why the source cannot be used.
- * The depth video's size follows the source (the canvas sends it at most 540 on the short edge), so there is nothing to choose. Canvas Web shows it and the admin form previews it.
+ * The panel of a toolbar operation that offers no tiers, for a source: the seconds it bills, or why the source cannot be
+ * used. A depth video's and a dub's size follow the source (DEPTH-VIDEO-001, SEED-AUDIO-002); a separation holds against
+ * these seconds. Canvas Web shows it and the admin form previews it.
  */
-export function videoDepthPanelRules(input, source) {
+export function toolSourcePanelRules(input, source) {
   return { duration: sourceDuration(object(input?.paramSchema), source) };
 }
 
 // A toolbar operation bills the source's own seconds; the model's duration range limits its measured length, the one
 // limit of the source's length, by the rule the Quote reads too.
 function sourceDuration(schema, source) {
-  return sourceVideoLengthProblem(schema, source?.durationMs) ?? { seconds: sourceVideoBilledSeconds(source?.durationMs) };
+  return toolSourceLengthProblem(schema, source?.durationMs) ?? { seconds: toolSourceBilledSeconds(source?.durationMs) };
 }

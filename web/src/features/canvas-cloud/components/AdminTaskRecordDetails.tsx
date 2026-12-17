@@ -50,7 +50,10 @@ import {
 import { formatExactRmbReference } from '../number-format'
 import { formatElapsed, taskElapsed } from '../task-elapsed'
 import { taskErrorCategoryLabels } from '../task-error-categories'
-import { taskOutputOutcomes } from '../task-output-outcomes'
+import {
+  separationBilledUsage,
+  taskOutputOutcomes,
+} from '../task-output-outcomes'
 import { executionLabels } from '../task-status-labels'
 import { shownUpstreamTasks, upstreamTaskFailed } from '../task-upstream-tasks'
 import type {
@@ -829,6 +832,7 @@ export function AdminTaskRecordDetails({ taskId }: { taskId: string }) {
   } else if (task.failureLocation && task.taskError?.code) {
     failure = `${t(failureLocations[task.failureLocation] ?? 'Unknown')} · ${t(taskErrorCategoryLabels[task.taskError.code] ?? 'Unknown error category')}`
   }
+  const billedUsage = separationBilledUsage(task.outputs)
   const pendingFrozenOutputs = task.outputs.filter(
     (output) =>
       output.executionStatus === 'UNKNOWN' && output.billingStatus === 'FROZEN'
@@ -932,6 +936,13 @@ export function AdminTaskRecordDetails({ taskId }: { taskId: string }) {
         <DetailValue label='Point status'>
           {settlementSummary(task, t)}
         </DetailValue>
+        {billedUsage ? (
+          <DetailValue label='Upstream billed seconds'>
+            {billedUsage.tracks === null
+              ? t('{{seconds}} s', billedUsage)
+              : t('Upstream billed seconds value', billedUsage)}
+          </DetailValue>
+        ) : null}
         {task.tokenBilling ? (
           <DetailValue label='Billing snapshot'>
             <TokenBillingSnapshot

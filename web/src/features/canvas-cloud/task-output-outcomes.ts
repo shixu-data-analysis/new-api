@@ -85,3 +85,25 @@ export function taskOutputOutcomes(
     ]
   })
 }
+
+/**
+ * The seconds the upstream billed for a separation's tracks and how many tracks their points were split across
+ * (SEED-AUDIO-002): each track Cloud reported keeps both in its usage. Tracks are null when no track was delivered (a
+ * response with more tracks than the model takes fails whole), so nothing was split. Null for any other task, and for a
+ * separation whose response stated no seconds.
+ */
+export function separationBilledUsage(
+  outputs: CanvasAdminTaskRecordOutput[]
+): { seconds: string; tracks: number | null } | null {
+  const usage = outputs.find(
+    (output) => typeof output.usageSnapshot?.billedSeconds === 'string'
+  )?.usageSnapshot
+  if (!usage) return null
+  const delivered = outputs.some(
+    (output) => output.executionStatus === 'SUCCEEDED'
+  )
+  return {
+    seconds: String(usage.billedSeconds),
+    tracks: delivered ? Number(usage.tracks) : null,
+  }
+}

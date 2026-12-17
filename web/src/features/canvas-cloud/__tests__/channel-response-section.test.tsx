@@ -31,8 +31,8 @@ function videoTask(): ChannelDraft {
 }
 
 let latest: ChannelDraft
-function Harness() {
-  const [draft, setDraft] = useState(videoTask)
+function Harness(props: { start?: () => ChannelDraft }) {
+  const [draft, setDraft] = useState(props.start ?? videoTask)
   latest = draft
   return (
     <ChannelResponseSection
@@ -90,7 +90,10 @@ describe('submit response and polling', () => {
     expect(screen.queryByLabelText('Success codes')).not.toBeInTheDocument()
     await user.type(screen.getByLabelText('Refusal code path'), 'code')
     await user.type(screen.getByLabelText('Success codes'), '0')
-    expect(latest).toMatchObject({ refusalCodePath: 'code', successCodes: '0' })
+    expect(latest).toMatchObject({
+      refusalCodePath: 'code',
+      successCodes: '0',
+    })
   })
 
   it('moves the placeholder into the body field name', async () => {
@@ -134,5 +137,26 @@ describe('checking pasted responses', () => {
       'text-destructive'
     )
     expect(screen.queryByText('Status')).not.toBeInTheDocument()
+  })
+})
+
+// SEED-AUDIO-002: only an audio interface offers where the upstream states its billed seconds.
+describe('billed seconds paths', () => {
+  it('are offered for an audio interface and written to the draft', async () => {
+    render(
+      <Harness
+        start={() => ({ ...videoTask(), capability: 'audio.generate' })}
+      />
+    )
+    await userEvent.type(
+      screen.getByLabelText('Billed seconds paths'),
+      'billing_seconds'
+    )
+    expect(latest.billedSecondsPaths).toBe('billing_seconds')
+  })
+
+  it('are not offered for a video interface', () => {
+    render(<Harness />)
+    expect(screen.queryByLabelText('Billed seconds paths')).toBeNull()
   })
 })

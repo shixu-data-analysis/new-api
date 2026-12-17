@@ -41,6 +41,7 @@ function limitLabel(field: string, t: TFunction): string {
     maxFrameRate: t('Highest frame rate (fps)'),
     maxBatchSize: t('Most'),
     maxPromptCharacters: t('Most prompt characters'),
+    maxTracks: t('Most tracks'),
     max: t('Longest (seconds)'),
   }
   return labels[field] ?? field
@@ -232,8 +233,40 @@ function catalogDefinitionMessage(message: string, t: TFunction): string {
         ),
     ],
     [
-      /videoOperations must declare only one operation/,
-      () => t('A model can serve only one video toolbar operation'),
+      /declares videoOperations\.dub/,
+      () =>
+        t(
+          'A dubbing model takes exactly one reference video and no images, audio or prompt, keeps the other video modes off, makes one result, offers its target languages as its one dropdown option, limits the source length only by its duration range in steps of 1 second and lists no resolutions'
+        ),
+    ],
+    [
+      /declares audioOperations\.separate but Profile .*billedSecondsPaths/,
+      () =>
+        t(
+          'A separation model needs its interface configuration to read the seconds the upstream billed; fill in the billed seconds paths of the interface configuration'
+        ),
+    ],
+    [
+      /declares audioOperations\.separate/,
+      () =>
+        t(
+          'A separation model takes exactly one reference audio and no images or videos, needs a prompt of at least 1 character and a default prompt, sets no audio slots, holds one result at the quote and makes a result per returned track, and limits the source length only by its duration range in steps of 1 second'
+        ),
+    ],
+    [
+      /must declare only one toolbar operation/,
+      () => t('A model can serve only one toolbar operation'),
+    ],
+    [
+      /sets paramSchema\.defaultPrompt, which only a separation/,
+      () =>
+        t(
+          'Only a separation model uses a default prompt; clear it or turn Separation only on'
+        ),
+    ],
+    [
+      /paramSchema\.defaultPrompt is refused by its own prompt limits/,
+      () => t('The default prompt is outside the prompt limits of this model'),
     ],
     [
       /must declare imageOperations/,
@@ -322,8 +355,14 @@ export function catalogErrorField(
   if (sentKind) {
     return `referenceLimits.max${sentKind[0].toUpperCase()}${sentKind.slice(1)}References`
   }
+  const tracks = /audioOperations\.separate\.(estimatedTracks|maxTracks)/.exec(
+    text
+  )?.[1]
+  if (tracks) return `referenceLimits.audioOperations.separate.${tracks}`
+  if (/defaultPrompt/.test(text)) return 'paramSchema.defaultPrompt'
   if (/imageOperations/.test(text)) return 'referenceLimits.imageOperations'
   if (/videoOperations/.test(text)) return 'referenceLimits.videoOperations'
+  if (/audioOperations/.test(text)) return 'referenceLimits.audioOperations'
   if (/providerModel|upstream model/.test(text)) return 'upstream'
   return undefined
 }

@@ -334,6 +334,7 @@ export function ChannelResponseSection(props: {
         help={t(
           'Use . for levels, such as error.message. Separate several with commas; the first that has a value is used.'
         )}
+        error={errorOf('errorPaths')}
         placeholder='error.message'
         value={draft.errorPaths}
         onChange={(value) => set({ errorPaths: value })}
@@ -366,7 +367,13 @@ export function ChannelResponseSection(props: {
       <ChannelSubmitRetryFields draft={draft} set={set} errorOf={errorOf} />
       <SubHead
         title={t('Usage')}
-        note={t('Needed only when billing by Token.')}
+        note={
+          draft.capability === 'audio.generate'
+            ? t(
+                'Needed only when billing by Token or by the seconds the upstream bills.'
+              )
+            : t('Needed only when billing by Token.')
+        }
       />
       <EditField
         label={t('Usage format')}
@@ -402,6 +409,18 @@ export function ChannelResponseSection(props: {
           </NativeSelect>
         )}
       </EditField>
+      {draft.capability === 'audio.generate' ? (
+        <PathInput
+          label={t('Billed seconds paths')}
+          help={t(
+            'Only for an upstream that states the seconds it billed, such as billing_seconds of an audio separation; the first number found settles the task.'
+          )}
+          error={errorOf('billedSecondsPaths')}
+          placeholder='billing_seconds'
+          value={draft.billedSecondsPaths}
+          onChange={(value) => set({ billedSecondsPaths: value })}
+        />
+      ) : null}
       {isChat ? (
         <AssistantFields draft={draft} set={set} errorOf={errorOf} />
       ) : null}

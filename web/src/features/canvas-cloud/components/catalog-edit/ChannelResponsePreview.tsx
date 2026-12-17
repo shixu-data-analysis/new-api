@@ -21,6 +21,7 @@ import {
   assetRequest,
   pollRequest,
   readResponseSample,
+  SAMPLE_BILLED_SECONDS,
   sampleResponse,
   type ResponseReading,
   type ResponseStage,
@@ -242,6 +243,7 @@ function ResponseCheck(props: {
     status: t('Status'),
     result: t('Result'),
     error: t('Error'),
+    billedSeconds: t('Billed seconds'),
   }
   const stateNames: Record<TaskState, string> = {
     pending: t('Queued'),
@@ -404,6 +406,7 @@ export function ResponseCard(props: {
     status: t('Status is also read from: {{values}}'),
     result: t('Results are also read from: {{values}}'),
     error: t('Errors are also read from: {{values}}'),
+    billedSeconds: t('Billed seconds are also read from: {{values}}'),
   }
   const sourceLine = (source: ResponseSource): [string, string] => {
     switch (source.what) {
@@ -436,6 +439,11 @@ export function ResponseCard(props: {
         ]
       case 'usage':
         return [t('Usage'), t('Usage format')]
+      case 'billedSeconds':
+        return [
+          String(SAMPLE_BILLED_SECONDS),
+          t('billed seconds path {{path}}', { path: source.path }),
+        ]
       case 'assetId':
         return [
           JSON.stringify(source.remoteId),

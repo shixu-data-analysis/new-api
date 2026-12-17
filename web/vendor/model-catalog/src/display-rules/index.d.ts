@@ -1,4 +1,4 @@
-import type { AudioSlot } from "../request-validator/index.js";
+import type { AudioSlot, ToolOperation } from "../request-validator/index.js";
 
 /** hint: a line shown under the control (AUDIO-EMOTION-001). */
 export type ModelOption =
@@ -30,10 +30,12 @@ export type GenerationPanelRules = {
   optionDefaults: Record<string, unknown>;
   batchOptions: number[];
   defaultBatchSize?: number;
-  /** Set for an upscale model, which the video node toolbar offers instead of the generation panel. */
-  videoUpscale: { sameResolution: boolean } | null;
-  /** True for a depth video model, which the video node toolbar offers instead of the generation panel. */
-  videoDepth: boolean;
+  /** Set for a toolbar model, which a media node toolbar offers instead of the generation panel. */
+  toolOperation: ToolOperation | null;
+  /** The prompt an audio model fills in for the customer to change, such as a separation's 分轨要求. */
+  defaultPrompt?: string;
+  /** A dub model's target languages: its one option, an enum. */
+  dubLanguages?: Extract<ModelOption, { type: "enum" }>;
   videoModes: { textToVideo: boolean; imageToVideo: boolean; firstLastFrame: boolean; fullReference: boolean } | null;
   regionEdit: boolean;
 };
@@ -49,8 +51,9 @@ export declare function durationOptions(schema: unknown, quality?: unknown): { v
 /** A number option's value with as many decimals as its step, so 0.6 on a 0.1 step reads "0.6" and 1 reads "1.0". */
 export declare function numberOptionValueLabel(option: { step: number }, value: number): string;
 export declare function generationPanelRules(input: GenerationPanelInput): GenerationPanelRules;
-export type VideoUpscaleSource = { width?: number | null; height?: number | null; durationMs?: number | null };
+export type ToolSource = { width?: number | null; height?: number | null; durationMs?: number | null };
 export type VideoUpscaleTier = { quality: string; block?: "BELOW_SOURCE" | "SAME_AS_SOURCE"; outputSize: { width: number; height: number } | null; sameSize: boolean };
-export type VideoUpscaleDuration = { seconds: number } | { problem: "unknown" | "too-short" | "too-long"; limitSeconds?: number };
-export declare function videoUpscalePanelRules(input: { paramSchema?: unknown; referenceLimits?: unknown }, source: VideoUpscaleSource): { tiers: VideoUpscaleTier[]; duration: VideoUpscaleDuration };
-export declare function videoDepthPanelRules(input: { paramSchema?: unknown }, source: VideoUpscaleSource): { duration: VideoUpscaleDuration };
+export type ToolSourceDuration = { seconds: number } | { problem: "unknown" | "too-short" | "too-long"; limitSeconds?: number };
+export declare function videoUpscalePanelRules(input: { paramSchema?: unknown; referenceLimits?: unknown }, source: ToolSource): { tiers: VideoUpscaleTier[]; duration: ToolSourceDuration };
+/** The panel of a toolbar operation that offers no tiers (depth, dub, separation): the seconds it bills, or why the source cannot be used. */
+export declare function toolSourcePanelRules(input: { paramSchema?: unknown }, source: ToolSource): { duration: ToolSourceDuration };

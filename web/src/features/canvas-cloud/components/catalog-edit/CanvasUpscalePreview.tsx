@@ -12,7 +12,7 @@ import { useTranslation } from 'react-i18next'
 
 import type { CatalogModelDefinition } from '../../catalog-edit-types'
 import { CanvasPreviewSegmented } from './CanvasPreviewSegmented'
-import { CanvasVideoToolPreview } from './CanvasVideoToolPreview'
+import { CanvasToolPreview } from './CanvasToolPreview'
 
 // Sources the preview can stand in for, portrait like most canvas videos, 10 seconds long.
 const UPSCALE_SOURCES: Array<[string, { width: number; height: number }]> = [
@@ -42,8 +42,10 @@ export function CanvasUpscalePreview(props: { model: CatalogModelDefinition }) {
   const highest = [...tiers].reverse().find((entry) => entry.block)
   const sameSize = offered.find((entry) => entry.sameSize)
   return (
-    <CanvasVideoToolPreview
+    <CanvasToolPreview
       model={props.model}
+      sourceTitle={t('Source video (preview)')}
+      points={t('Per second of the source, by the price')}
       title={t('Upscale panel')}
       sources={UPSCALE_SOURCES.map(([name]) => name)}
       source={sourceName}
@@ -83,7 +85,7 @@ export function CanvasUpscalePreview(props: { model: CatalogModelDefinition }) {
           })}
         </p>
       ) : null}
-      <div className='catalog-canvas-video-tool-row'>
+      <div className='catalog-canvas-tool-row'>
         <span>{t('Expected size')}</span>
         <strong>
           {tier?.outputSize
@@ -91,6 +93,6 @@ export function CanvasUpscalePreview(props: { model: CatalogModelDefinition }) {
             : '—'}
         </strong>
       </div>
-    </CanvasVideoToolPreview>
+    </CanvasToolPreview>
   )
 }

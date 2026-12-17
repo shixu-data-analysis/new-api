@@ -23,12 +23,17 @@ export type DurationCapSource =
   | { maximumSource?: "OUTPUT_DURATION"; outputDurationMs?: never; combinedMaximumMs?: never }
   | { maximumSource: "TOTAL_WITH_OUTPUT"; outputDurationMs: number; combinedMaximumMs: number };
 export type VideoUpscaleTierBlock = "BELOW_SOURCE" | "SAME_AS_SOURCE";
-/** referenceLimits.videoOperations.upscale: whether the model also rebuilds at the source's own resolution. */
-export type VideoUpscaleOperation = { sameResolution: boolean };
-/** referenceLimits.videoOperations.depth: no options; the depth video's size follows the source, at most 540 on the short edge (DEPTH-VIDEO-001). */
-export type VideoDepthOperation = Record<string, never>;
-/** The video node toolbar operation a model is for. */
-export type VideoToolOperation = "upscale" | "depth";
+/** The node toolbar operations a model may be for, by the kind of its one source. */
+export declare const TOOL_OPERATIONS: Readonly<{ video: readonly ["upscale", "depth", "dub"]; audio: readonly ["separate"] }>;
+/**
+ * The node toolbar operation a model is for, with its declaration: an upscale's whether it also rebuilds at the source's
+ * own resolution; a separation's tracks its hold assumes and the most it lands; a depth video (its size follows the
+ * source, at most 540 on the short edge) and a dub declare nothing.
+ */
+export type ToolOperation =
+  | { sourceKind: "video"; name: "upscale"; settings: { sameResolution: boolean } }
+  | { sourceKind: "video"; name: "depth" | "dub"; settings: Record<string, never> }
+  | { sourceKind: "audio"; name: "separate"; settings: { estimatedTracks: number; maxTracks: number } };
 export type CatalogRequestValidationResult = {
   ok: boolean;
   issues: CatalogRequestValidationIssue[];
@@ -85,18 +90,20 @@ export declare function declaredDurations(paramSchema: unknown): number[];
 export declare function durationRangeForQuality(paramSchema: unknown, quality: unknown): { min?: number; max?: number; step?: number };
 /** Whether a model offers the output length as a choice: fixed durations or a duration range. */
 export declare function declaresDuration(paramSchema: unknown): boolean;
+/** A provided prompt's problems against the model's prompt limits; an omitted prompt has none. */
+export declare function promptIssues(referenceLimits: unknown, prompt: unknown): CatalogRequestValidationIssue[];
 export declare function defaultParamsIssues(interaction: unknown): CatalogRequestValidationIssue[];
 export declare function validateCatalogRequest(input?: { model?: { release?: { publicInteraction?: CatalogInteraction } }; interaction?: CatalogInteraction; request?: Record<string, unknown> }): CatalogRequestValidationResult;
 export declare function isAspectRatio(value: unknown): boolean;
-export declare function videoUpscaleOperation(referenceLimits: unknown): VideoUpscaleOperation | undefined;
-export declare function videoDepthOperation(referenceLimits: unknown): VideoDepthOperation | undefined;
-export declare function videoToolOperation(referenceLimits: unknown): VideoToolOperation | undefined;
+export declare function toolOperation(referenceLimits: unknown): ToolOperation | undefined;
+/** The tracks a separation's hold assumes: its estimatedTracks; undefined for any other model. */
+export declare function heldTracks(referenceLimits: unknown): number | undefined;
 export declare function videoQualityShortEdge(quality: unknown): number | undefined;
-export declare function sourceVideoBilledSeconds(durationMs: unknown): number | undefined;
+export declare function toolSourceBilledSeconds(durationMs: unknown): number | undefined;
 /** A toolbar source's length as measured: its duration to a tenth of a second. */
-export declare function sourceVideoMeasuredSeconds(durationMs: unknown): number | undefined;
+export declare function toolSourceMeasuredSeconds(durationMs: unknown): number | undefined;
 /** Why a toolbar source cannot be used for its length (unknown, or its measured length outside the duration range), or undefined. */
-export declare function sourceVideoLengthProblem(paramSchema: unknown, durationMs: unknown): { problem: "unknown" } | { problem: "too-short" | "too-long"; limitSeconds: number } | undefined;
+export declare function toolSourceLengthProblem(paramSchema: unknown, durationMs: unknown): { problem: "unknown" } | { problem: "too-short" | "too-long"; limitSeconds: number } | undefined;
 export declare function videoUpscaleTierBlock(upscale: unknown, quality: unknown, widthPx: unknown, heightPx: unknown): VideoUpscaleTierBlock | undefined;
 export declare function profileStatesIssue(states: unknown): string | undefined;
 export type PromptReferenceFormat = Readonly<Record<CatalogMediaKind, string>>;
@@ -217,3 +224,6 @@ export declare const MEDIA_FORMATS: Readonly<Record<CatalogMediaKind, readonly s
 export declare const MEDIA_DEMUXERS: readonly string[];
 export declare function canonicalMediaFormat(mimeType: string): string;
 export declare function mediaFormatOf(kind: CatalogMediaKind, facts: MediaProbeFacts): string | null;
+export type ResponsePathSegment = { type: "property"; key: string } | { type: "index"; index: number } | { type: "expand" } | { type: "filter"; key: string; value: string };
+export declare const RESPONSE_PATHS_MAX: number;
+export declare function responsePathSegments(path: unknown): ResponsePathSegment[] | null;

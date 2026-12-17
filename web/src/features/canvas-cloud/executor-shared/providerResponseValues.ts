@@ -2,6 +2,7 @@
 // pointers and then its restricted output paths. The Cloud admin page in Pinned New API checks a pasted response with a
 // byte-identical copy, checked by canvas-workspace/scripts/verify-template-language-v1.mjs, so a path it accepts is one
 // a task reads.
+import { responsePathSegments } from "@pixmiao/model-catalog/request-validator";
 import { dotted } from "./providerRequestValues.js";
 
 type JsonObject = Record<string, unknown>;
@@ -29,29 +30,15 @@ export function firstPointer(value: unknown, candidate: unknown): unknown {
   return pointerMatch(value, candidate)?.value;
 }
 
-/** Values a restricted JSON path reads: `a.b`, `a[0]`, and `a[]` for every item of a list. Null for a path the Executor refuses. */
+/**
+ * Values a restricted JSON path reads, by the steps the shared validator parses (responsePathSegments): `a.b`, `a[0]`,
+ * `a[]` for every item of a list, and `a[type=audio]` for every item of a list whose `type` is the text `audio`, so a
+ * response that lists results of several kinds yields one kind whatever their order (SEED-AUDIO-002). The Catalog check
+ * and the Bundle import refuse a path it cannot parse (responsePathsIssue). Null for a path the Executor refuses.
+ */
 export function restrictedJsonPath(root: unknown, path: string): unknown[] | null {
-  if (!path || path.length > 2_000 || path.includes("..") || /[?()*@:]/.test(path)) return null;
-  const segments: Array<{ type: "property"; key: string } | { type: "index"; index: number } | { type: "expand" }> = [];
-  let offset = 0;
-  while (offset < path.length) {
-    if (path[offset] === ".") { offset += 1; continue; }
-    if (path[offset] === "[") {
-      const end = path.indexOf("]", offset + 1);
-      if (end < 0) return null;
-      const value = path.slice(offset + 1, end);
-      if (value === "") segments.push({ type: "expand" });
-      else if (/^(?:0|[1-9]\d*)$/.test(value)) segments.push({ type: "index", index: Number(value) });
-      else return null;
-      offset = end + 1;
-      continue;
-    }
-    const match = /^[A-Za-z_][A-Za-z0-9_-]*/.exec(path.slice(offset));
-    if (!match) return null;
-    segments.push({ type: "property", key: match[0] });
-    offset += match[0].length;
-  }
-  if (!segments.length || segments.length > 64) return null;
+  const segments = responsePathSegments(path);
+  if (!segments) return null;
   let values: unknown[] = [root];
   for (const segment of segments) {
     const next: unknown[] = [];
@@ -60,6 +47,8 @@ export function restrictedJsonPath(root: unknown, path: string): unknown[] | nul
         if (value && typeof value === "object" && !Array.isArray(value) && Object.prototype.hasOwnProperty.call(value, segment.key)) next.push((value as JsonObject)[segment.key]);
       } else if (segment.type === "index") {
         if (Array.isArray(value) && segment.index < value.length) next.push(value[segment.index]);
+      } else if (segment.type === "filter") {
+        if (Array.isArray(value)) next.push(...value.filter((item) => item && typeof item === "object" && !Array.isArray(item) && (item as JsonObject)[segment.key] === segment.value));
       } else if (Array.isArray(value)) next.push(...value);
     }
     values = next;
@@ -95,10 +84,23 @@ export function outputMatch(response: JsonObject, profile: JsonObject): { values
  * Executor refuses reads nothing here, since a failure is still reported without its reason.
  */
 export function errorMessageMatch(response: unknown, paths: unknown): { value: string; path: string } | undefined {
+  return firstPathMatch(response, paths, (value): value is string => typeof value === "string" && value.trim() !== "");
+}
+
+/**
+ * The seconds the upstream billed at the Profile's billed-seconds paths (advanced.response.billedSecondsPaths): the first
+ * path that holds a non-negative number. A separation settles by them (SEED-AUDIO-002).
+ */
+export function billedSecondsMatch(response: unknown, paths: unknown): { value: number; path: string } | undefined {
+  return firstPathMatch(response, paths, (value): value is number => typeof value === "number" && Number.isFinite(value) && value >= 0);
+}
+
+// The first of the paths, in order, that reads a value the test accepts; a path the Executor refuses reads nothing.
+function firstPathMatch<T>(response: unknown, paths: unknown, accepts: (value: unknown) => value is T): { value: T; path: string } | undefined {
   if (!Array.isArray(paths)) return undefined;
   for (const path of paths) if (typeof path === "string") {
-    const found = restrictedJsonPath(response, path)?.find((value) => typeof value === "string" && value.trim());
-    if (typeof found === "string") return { value: found, path };
+    const found = restrictedJsonPath(response, path)?.find(accepts);
+    if (found !== undefined) return { value: found, path };
   }
   return undefined;
 }

@@ -1,6 +1,6 @@
 /** Catalog-driven request validation shared by browser and server runtimes. */
-export const REQUEST_VALIDATOR_VERSION = "1.28.0";
-export const REQUEST_VALIDATOR_VECTORS_SHA256 = "5ace2de7b6683de6e1f2888c10691ddd34b015a12f832cb556572472f9b9a7ea";
+export const REQUEST_VALIDATOR_VERSION = "1.29.0";
+export const REQUEST_VALIDATOR_VECTORS_SHA256 = "54480e756de6a85089e4c67f7fc6b6e8e4cda167fa897683dd98210e36c9bbcb";
 
 export const CatalogRequestIssueCode = Object.freeze({
   PROMPT_TOO_LONG: "PROMPT_TOO_LONG",
@@ -42,7 +42,7 @@ export const REQUEST_VALIDATOR_REFERENCE_LIMIT_FIELDS = Object.freeze([
   "minImageReferences", "maxImageReferences", "maxVideoReferences", "minAudioReferences", "maxAudioReferences", "maxTotalReferences", "maxImagesWithResults", "minPromptCharacters",
   "maxPromptCharacters", "maxTotalAudioVideoDurationMs",
   "supportsTextToVideo", "supportsImageToVideo", "supportsStartEndFrames", "supportsImageReference", "supportsVideoReference", "supportsAudioReference",
-  "requiresImageInputWithVideo", "requiresVisualInputWithAudio", "rejectsImageWithVideoOrAudio", "videoOperations", "audioSlots",
+  "requiresImageInputWithVideo", "requiresVisualInputWithAudio", "rejectsImageWithVideoOrAudio", "videoOperations", "audioOperations", "audioSlots",
 ]);
 /**
  * The role a material carries after a Profile's advanced.media.roleMap: the mapped name when the map holds a non-empty
@@ -251,8 +251,8 @@ const MEDIA_LIMIT_FIELDS = Object.freeze({
 /**
  * Whether some request validateCatalogRequest passes can carry a material kind, read from what the model declares: a
  * text model the images textModelImageLimit allows; otherwise not when its maximum is 0, and only through a declared
- * way in: the kind's support flag set to true, a positive maximum or minimum the flag does not refuse, image-to-video
- * or first and last frames (images), or a video tool (videos). A kind left undeclared is not counted. The Catalog's
+ * way in: the kind's support flag set to true, a positive maximum or minimum the flag does not refuse, or image-to-video
+ * or first and last frames (images). A kind left undeclared is not counted. The Catalog's
  * delivery check reads it, so a Profile sends every kind a request can carry.
  */
 export function modelTakesMedia(capability, referenceLimits, kind) {
@@ -262,7 +262,6 @@ export function modelTakesMedia(capability, referenceLimits, kind) {
   if (!flag || (nonNegativeInteger(limits[maximumField]) && limits[maximumField] === 0)) return false;
   if (limits[flag] === true) return true;
   if (kind === "image" && (limits.supportsImageToVideo === true || limits.supportsStartEndFrames === true)) return true;
-  if (kind === "video" && videoToolOperation(limits)) return true;
   const minimumField = kind === "image" ? "minImageReferences" : kind === "audio" ? "minAudioReferences" : undefined;
   return limits[flag] !== false && (positiveInteger(limits[maximumField]) || (minimumField !== undefined && positiveInteger(limits[minimumField])));
 }
@@ -308,9 +307,9 @@ function checkParameters(interaction, request, issues) {
     const tooSmall = hasMinBatch && (!positiveInteger(request.batchSize) || request.batchSize < schema.minBatchSize);
     if (tooLarge || tooSmall) add(issues, CatalogRequestIssueCode.PARAMETER_VALUE_UNSUPPORTED, "batchSize", { actual: request.batchSize, ...(hasMinBatch ? { minimum: schema.minBatchSize } : {}), ...(hasMaxBatch ? { maximum: schema.maxBatchSize } : {}) });
   }
-  // A video toolbar operation's seconds are its source's own length: checkVideoToolOperation holds them to the source and
-  // the source's measured length to the duration range, so a long source reads as a media problem, not a parameter.
-  const chosenSeconds = has(request, "durationSeconds") && !videoToolOperation(interaction.referenceLimits);
+  // A toolbar operation's seconds are its source's own length: checkToolSource holds them to the source and the source's
+  // measured length to the duration range, so a long source reads as a media problem, not a parameter.
+  const chosenSeconds = has(request, "durationSeconds") && !toolOperation(interaction.referenceLimits);
   const durations = declaredDurations(schema);
   if (chosenSeconds && !declaresDuration(schema)) add(issues, CatalogRequestIssueCode.PARAMETER_VALUE_UNSUPPORTED, "durationSeconds", { actual: request.durationSeconds });
   else if (chosenSeconds && durations.length) {
@@ -518,26 +517,70 @@ function checkImageCombinations(interaction, value, metadata, issues) {
   if (total > limit) add(issues, CatalogRequestIssueCode.TOTAL_REFERENCE_COUNT_EXCEEDS_MAXIMUM, "maxImagesWithResults", { actual: total, maximum: limit });
 }
 
-/** A model's video upscale declaration ({ sameResolution }), or undefined when the model does not upscale. */
-export function videoUpscaleOperation(referenceLimits) {
-  const operations = object(object(referenceLimits).videoOperations);
-  return has(operations, "upscale") ? object(operations.upscale) : undefined;
-}
+/**
+ * The node toolbar operations a model may be for, by the kind of its one source; each sits in the referenceLimits field
+ * `<kind>Operations` (VIDEO-UPSCALE-001, DEPTH-VIDEO-001, SEED-AUDIO-002).
+ */
+export const TOOL_OPERATIONS = Object.freeze({ video: Object.freeze(["upscale", "depth", "dub"]), audio: Object.freeze(["separate"]) });
 
-/** A model's depth video declaration ({}), or undefined when the model does not make depth videos (DEPTH-VIDEO-001). */
-export function videoDepthOperation(referenceLimits) {
-  const operations = object(object(referenceLimits).videoOperations);
-  return has(operations, "depth") ? object(operations.depth) : undefined;
+/**
+ * The node toolbar operation a model is for, or undefined for a generation model: the kind of its source, the operation and
+ * its declaration (an upscale's { sameResolution }, a separation's { estimatedTracks, maxTracks }, else {}). Such a model
+ * takes one source and is billed for that source's own seconds; the toolbar offers it, not the generation panel.
+ */
+export function toolOperation(referenceLimits) {
+  const limits = object(referenceLimits);
+  for (const [sourceKind, names] of Object.entries(TOOL_OPERATIONS)) {
+    const operations = object(limits[`${sourceKind}Operations`]);
+    const name = names.find((entry) => has(operations, entry));
+    if (name) return { sourceKind, name, settings: object(operations[name]) };
+  }
+  return undefined;
 }
 
 /**
- * The video node toolbar operation a model is for ("upscale" or "depth"), or undefined for a generation model. Such a model
- * takes one source video and is billed for that video's own seconds; it is offered by the toolbar, not the generation panel.
+ * The tracks a separation's hold assumes (SEED-AUDIO-002): its declared estimatedTracks; undefined for any other model.
+ * The Quote holds the source's seconds times them, and the canvases estimate the same.
  */
-export function videoToolOperation(referenceLimits) {
-  if (videoUpscaleOperation(referenceLimits)) return "upscale";
-  if (videoDepthOperation(referenceLimits)) return "depth";
-  return undefined;
+export function heldTracks(referenceLimits) {
+  const tool = toolOperation(referenceLimits);
+  return tool?.name === "separate" ? tool.settings.estimatedTracks : undefined;
+}
+
+/** The most paths one response path list of a Profile holds (`outputPaths`, `errorPaths`, `billedSecondsPaths`). */
+export const RESPONSE_PATHS_MAX = 20;
+
+/**
+ * The steps of a restricted JSON path, as the Cloud Executor reads a Profile's response paths: `a.b`, `a[0]`, `a[]` for
+ * every item of a list, and `a[type=audio]` for every item of a list whose `type` is the text `audio`. Null for a path
+ * the Executor refuses: JSONPath syntax such as `$`, `..` or a filter expression, or over 2,000 characters or 64 steps.
+ */
+export function responsePathSegments(path) {
+  if (typeof path !== "string" || !path || path.length > 2_000 || path.includes("..") || /[?()*@:]/.test(path)) return null;
+  const segments = [];
+  let offset = 0;
+  while (offset < path.length) {
+    if (path[offset] === ".") { offset += 1; continue; }
+    if (path[offset] === "[") {
+      const end = path.indexOf("]", offset + 1);
+      if (end < 0) return null;
+      const value = path.slice(offset + 1, end);
+      if (value === "") segments.push({ type: "expand" });
+      else if (/^(?:0|[1-9]\d*)$/.test(value)) segments.push({ type: "index", index: Number(value) });
+      else {
+        const filter = /^([A-Za-z_][A-Za-z0-9_-]*)=([A-Za-z0-9_.-]+)$/.exec(value);
+        if (!filter) return null;
+        segments.push({ type: "filter", key: filter[1], value: filter[2] });
+      }
+      offset = end + 1;
+      continue;
+    }
+    const match = /^[A-Za-z_][A-Za-z0-9_-]*/.exec(path.slice(offset));
+    if (!match) return null;
+    segments.push({ type: "property", key: match[0] });
+    offset += match[0].length;
+  }
+  return segments.length && segments.length <= 64 ? segments : null;
 }
 
 /** The short edge in pixels of a video resolution tier: "720P" is 720, "2K" 1440 and "4K" 2160; unknown text has none. */
@@ -549,20 +592,20 @@ export function videoQualityShortEdge(quality) {
 }
 
 /**
- * A video toolbar operation's source length as the platform measures it: its duration to a tenth of a second, so a
- * 10.01-second probe of a 10-second clip reads 10.0. The model's duration range limits this length.
+ * A toolbar operation's source length as the platform measures it: its duration to a tenth of a second, so a 10.01-second
+ * probe of a 10-second clip reads 10.0. The model's duration range limits this length.
  */
-export function sourceVideoMeasuredSeconds(durationMs) {
+export function toolSourceMeasuredSeconds(durationMs) {
   if (typeof durationMs !== "number" || !Number.isFinite(durationMs) || durationMs <= 0) return undefined;
   return Math.round(durationMs / 100) / 10;
 }
 
 /**
- * The seconds a video toolbar operation (upscale, depth) is billed and sent upstream for its source video: the measured
- * length rounded up to whole seconds, at least 1, so 10.0 stays 10 while 10.2 becomes 11.
+ * The seconds a toolbar operation is billed and sent upstream for its source: the measured length rounded up to whole
+ * seconds, at least 1, so 10.0 stays 10 while 10.2 becomes 11. A separation holds against them (SEED-AUDIO-002).
  */
-export function sourceVideoBilledSeconds(durationMs) {
-  const measured = sourceVideoMeasuredSeconds(durationMs);
+export function toolSourceBilledSeconds(durationMs) {
+  const measured = toolSourceMeasuredSeconds(durationMs);
   return measured === undefined ? undefined : Math.max(1, Math.ceil(measured));
 }
 
@@ -571,8 +614,8 @@ export function sourceVideoBilledSeconds(durationMs) {
  * rounded-up seconds) outside the model's duration range, so a 0.3-second clip is too short for a 1-second minimum while
  * a 30.04-second one (30.0) fits a 30-second maximum. The panel and the Quote read this one rule.
  */
-export function sourceVideoLengthProblem(paramSchema, durationMs) {
-  const measured = sourceVideoMeasuredSeconds(durationMs);
+export function toolSourceLengthProblem(paramSchema, durationMs) {
+  const measured = toolSourceMeasuredSeconds(durationMs);
   if (measured === undefined) return { problem: "unknown" };
   const range = object(object(paramSchema).durationRange);
   if (typeof range.min === "number" && measured < range.min) return { problem: "too-short", limitSeconds: range.min };
@@ -593,25 +636,25 @@ export function videoUpscaleTierBlock(upscale, quality, widthPx, heightPx) {
   return undefined;
 }
 
-// A video toolbar operation takes one source video and is billed for that video's own length; an upscale also offers only
+// A toolbar operation takes one source of its kind and is billed for that source's own length; an upscale also offers only
 // the tiers the source's size allows.
-function checkVideoToolOperation(interaction, value, metadata, issues) {
-  if (!videoToolOperation(interaction.referenceLimits)) return;
-  const videos = metadata.filter((entry) => entry.mediaType === "VIDEO");
-  if (videos.length === 0) {
-    add(issues, CatalogRequestIssueCode.REFERENCE_COUNT_BELOW_MINIMUM, "inputAssetIds", { mediaKind: "video", actual: 0, minimum: 1 });
+function checkToolSource(interaction, value, metadata, issues) {
+  const tool = toolOperation(interaction.referenceLimits);
+  if (!tool) return;
+  const sources = metadata.filter((entry) => entry.mediaType === tool.sourceKind.toUpperCase());
+  if (sources.length === 0) {
+    add(issues, CatalogRequestIssueCode.REFERENCE_COUNT_BELOW_MINIMUM, "inputAssetIds", { mediaKind: tool.sourceKind, actual: 0, minimum: 1 });
     return;
   }
-  const source = videos[0];
-  const details = { mediaKind: "video", ...(source.assetId ? { assetId: source.assetId } : { assetIndex: source.assetIndex }) };
-  const seconds = sourceVideoBilledSeconds(source.durationMs);
+  const source = sources[0];
+  const details = { mediaKind: tool.sourceKind, ...(source.assetId ? { assetId: source.assetId } : { assetIndex: source.assetIndex }) };
+  const seconds = toolSourceBilledSeconds(source.durationMs);
   if (seconds === undefined) addMissingMetadata(issues, "durationMs", details);
   else if (value.durationSeconds !== seconds) add(issues, CatalogRequestIssueCode.PARAMETER_VALUE_UNSUPPORTED, "durationSeconds", { actual: issueValue(value.durationSeconds), allowed: [seconds] });
-  const length = seconds === undefined ? undefined : sourceVideoLengthProblem(interaction.paramSchema, source.durationMs);
+  const length = seconds === undefined ? undefined : toolSourceLengthProblem(interaction.paramSchema, source.durationMs);
   if (length) add(issues, CatalogRequestIssueCode.MEDIA_DURATION_OUT_OF_RANGE, "durationMs", { ...details, actual: source.durationMs, [length.problem === "too-short" ? "minimum" : "maximum"]: length.limitSeconds * 1000 });
-  const upscale = videoUpscaleOperation(interaction.referenceLimits);
-  if (!upscale) return;
-  const block = videoUpscaleTierBlock(upscale, value.quality, source.widthPx, source.heightPx);
+  if (tool.name !== "upscale") return;
+  const block = videoUpscaleTierBlock(tool.settings, value.quality, source.widthPx, source.heightPx);
   if (block) add(issues, CatalogRequestIssueCode.PARAMETER_VALUE_UNSUPPORTED, "quality", { ...details, actual: value.quality, reason: block, sourceShortEdgePx: Math.min(source.widthPx, source.heightPx) });
 }
 
@@ -619,6 +662,19 @@ function checkRequestParameters(capability, value, issues) {
   checkParameters(capability, value, issues);
   checkOptions(object(capability.paramSchema), value, issues);
   if (value.generateAudio === true && object(capability.paramSchema).supportsAudioGeneration === false) add(issues, CatalogRequestIssueCode.PARAMETER_VALUE_UNSUPPORTED, "generateAudio", { actual: "true", allowed: ["false"] });
+}
+
+/**
+ * A provided prompt's problems against the model's prompt limits: too long, or too little non-whitespace text. An omitted
+ * prompt has none; it is left to the caller that composes it. A model's default prompt meets the same limits.
+ */
+export function promptIssues(referenceLimits, prompt) {
+  const limits = object(referenceLimits);
+  const issues = [];
+  if (typeof prompt !== "string") return issues;
+  if (nonNegativeInteger(limits.maxPromptCharacters) && Array.from(prompt).length > limits.maxPromptCharacters) add(issues, CatalogRequestIssueCode.PROMPT_TOO_LONG, "prompt", { actual: Array.from(prompt).length, maximum: limits.maxPromptCharacters });
+  if (nonNegativeInteger(limits.minPromptCharacters) && limits.minPromptCharacters > 0 && Array.from(prompt.trim()).length < limits.minPromptCharacters) add(issues, CatalogRequestIssueCode.PROMPT_TOO_SHORT, "prompt", { actual: Array.from(prompt.trim()).length, minimum: limits.minPromptCharacters });
+  return issues;
 }
 
 /** A customer request that takes the defaults meets the same rules, so a default outside them could never be used. */
@@ -633,15 +689,12 @@ export function validateCatalogRequest({ model, interaction, request = {} } = {}
   const value = object(request);
   const issues = [];
   if (!capability || typeof capability !== "object") return { ok: true, issues, validatorVersion: REQUEST_VALIDATOR_VERSION };
-  const limits = object(capability.referenceLimits);
-  if (nonNegativeInteger(limits.maxPromptCharacters) && typeof value.prompt === "string" && Array.from(value.prompt).length > limits.maxPromptCharacters) add(issues, CatalogRequestIssueCode.PROMPT_TOO_LONG, "prompt", { actual: Array.from(value.prompt).length, maximum: limits.maxPromptCharacters });
-  // A provided prompt must carry enough non-whitespace text; an omitted prompt is left to the caller that composes it.
-  if (nonNegativeInteger(limits.minPromptCharacters) && limits.minPromptCharacters > 0 && typeof value.prompt === "string" && Array.from(value.prompt.trim()).length < limits.minPromptCharacters) add(issues, CatalogRequestIssueCode.PROMPT_TOO_SHORT, "prompt", { actual: Array.from(value.prompt.trim()).length, minimum: limits.minPromptCharacters });
+  issues.push(...promptIssues(capability.referenceLimits, value.prompt));
   checkRequestParameters(capability, value, issues);
   const metadata = metadataFromRequest(value, issues);
   checkMedia(capability, metadata, issues, value.mode, value.durationSeconds ?? object(capability.defaultParams).durationSeconds);
   checkImageCombinations(capability, value, metadata, issues);
-  checkVideoToolOperation(capability, value, metadata, issues);
+  checkToolSource(capability, value, metadata, issues);
   return { ok: issues.length === 0, issues, validatorVersion: REQUEST_VALIDATOR_VERSION };
 }
 
