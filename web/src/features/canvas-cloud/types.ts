@@ -714,6 +714,8 @@ export interface CanvasAdminModelNewsItem {
 }
 
 export interface CanvasAdminModelNewsList extends CanvasPage<CanvasAdminModelNewsItem> {
+  /** 上新提示: new models and specs become news; price changes are recorded either way. */
+  announceNewModels: boolean
   visibleDays: number
 }
 

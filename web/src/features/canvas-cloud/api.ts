@@ -391,6 +391,19 @@ export async function getCanvasAdminModelNews(
   ).data
 }
 
+/** 上新提示: whether the detections after it record new models and specs as news. */
+export async function setCanvasModelNewsSettings(settings: {
+  announceNewModels: boolean
+}): Promise<{ announceNewModels: boolean }> {
+  return (
+    await api.put<{ announceNewModels: boolean }>(
+      `${webBase}/admin/model-news/settings`,
+      settings,
+      { skipErrorHandler: true }
+    )
+  ).data
+}
+
 /** Turns a model's news off for customers, past and future, or back on. */
 export async function setCanvasModelNewsSuppressed(
   modelKey: string,

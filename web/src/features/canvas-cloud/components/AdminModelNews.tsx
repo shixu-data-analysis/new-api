@@ -16,17 +16,24 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import {
+  useMutation,
+  useQuery,
+  useQueryClient,
+  type QueryClient,
+} from '@tanstack/react-query'
 import type { ColumnDef } from '@tanstack/react-table'
-import { useMemo } from 'react'
+import { useId, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
+import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
 
 import {
   getCanvasAdminModelNews,
   modelNewsQueryKeys,
+  setCanvasModelNewsSettings,
   setCanvasModelNewsSuppressed,
 } from '../api'
 import { formatCanvasDateTimeMinutes } from '../formatters'
@@ -54,7 +61,7 @@ const MODEL_NEWS_KIND_LABELS: Record<CanvasAdminModelNewsItem['kind'], string> =
 // MODEL-NEWS-001 (Cloud docs/plans/model-news-001-spec.zh-CN.md §5): the 模型动态 tab of 系统公告. It lists what Cloud
 // recorded in the last 14 days, for every price group, a page at a time (one repricing writes a row per spec and price
 // group), and each model's 客户端提示 switch; turning it off keeps the model's news, past and future, from customers
-// (test channels and -deal copies).
+// (test channels and -deal copies). 上新提示 above the table decides whether new models and specs become news at all.
 export function AdminModelNews() {
   const { t } = useTranslation()
   const table = useServerTableState<'time'>('time')
@@ -161,6 +168,7 @@ export function AdminModelNews() {
           { days: visibleDays }
         )}
       </p>
+      <AnnounceNewModelsSwitch announced={news.data?.announceNewModels} />
       <CanvasServerTable
         data={rows}
         columns={columns}
@@ -265,6 +273,55 @@ function priceSummary(price: CanvasModelNewsPrice, t: Translate) {
   )
 }
 
+/** A saved switch updates every loaded page of the list, so no page shows the value from before. */
+function updateLoadedModelNews(
+  queryClient: QueryClient,
+  update: (list: CanvasAdminModelNewsList) => CanvasAdminModelNewsList
+) {
+  queryClient.setQueriesData<CanvasAdminModelNewsList>(
+    { queryKey: modelNewsQueryKeys.all },
+    (list) => list && update(list)
+  )
+}
+
+/** 上新提示: while off, models and specs listed meanwhile never become news; price changes are recorded either way. */
+function AnnounceNewModelsSwitch(props: { announced: boolean | undefined }) {
+  const { t } = useTranslation()
+  const id = useId()
+  const queryClient = useQueryClient()
+  const save = useMutation({
+    mutationFn: (announceNewModels: boolean) =>
+      setCanvasModelNewsSettings({ announceNewModels }),
+    onSuccess: (result) => {
+      updateLoadedModelNews(queryClient, (list) => ({
+        ...list,
+        announceNewModels: result.announceNewModels,
+      }))
+      toast.success(t('Saved'))
+    },
+    onError: () => toast.error(t('Unable to save. Please try again.')),
+  })
+  return (
+    <div className='flex items-start gap-2'>
+      <Switch
+        id={id}
+        aria-describedby={`${id}-help`}
+        checked={props.announced ?? false}
+        disabled={props.announced === undefined || save.isPending}
+        onCheckedChange={(on) => save.mutate(on)}
+      />
+      <div className='grid gap-0.5'>
+        <Label htmlFor={id}>{t('New model prompt')}</Label>
+        <span id={`${id}-help`} className='text-muted-foreground text-sm'>
+          {t(
+            'When off, newly listed models and specifications are not recorded as news and never show later. Price changes are recorded either way.'
+          )}
+        </span>
+      </div>
+    </div>
+  )
+}
+
 function ClientPromptSwitch(props: { item: CanvasAdminModelNewsItem }) {
   const { t } = useTranslation()
   const queryClient = useQueryClient()
@@ -272,19 +329,15 @@ function ClientPromptSwitch(props: { item: CanvasAdminModelNewsItem }) {
     mutationFn: (suppressed: boolean) =>
       setCanvasModelNewsSuppressed(props.item.modelKey, suppressed),
     onSuccess: (result) => {
-      // The switch belongs to the model: every row of the model, on every loaded page, follows it.
-      queryClient.setQueriesData<CanvasAdminModelNewsList>(
-        { queryKey: modelNewsQueryKeys.all },
-        (list) =>
-          list && {
-            ...list,
-            items: list.items.map((item) =>
-              item.modelKey === result.modelKey
-                ? { ...item, suppressed: result.suppressed }
-                : item
-            ),
-          }
-      )
+      // The switch belongs to the model: every row of the model follows it.
+      updateLoadedModelNews(queryClient, (list) => ({
+        ...list,
+        items: list.items.map((item) =>
+          item.modelKey === result.modelKey
+            ? { ...item, suppressed: result.suppressed }
+            : item
+        ),
+      }))
       toast.success(t('Saved'))
     },
     onError: () => toast.error(t('Unable to save. Please try again.')),

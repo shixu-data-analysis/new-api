@@ -680,6 +680,18 @@ const SPECS: Record<string, ActionSpec> = {
     ],
   },
   // MODEL-NEWS-001: 运营 › 系统公告 › 模型动态
+  'model_news.settings.updated': {
+    objectType: 'New model prompt',
+    fields: [
+      {
+        key: 'announceNewModels',
+        previous: 'previousAnnounceNewModels',
+        label: 'New model prompt',
+        kind: 'bool',
+      },
+      { key: 'version', label: 'Version', kind: 'number' },
+    ],
+  },
   'model_news.suppression.updated': {
     objectType: 'Model',
     objectName: resourceKey,
@@ -1409,6 +1421,7 @@ const ACTION_LABEL_KEYS: Record<string, string> = {
   'announcement.retention.updated': 'Change visible time and cleanup',
   'support.settings.updated': 'Change support settings',
   'support.failure.notified': 'Notify customers of a failure result',
+  'model_news.settings.updated': 'Change the new model prompt',
   'model_news.suppression.updated': 'Change the model news client prompt',
   'notification.settings.updated': 'Change notification settings',
   'notification.delivered': 'Send a notification',

@@ -34,6 +34,7 @@ import { AdminModelNews } from '../AdminModelNews'
 const apiMocks = vi.hoisted(() => ({
   modelNewsQueryKeys: { all: ['canvas-cloud', 'admin', 'model-news'] },
   getCanvasAdminModelNews: vi.fn(),
+  setCanvasModelNewsSettings: vi.fn(),
   setCanvasModelNewsSuppressed: vi.fn(),
 }))
 vi.mock('../../api', () => apiMocks)
@@ -124,6 +125,7 @@ describe('Canvas model news admin', () => {
     vi.clearAllMocks()
     await i18next.changeLanguage('en')
     apiMocks.getCanvasAdminModelNews.mockResolvedValue({
+      announceNewModels: true,
       visibleDays: 14,
       page: 1,
       pageSize: 20,
@@ -200,8 +202,63 @@ describe('Canvas model news admin', () => {
     ).toBe('true')
   })
 
+  it('turns the new model prompt off, described, without touching the model switches', async () => {
+    apiMocks.setCanvasModelNewsSettings.mockResolvedValue({
+      announceNewModels: false,
+    })
+    renderPage()
+    await screen.findByText('DeepSeek')
+    const master = screen.getByRole('switch', { name: 'New model prompt' })
+    expect(master.getAttribute('aria-checked')).toBe('true')
+    expect(master.getAttribute('aria-describedby')).toBe(
+      screen.getByText(/Price changes are recorded either way\./).id
+    )
+    fireEvent.click(master)
+    await waitFor(() =>
+      expect(apiMocks.setCanvasModelNewsSettings).toHaveBeenCalledWith({
+        announceNewModels: false,
+      })
+    )
+    await waitFor(() =>
+      expect(
+        screen
+          .getByRole('switch', { name: 'New model prompt' })
+          .getAttribute('aria-checked')
+      ).toBe('false')
+    )
+    expect(apiMocks.setCanvasModelNewsSuppressed).not.toHaveBeenCalled()
+    expect(
+      screen
+        .getByRole('switch', { name: 'Client prompt for DeepSeek (deepseek)' })
+        .getAttribute('aria-checked')
+    ).toBe('true')
+  })
+
+  it('keeps the new model prompt as it was when saving fails', async () => {
+    apiMocks.setCanvasModelNewsSettings.mockRejectedValue(new Error('offline'))
+    renderPage()
+    await screen.findByText('DeepSeek')
+    fireEvent.click(screen.getByRole('switch', { name: 'New model prompt' }))
+    await waitFor(() =>
+      expect(apiMocks.setCanvasModelNewsSettings).toHaveBeenCalledTimes(1)
+    )
+    await waitFor(() =>
+      expect(
+        screen
+          .getByRole('switch', { name: 'New model prompt' })
+          .hasAttribute('data-disabled')
+      ).toBe(false)
+    )
+    expect(
+      screen
+        .getByRole('switch', { name: 'New model prompt' })
+        .getAttribute('aria-checked')
+    ).toBe('true')
+  })
+
   it('says when there is no news and offers a retry when loading fails', async () => {
     apiMocks.getCanvasAdminModelNews.mockResolvedValueOnce({
+      announceNewModels: true,
       visibleDays: 14,
       page: 1,
       pageSize: 20,
