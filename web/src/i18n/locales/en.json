@@ -9845,6 +9845,7 @@
     "An administrator changed this object; the current version stays by default.": "An administrator changed this object; the current version stays by default.",
     "An administrator changed {{key}}; the current version stays by default.": "An administrator changed {{key}}; the current version stays by default.",
     "An audio reference needs an image or a video": "An audio reference needs an image or a video",
+    "An image reference cannot go with a video or audio reference": "An image reference cannot go with a video or audio reference",
     "Another change published at the same time; try again.": "Another change published at the same time; try again.",
     "As a boolean": "As a boolean",
     "As a number": "As a number",

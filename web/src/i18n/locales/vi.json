@@ -9846,6 +9846,7 @@
     "An administrator changed this object; the current version stays by default.": "Quản trị viên đã sửa đối tượng này; mặc định giữ phiên bản hiện tại.",
     "An administrator changed {{key}}; the current version stays by default.": "Quản trị viên đã sửa {{key}}; mặc định giữ phiên bản hiện tại.",
     "An audio reference needs an image or a video": "Tham chiếu âm thanh cần có ảnh hoặc video",
+    "An image reference cannot go with a video or audio reference": "Tham chiếu ảnh không thể dùng cùng tham chiếu video hoặc âm thanh",
     "Another change published at the same time; try again.": "Một thay đổi khác được công bố cùng lúc; hãy thử lại.",
     "As a boolean": "Thành boolean",
     "As a number": "Thành số",

@@ -9846,6 +9846,7 @@
     "An administrator changed this object; the current version stays by default.": "管理者がこのオブジェクトを変更しました。既定では現在のバージョンを保持します。",
     "An administrator changed {{key}}; the current version stays by default.": "管理者が {{key}} を変更しました。既定では現在のバージョンを保持します。",
     "An audio reference needs an image or a video": "音声参照には画像または動画が必要です",
+    "An image reference cannot go with a video or audio reference": "画像参照は動画・音声参照と併用できません",
     "Another change published at the same time; try again.": "別の変更が同時に公開されました。もう一度お試しください。",
     "As a boolean": "真偽値に変換",
     "As a number": "数値に変換",

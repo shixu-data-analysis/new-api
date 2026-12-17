@@ -1,6 +1,6 @@
 /** Catalog-driven request validation shared by browser and server runtimes. */
-export const REQUEST_VALIDATOR_VERSION = "1.26.0";
-export const REQUEST_VALIDATOR_VECTORS_SHA256 = "6a7fe2e4f00ce2b8c1d13a92039751ed7107c449f07c3bf14d94ffe13b00968e";
+export const REQUEST_VALIDATOR_VERSION = "1.27.0";
+export const REQUEST_VALIDATOR_VECTORS_SHA256 = "974f315433529e646bb9657bf389ed937fd8d679ffb5f49a9825035f02043583";
 
 export const CatalogRequestIssueCode = Object.freeze({
   PROMPT_TOO_LONG: "PROMPT_TOO_LONG",
@@ -42,7 +42,7 @@ export const REQUEST_VALIDATOR_REFERENCE_LIMIT_FIELDS = Object.freeze([
   "minImageReferences", "maxImageReferences", "maxVideoReferences", "minAudioReferences", "maxAudioReferences", "maxTotalReferences", "maxImagesWithResults", "minPromptCharacters",
   "maxPromptCharacters", "maxTotalAudioVideoDurationMs",
   "supportsTextToVideo", "supportsImageToVideo", "supportsStartEndFrames", "supportsImageReference", "supportsVideoReference", "supportsAudioReference",
-  "requiresImageInputWithVideo", "requiresVisualInputWithAudio", "videoOperations", "audioSlots",
+  "requiresImageInputWithVideo", "requiresVisualInputWithAudio", "rejectsImageWithVideoOrAudio", "videoOperations", "audioSlots",
 ]);
 /**
  * The role a material carries after a Profile's advanced.media.roleMap: the mapped name when the map holds a non-empty
@@ -468,6 +468,8 @@ function checkMedia(interaction, metadata, issues, mode, outputSeconds) {
   if (nonNegativeInteger(limits.maxTotalReferences) && metadata.length > limits.maxTotalReferences) add(issues, CatalogRequestIssueCode.TOTAL_REFERENCE_COUNT_EXCEEDS_MAXIMUM, "inputAssetIds", { actual: metadata.length, maximum: limits.maxTotalReferences });
   if (limits.requiresImageInputWithVideo === true && groups.video.length > 0 && groups.image.length === 0) add(issues, CatalogRequestIssueCode.REFERENCE_COMBINATION_UNSUPPORTED, "inputAssetIds", { mediaKind: "video" });
   if (limits.requiresVisualInputWithAudio === true && groups.audio.length > 0 && groups.image.length + groups.video.length === 0) add(issues, CatalogRequestIssueCode.REFERENCE_COMBINATION_UNSUPPORTED, "inputAssetIds", { mediaKind: "audio" });
+  // SEED-AUDIO-001: MiaowuAI's Seed Audio fails a task (after submission, refunded) that sends images with a video or audio.
+  if (limits.rejectsImageWithVideoOrAudio === true && groups.image.length > 0 && groups.video.length + groups.audio.length > 0) add(issues, CatalogRequestIssueCode.REFERENCE_COMBINATION_UNSUPPORTED, "inputAssetIds", { mediaKind: "image" });
   const constraints = mediaRules(interaction);
   for (const kind of ["image", "video", "audio"]) {
     const rules = object(constraints[kind]);

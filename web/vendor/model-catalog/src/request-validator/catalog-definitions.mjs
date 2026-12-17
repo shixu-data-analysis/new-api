@@ -274,7 +274,7 @@ const REFERENCE_LIMIT_POSITIVE_INTEGER_FIELDS = ["maxPromptCharacters", "maxImag
 const REFERENCE_LIMIT_BOOLEAN_FIELDS = [
   "supportsTextToVideo", "supportsImageToVideo", "supportsStartEndFrames", "supportsImageReference",
   "supportsVideoReference", "supportsAudioReference", "requiresImageInputWithVideo",
-  "requiresVisualInputWithAudio",
+  "requiresVisualInputWithAudio", "rejectsImageWithVideoOrAudio",
 ];
 const REFERENCE_LIMIT_FIELDS = [
   ...REFERENCE_LIMIT_INTEGER_FIELDS,

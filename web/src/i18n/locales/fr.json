@@ -9846,6 +9846,7 @@
     "An administrator changed this object; the current version stays by default.": "Un administrateur a modifié cet objet ; la version actuelle est conservée par défaut.",
     "An administrator changed {{key}}; the current version stays by default.": "Un administrateur a modifié {{key}} ; la version actuelle est conservée par défaut.",
     "An audio reference needs an image or a video": "Une référence audio exige une image ou une vidéo",
+    "An image reference cannot go with a video or audio reference": "Une référence image ne peut pas accompagner une référence vidéo ou audio",
     "Another change published at the same time; try again.": "Une autre modification a été publiée en même temps ; réessayez.",
     "As a boolean": "En booléen",
     "As a number": "En nombre",

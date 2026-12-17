@@ -223,6 +223,30 @@ describe('video and audio together', () => {
   })
 })
 
+// SEED-AUDIO-001: a model may refuse images sent with a video or audio.
+describe('the combination rules', () => {
+  it('turn on refusing images with a video or audio', async () => {
+    const changes: Array<[string[], unknown]> = []
+    renderSection(
+      modelOf('video.generate', {
+        supportsImageReference: true,
+        supportsVideoReference: true,
+      }),
+      { reference: true, video: true },
+      (path, value) => changes.push([path, value])
+    )
+    await userEvent.click(
+      screen.getByRole('switch', {
+        name: 'An image reference cannot go with a video or audio reference',
+      })
+    )
+    expect(changes).toContainEqual([
+      ['referenceLimits', 'rejectsImageWithVideoOrAudio'],
+      true,
+    ])
+  })
+})
+
 // AUDIO-GENERATE-001: an audio model takes only the reference voice, which it may require.
 describe('an audio model', () => {
   it('offers only the audio row, with its fewest and most', async () => {

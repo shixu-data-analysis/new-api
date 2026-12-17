@@ -9846,6 +9846,7 @@
     "An administrator changed this object; the current version stays by default.": "Администратор изменил этот объект; по умолчанию сохраняется текущая версия.",
     "An administrator changed {{key}}; the current version stays by default.": "Администратор изменил {{key}}; по умолчанию сохраняется текущая версия.",
     "An audio reference needs an image or a video": "Аудиоссылке нужно изображение или видео",
+    "An image reference cannot go with a video or audio reference": "Ссылку-изображение нельзя сочетать с видео- или аудиоссылкой",
     "Another change published at the same time; try again.": "Другое изменение опубликовано одновременно; повторите попытку.",
     "As a boolean": "В логическое значение",
     "As a number": "В число",

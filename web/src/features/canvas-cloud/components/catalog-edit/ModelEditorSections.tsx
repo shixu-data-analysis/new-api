@@ -1920,6 +1920,12 @@ export function ModelReferenceSection(
                   'requiresVisualInputWithAudio',
                   t('An audio reference needs an image or a video')
                 )}
+                {flag(
+                  'rejectsImageWithVideoOrAudio',
+                  t(
+                    'An image reference cannot go with a video or audio reference'
+                  )
+                )}
               </div>
             </>
           ) : null}

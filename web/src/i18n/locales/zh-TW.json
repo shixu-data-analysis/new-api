@@ -9846,6 +9846,7 @@
     "An administrator changed this object; the current version stays by default.": "管理端改過這個物件，預設保留當前版本。",
     "An administrator changed {{key}}; the current version stays by default.": "管理端改過 {{key}}，預設保留當前版本。",
     "An audio reference needs an image or a video": "帶音訊參考時必須有圖片或影片",
+    "An image reference cannot go with a video or audio reference": "圖片參考不能和影片、音訊參考一起使用",
     "Another change published at the same time; try again.": "其他修改同時發布了，請重試。",
     "As a boolean": "轉布林值",
     "As a number": "轉數字",
