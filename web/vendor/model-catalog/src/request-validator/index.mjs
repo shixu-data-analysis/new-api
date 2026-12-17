@@ -1,6 +1,6 @@
 /** Catalog-driven request validation shared by browser and server runtimes. */
 export const REQUEST_VALIDATOR_VERSION = "1.27.0";
-export const REQUEST_VALIDATOR_VECTORS_SHA256 = "6a7fe2e4f00ce2b8c1d13a92039751ed7107c449f07c3bf14d94ffe13b00968e";
+export const REQUEST_VALIDATOR_VECTORS_SHA256 = "2ec2829bf7bc0c132487531f40765d1052ac44e41fd26414a54697a07963f040";
 
 export const CatalogRequestIssueCode = Object.freeze({
   PROMPT_TOO_LONG: "PROMPT_TOO_LONG",

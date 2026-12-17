@@ -4,9 +4,9 @@
   "sourceRepository": "pixmiao/pixmiao-catalog",
   "sourceCommit": "WORKTREE",
   "validatorVersion": "1.27.0",
-  "vectorsSha256": "6a7fe2e4f00ce2b8c1d13a92039751ed7107c449f07c3bf14d94ffe13b00968e",
+  "vectorsSha256": "2ec2829bf7bc0c132487531f40765d1052ac44e41fd26414a54697a07963f040",
   "generatorSha256": "e9d8cd8c823f074880a9b1e36f963b4b8738a301deecdb8654c2de2ca0aadfb4",
-  "runtimeSha256": "49ce36710b87d58cf0ff545d3d021991886813617279e628aa298994fc4cbd73",
+  "runtimeSha256": "7c5ff442cc4b6eaa9e85bc0961cb72f7ed9b94856e2930a365f550e0dea51c64",
   "files": {
     "index.mjs": "4e29f5e4dea8aceb38eac0fd813d6f3bf149371e44c74cbd49cd41d0f380b5c6",
     "package.json": "b5f8d0a860e3bfc5acece63489bf866fa91f2c4550d1d2c5314a7dab331e402a",
@@ -15,9 +15,9 @@
     "src/request-validator/catalog-definitions.d.ts": "762f67d0376a7f080bacca82d4964f3e4f4286b416aa25d86228de0268dcc57e",
     "src/request-validator/catalog-definitions.mjs": "c046dcb9db6d3a4509b07250a7a338249ad91e607846b92028104fe74b531344",
     "src/request-validator/index.d.ts": "c6ca99f661928d9b267ddc1a0f6e3eeadaafe21713cb3109227b307fac1fa370",
-    "src/request-validator/index.mjs": "49ce36710b87d58cf0ff545d3d021991886813617279e628aa298994fc4cbd73",
+    "src/request-validator/index.mjs": "7c5ff442cc4b6eaa9e85bc0961cb72f7ed9b94856e2930a365f550e0dea51c64",
     "test-vectors.mjs": "aba3e22a13f7daf1e80a17806fa741d6c340cacd3a7cdbb0d5e7abce46653d09",
-    "tests/request-validator-vectors.json": "6a7fe2e4f00ce2b8c1d13a92039751ed7107c449f07c3bf14d94ffe13b00968e",
+    "tests/request-validator-vectors.json": "2ec2829bf7bc0c132487531f40765d1052ac44e41fd26414a54697a07963f040",
     "verify-snapshot.mjs": "2ba39ae10d58418ddd127589b878b06aa0fe4085cb329b71e64f720a3eaa65ba"
   }
 }
