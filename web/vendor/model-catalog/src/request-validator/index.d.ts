@@ -184,6 +184,13 @@ export type InputSurchargeQuote = {
 };
 export declare function defaultReferenceVideoTiers(qualities: unknown): ReferenceVideoTier[];
 export declare function referenceVideoTiersIssue(tiers: unknown): string | undefined;
+/** The tightest cap on one kind's total reference length, or undefined when none applies (SEED-AUDIO-001). */
+export declare function mediaTotalDurationCap(rules: unknown, outputSeconds: unknown): {
+  maximum: number;
+  maximumSource?: "OUTPUT_DURATION" | "TOTAL_WITH_OUTPUT";
+  outputDurationMs?: number;
+  combinedMaximumMs?: number;
+} | undefined;
 export declare function inputSurchargeQuote(input?: {
   surcharge?: InputSurcharge | null;
   basePoints: string | number | bigint;

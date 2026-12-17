@@ -682,23 +682,27 @@ describe('a text Channel', () => {
   })
 })
 
-// AUDIO-GENERATE-001: an audio Channel is filled in by mode like image and video, with reference audio its one material.
+// AUDIO-GENERATE-001: an audio Channel is filled in by mode like image and video.
+// SEED-AUDIO-001: it takes reference images, videos and audio as a video one does, without frames.
 describe('an audio Channel', () => {
   const { profile, contract } = catalogChannel('runninghub-indextts2-audio')
 
-  it('measures the reference audio the RunningHub IndexTTS2 expression sends, and nothing else', () => {
+  it('measures the reference audio the RunningHub IndexTTS2 expression sends, and no images or videos', () => {
     expect(isModeView('audio.generate')).toBe(true)
-    expect(measuredForProfile(profile, contract)).toEqual({ audio: true })
+    expect(measuredForProfile(profile, contract)).toEqual({
+      reference: false,
+      video: false,
+      audio: true,
+    })
     const view = materialsOf(
       withMeasuredAccepts(channelDraftFrom(profile, contract)),
       'rows'
     )
     expect(view.mediaStyle()).toBe('expr')
-    expect(view.singleMaterial).toBe('audio')
-    expect(view.bodyKinds()).toEqual(['audio'])
+    expect(view.singleMaterial).toBeUndefined()
+    expect(view.bodyKinds()).toEqual(['reference', 'video', 'audio'])
     expect(view.bodyModes()).toEqual(['text', 'reference'])
     expect(view.allowedModes()).toEqual(['text', 'reference'])
-    expect(view.modeSamples('reference')).toEqual(['audio'])
   })
 
   it('starts a blank form with the line and a reference audio field, the audio switch on', () => {
@@ -710,8 +714,34 @@ describe('an audio Channel', () => {
       'audios',
     ])
     const view = materialsOf(withMeasuredAccepts(draft), 'rows')
-    expect(view.accepts()).toEqual({ audio: true })
+    expect(view.accepts()).toEqual({
+      reference: false,
+      video: false,
+      audio: true,
+    })
     expect(view.slotField('audios')).toBe('reference_audio')
     expect(view.currentMode()).toBe('reference')
+  })
+
+  it("sends the model's default length in its example request", () => {
+    const draft = blankChannelDraft('audio.generate')
+    draft.submit.path = '/v1/videos'
+    draft.rows.push({
+      field: 'seconds',
+      source: 'durationSeconds',
+      transform: '',
+    })
+    const { body } = sampleRequest(
+      draft,
+      buildProfile(draft, null, 'x'),
+      'default',
+      {
+        prompt: 'p',
+        upstreamId: 'm',
+        option: () => '',
+        defaults: { durationSeconds: 10 },
+      }
+    )
+    expect(body.seconds).toBe(10)
   })
 })

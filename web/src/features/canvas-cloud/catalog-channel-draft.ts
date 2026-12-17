@@ -847,11 +847,12 @@ export function withChatStreaming(
 }
 
 // The materials a Channel form of each generation type edits by canvas mode; a text Channel keeps its user-input rows.
+// An audio upstream may also read reference images and videos (SEED-AUDIO-001), so it has no frames but all references.
 export const MODE_MATERIALS: Partial<Record<string, readonly MaterialKind[]>> =
   {
     'image.generate': ['reference'],
     'video.generate': ['first', 'last', 'reference', 'video', 'audio'],
-    'audio.generate': ['audio'],
+    'audio.generate': ['reference', 'video', 'audio'],
   }
 
 export const isModeView = (capability: string) =>
@@ -2305,8 +2306,8 @@ function sampleRequestValues(
     rawParams: chosen,
     ...(text.negativePrompt ? { negativePrompt: text.negativePrompt } : {}),
     ...(draft.capability === 'chat.generate' ? { maxTokens: 1024 } : {}),
-    ...(draft.capability === 'video.generate' &&
-    defaults.durationSeconds !== undefined
+    // A video or audio model (SEED-AUDIO-001) that declares a length sends its default.
+    ...(defaults.durationSeconds !== undefined
       ? { durationSeconds: defaults.durationSeconds }
       : {}),
     ...(draft.capability === 'video.generate' &&

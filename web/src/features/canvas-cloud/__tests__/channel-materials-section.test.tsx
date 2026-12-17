@@ -9,6 +9,7 @@ import {
   type MediaMode,
 } from '../catalog-channel-materials'
 import { ChannelMaterialsSection } from '../components/catalog-edit/ChannelMaterialsSection'
+import { catalogDraft } from './catalog-fixtures'
 
 // A video interface that sends the prompt and every image in their own fields.
 function videoDraft(): ChannelDraft {
@@ -116,7 +117,8 @@ describe('prompt and materials of a video form', () => {
   })
 })
 
-// AUDIO-GENERATE-001: an audio form takes reference audio as its one material and has no negative prompt.
+// AUDIO-GENERATE-001: an audio form has no negative prompt.
+// SEED-AUDIO-001: it takes reference images, videos and audio under all references, as a video form does.
 describe('prompt and materials of an audio form', () => {
   function AudioHarness() {
     const [draft, setDraft] = useState(() => {
@@ -137,12 +139,12 @@ describe('prompt and materials of an audio form', () => {
     )
   }
 
-  it('names its reference mode after the audio and marks it not supported when the audio is no longer received', async () => {
+  it('offers reference images, videos and audio under all references, and marks it not supported when none is received', async () => {
     const user = userEvent.setup()
     render(<AudioHarness />)
     expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual([
       'Text only',
-      'With reference audio',
+      'All references',
     ])
     expect(screen.getByLabelText('Audio goes in')).toHaveValue(
       'reference_audio'
@@ -150,11 +152,77 @@ describe('prompt and materials of an audio form', () => {
     expect(
       screen.queryByLabelText('Negative prompt goes in (optional)')
     ).not.toBeInTheDocument()
+    expect(
+      screen.getByRole('switch', { name: 'Receive reference images' })
+    ).not.toBeChecked()
+    expect(
+      screen.getByRole('switch', { name: 'Receive reference videos' })
+    ).not.toBeChecked()
+    await user.click(
+      screen.getByRole('switch', { name: 'Receive reference images' })
+    )
+    expect(screen.getByLabelText('Images go in')).toBeInTheDocument()
+    await user.click(
+      screen.getByRole('switch', { name: 'Receive reference images' })
+    )
     await user.click(
       screen.getByRole('switch', { name: 'Receive reference audio' })
     )
     expect(
-      screen.getByRole('tab', { name: 'With reference audio · not supported' })
+      screen.getByRole('tab', { name: 'All references · not supported' })
     ).toBeInTheDocument()
+  })
+})
+
+// SEED-AUDIO-001: an audio expression may send reference images, which are no frames there.
+describe('expression of an audio form', () => {
+  function audioExpressionDraft() {
+    const draft = catalogDraft('runninghub-indextts2-audio')
+    const row = draft.rows.find((item) => item.expr)
+    if (!row) throw new Error('the IndexTTS2 Channel has no expression')
+    row.expr = JSON.stringify({
+      $call: 'concat',
+      args: [
+        {
+          $map: {
+            from: { $ref: 'media.images' },
+            as: 'item',
+            template: { image: { $ref: 'item.url' } },
+          },
+        },
+        {
+          $map: {
+            from: { $ref: 'media.audios' },
+            as: 'item',
+            template: { audio: { $ref: 'item.url' } },
+          },
+        },
+      ],
+    })
+    return withMeasuredAccepts(draft)
+  }
+
+  it('names an image part a reference image part sent among all references, and explains videos and audio', async () => {
+    render(
+      <ChannelMaterialsSection
+        draft={audioExpressionDraft()}
+        body='rows'
+        onMode={() => undefined}
+        onChange={() => undefined}
+        errorOf={() => undefined}
+      />
+    )
+    expect(screen.getByLabelText('Reference image part')).toBeInTheDocument()
+    expect(
+      screen.queryByText(
+        'Affects: First frame, first and last frames, all references'
+      )
+    ).not.toBeInTheDocument()
+    expect(screen.getAllByText('Affects: All references')).toHaveLength(2)
+    await userEvent.click(
+      screen.getByRole('button', { name: 'How to write expressions' })
+    )
+    expect(screen.getByText('Reference videos and audio')).toBeInTheDocument()
+    expect(screen.queryByText('First frame address')).not.toBeInTheDocument()
   })
 })

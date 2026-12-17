@@ -20,6 +20,7 @@ export const MODEL_ICON_LABEL_KEYS: Record<ModelIconKey, string> = {
   wan: 'Tongyi Wanxiang',
   vidu: 'Vidu',
   magi: 'MAGI',
+  kling: 'Kling',
   image: 'Generic image icon',
   video: 'Generic video icon',
   chat: 'Generic chat icon',

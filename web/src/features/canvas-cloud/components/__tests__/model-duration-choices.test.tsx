@@ -40,12 +40,13 @@ const sent: SentFields = {
 
 function videoModel(
   paramSchema: Record<string, unknown>,
-  defaultParams: Record<string, unknown>
+  defaultParams: Record<string, unknown>,
+  capability = 'video.generate'
 ) {
   return {
     productKey: 'test.video',
     displayName: 'Test video',
-    capability: 'video.generate',
+    capability,
     release: {
       channelId: 'test.channel',
       execution: { providerModel: { modelId: 'test-video' } },
@@ -201,5 +202,27 @@ describe('Length row with fixed choices', () => {
     expect(uneven.schema()).toEqual({
       durationRange: { min: 5, max: 30, step: 1 },
     })
+  })
+})
+
+// SEED-AUDIO-001: an audio model takes a length as a continuous range only.
+describe('Length row of an audio model', () => {
+  it('sets the range and default without fixed choices or limits by resolution', async () => {
+    const view = renderLength(
+      videoModel(
+        { durationRange: { min: 4, max: 360, step: 1 } },
+        { durationSeconds: 10 },
+        'audio.generate'
+      )
+    )
+    expect(screen.queryByLabelText('Value mode')).not.toBeInTheDocument()
+    expect(
+      screen.queryAllByLabelText('Limit duration by resolution')
+    ).toHaveLength(0)
+    expect(screen.getByLabelText('Shortest (seconds)')).toHaveValue(4)
+
+    await userEvent.clear(screen.getByLabelText('Longest (seconds)'))
+    await userEvent.type(screen.getByLabelText('Longest (seconds)'), '300')
+    expect(view.schema().durationRange).toEqual({ min: 4, max: 300, step: 1 })
   })
 })

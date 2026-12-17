@@ -53,6 +53,9 @@ import {
   getCanvasPointIssuanceRates,
   getCanvasTaskPolicySettings,
   getCanvasRechargePurchaseLink,
+  getCanvasRechargePurchaseNotice,
+  getCanvasAdminRechargePurchaseNotice,
+  setCanvasAdminRechargePurchaseNotice,
   issueCanvasAdminRechargeCodes,
   isCanvasInviteRegistrationRequired,
   changeCanvasAdminInviteCodeStatus,
@@ -99,7 +102,7 @@ import type {
   ModelCatalogImportPlan,
 } from '../generated/model-catalog-import'
 
-const mocks = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }))
+const mocks = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), put: vi.fn() }))
 
 vi.mock('@/lib/api', () => ({ api: mocks }))
 
@@ -107,6 +110,7 @@ describe('Canvas Cloud API boundary', () => {
   beforeEach(() => {
     mocks.get.mockReset()
     mocks.post.mockReset()
+    mocks.put.mockReset()
   })
 
   it('leaves Canvas session authorization failures to the route boundary', async () => {
@@ -1270,7 +1274,9 @@ describe('Canvas Cloud API boundary', () => {
     await expect(getCanvasRechargePurchaseLink()).resolves.toBe(
       'https://shop.example.com/canvas-codes'
     )
-    expect(mocks.get).toHaveBeenCalledWith('/api/user/topup/info')
+    expect(mocks.get).toHaveBeenCalledWith('/api/user/topup/info', {
+      skipErrorHandler: true,
+    })
     expect(normalizeCanvasRechargePurchaseLink('/store/canvas')).toBe(
       '/store/canvas'
     )
@@ -1294,5 +1300,52 @@ describe('Canvas Cloud API boundary', () => {
     })
 
     await expect(getCanvasRechargePurchaseLink()).resolves.toBeNull()
+  })
+
+  it('reads the purchase notice from Cloud for customers and administrators', async () => {
+    const notice = {
+      title: 'Service fee',
+      body: 'Order by message for ¥300 or more.',
+      contact: { label: 'QQ', value: '3653625238', kind: 'text' },
+    }
+    mocks.get.mockResolvedValueOnce({ data: { notice } })
+    await expect(getCanvasRechargePurchaseNotice()).resolves.toEqual(notice)
+    // Both reads say for themselves when they fail, so the global error toast stays out of them.
+    expect(mocks.get).toHaveBeenLastCalledWith(
+      '/canvas-api/v1/recharge-purchase-notice',
+      { skipErrorHandler: true }
+    )
+
+    const settings = {
+      enabled: true,
+      ...notice,
+      version: 2,
+      effectiveAt: '2026-12-17T00:00:00.000Z',
+    }
+    mocks.get.mockResolvedValueOnce({ data: settings })
+    await expect(getCanvasAdminRechargePurchaseNotice()).resolves.toEqual(
+      settings
+    )
+    expect(mocks.get).toHaveBeenLastCalledWith(
+      '/canvas-api/v1/web/admin/recharge-purchase-notice',
+      { skipErrorHandler: true }
+    )
+
+    // The dialog shows its own error toast, so the global one stays out of it.
+    const input = {
+      enabled: true,
+      title: notice.title,
+      body: notice.body,
+      contact: { label: 'QQ', value: '3653625238' },
+    }
+    mocks.put.mockResolvedValueOnce({ data: settings })
+    await expect(setCanvasAdminRechargePurchaseNotice(input)).resolves.toEqual(
+      settings
+    )
+    expect(mocks.put).toHaveBeenCalledWith(
+      '/canvas-api/v1/web/admin/recharge-purchase-notice',
+      input,
+      { skipErrorHandler: true }
+    )
   })
 })

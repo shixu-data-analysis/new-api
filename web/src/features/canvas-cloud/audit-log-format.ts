@@ -550,6 +550,24 @@ const SPECS: Record<string, ActionSpec> = {
       { key: 'body', label: 'Mail text' },
     ],
   },
+  'recharge.purchase_notice.updated': {
+    objectType: 'Purchase notice',
+    fields: [
+      {
+        key: 'enabled',
+        previous: 'previousEnabled',
+        label: 'Status',
+        kind: 'enum',
+      },
+      {
+        key: 'contactKind',
+        previous: 'previousContactKind',
+        label: 'Contact type',
+        kind: 'enum',
+      },
+      { key: 'version', label: 'Version', kind: 'number' },
+    ],
+  },
   'email.points_expiry_reminder.updated': {
     objectType: 'Points expiry reminder',
     fields: [
@@ -677,6 +695,26 @@ const SPECS: Record<string, ActionSpec> = {
       { key: 'eventId', label: 'Event', kind: 'enum' },
       { key: 'addressType', label: 'Type', kind: 'enum' },
       { key: 'failure', label: 'Why it was not delivered', kind: 'enum' },
+    ],
+  },
+  // MODEL-NEWS-001: 运营 › 系统公告 › 模型动态
+  'model_news.settings.updated': {
+    objectType: 'New model prompt',
+    fields: [
+      {
+        key: 'announceNewModels',
+        previous: 'previousAnnounceNewModels',
+        label: 'New model prompt',
+        kind: 'bool',
+      },
+      { key: 'version', label: 'Version', kind: 'number' },
+    ],
+  },
+  'model_news.suppression.updated': {
+    objectType: 'Model',
+    objectName: resourceKey,
+    fields: [
+      { key: 'suppressed', label: 'Client prompt turned off', kind: 'bool' },
     ],
   },
   'support.failure.notified': {
@@ -1401,6 +1439,8 @@ const ACTION_LABEL_KEYS: Record<string, string> = {
   'announcement.retention.updated': 'Change visible time and cleanup',
   'support.settings.updated': 'Change support settings',
   'support.failure.notified': 'Notify customers of a failure result',
+  'model_news.settings.updated': 'Change the new model prompt',
+  'model_news.suppression.updated': 'Change the model news client prompt',
   'notification.settings.updated': 'Change notification settings',
   'notification.delivered': 'Send a notification',
   'notification.failed': 'Notification not delivered',
@@ -1409,6 +1449,7 @@ const ACTION_LABEL_KEYS: Record<string, string> = {
   'customer.restored': 'Restore account',
   'customer.email.sent': 'Send email',
   'email.points_expiry_reminder.updated': 'Change points expiry reminder',
+  'recharge.purchase_notice.updated': 'Change purchase notice',
   'model.tag.assignments.updated': 'Associate models',
   'pricing.provider_rate.risk_decided': 'Record risk decision',
   'points.activity.stopped': 'Stop activity',
@@ -1585,6 +1626,13 @@ export interface AuditDetailRow {
   diagnostic?: AuditPreflightDiagnostic
 }
 
+// 购买提示 contact: how the clients offer it (RECHARGE-FEE-NOTICE-001).
+const CONTACT_KIND_LABEL_KEYS: Record<string, string> = {
+  link: 'Link',
+  text: 'Number or text',
+  NONE: 'Not set',
+}
+
 const ENUM_LABEL_KEYS: Record<string, Record<string, string>> = {
   webhookFormat: {
     NONE: 'Not set',
@@ -1619,6 +1667,8 @@ const ENUM_LABEL_KEYS: Record<string, Record<string, string>> = {
     ALL_ACTIVE: 'Every active customer',
   },
   previousEnabled: { true: 'Enabled', false: 'Disabled' },
+  contactKind: CONTACT_KIND_LABEL_KEYS,
+  previousContactKind: CONTACT_KIND_LABEL_KEYS,
   color: MODEL_COLOR_LABEL_KEYS,
   previousColor: MODEL_COLOR_LABEL_KEYS,
   deleteAfterOfflineDays: ANNOUNCEMENT_DELETE_AFTER_LABEL_KEYS,

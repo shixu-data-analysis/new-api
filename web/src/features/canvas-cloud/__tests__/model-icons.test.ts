@@ -28,6 +28,7 @@ describe('model icon whitelist', () => {
       'wan',
       'vidu',
       'magi',
+      'kling',
       'image',
       'video',
       'chat',
@@ -54,6 +55,7 @@ describe('model icon whitelist', () => {
       'wan',
       'vidu',
       'magi',
+      'kling',
     ])
   })
 

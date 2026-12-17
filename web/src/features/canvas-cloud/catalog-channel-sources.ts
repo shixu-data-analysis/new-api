@@ -54,7 +54,8 @@ const NOT_OFFERED: Record<string, string[]> = {
     'imagesByRole',
     'imagesAlways',
   ],
-  // An audio upstream reads the line and reference audio; it has no picture, length or image settings.
+  // An audio upstream reads the line, its length and reference images, videos and audio as a video one does
+  // (SEED-AUDIO-001); it has no picture settings and no frames.
   'audio.generate': [
     'promptOptional',
     'imageOne',
@@ -64,7 +65,6 @@ const NOT_OFFERED: Record<string, string[]> = {
     'maxTokens',
     'aspectRatio',
     'quality',
-    'durationSeconds',
     'generateAudio',
     'batchSize',
     'watermark',
@@ -74,14 +74,10 @@ const NOT_OFFERED: Record<string, string[]> = {
     'ratio',
     'modelSize',
     'orientation',
-    'images',
-    'imagesByRole',
-    'imagesAlways',
     'imageFiles',
     'imagesBase64',
-    'videos',
-    'videoFiles',
-    'videosBase64',
+    'imagesAlways',
+    'imagesByRole',
     'firstFrame',
     'lastFrame',
   ],

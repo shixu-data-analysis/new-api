@@ -84,6 +84,7 @@ function renderCard(
       onCodeChange={vi.fn()}
       onRedeem={vi.fn()}
       purchaseUrl={null}
+      purchaseNotice={null}
       redeeming={false}
       onViewLots={vi.fn()}
       {...props}
@@ -127,6 +128,7 @@ describe('Canvas recharge point expiry notice', () => {
         onCodeChange={vi.fn()}
         onRedeem={vi.fn()}
         purchaseUrl={null}
+        purchaseNotice={null}
         redeeming={false}
         onViewLots={vi.fn()}
       />
@@ -155,6 +157,7 @@ describe('Canvas recharge point expiry notice', () => {
         onCodeChange={vi.fn()}
         onRedeem={vi.fn()}
         purchaseUrl={null}
+        purchaseNotice={null}
         redeeming={false}
         onViewLots={vi.fn()}
         summary={summary}
@@ -172,6 +175,7 @@ describe('Canvas recharge point expiry notice', () => {
         onCodeChange={vi.fn()}
         onRedeem={vi.fn()}
         purchaseUrl={null}
+        purchaseNotice={null}
         redeeming={false}
         onViewLots={vi.fn()}
         summary={summary}
