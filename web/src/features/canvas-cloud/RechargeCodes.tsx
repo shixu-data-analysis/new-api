@@ -43,6 +43,7 @@ import { SectionPageLayout } from '@/components/layout'
 import { Button } from '@/components/ui/button'
 import {
   Card,
+  CardAction,
   CardContent,
   CardDescription,
   CardHeader,
@@ -78,6 +79,7 @@ import { CanvasLocalizedSelectValue } from './components/CanvasLocalizedSelectVa
 import { CanvasRowAction } from './components/CanvasRowAction'
 import { CanvasServerTable } from './components/CanvasServerTable'
 import { CodeBlock } from './components/CodeBlock'
+import { RechargePurchaseNoticeSettingsButton } from './components/RechargePurchaseNoticeSettings'
 import { copyText } from './copy-text'
 import { isCanvasDateRangeValid } from './date-range'
 import {
@@ -963,6 +965,9 @@ export function CanvasRechargeCodes(props: { embedded?: boolean } = {}) {
               'Create one-time CNY codes for the configured store. Customers redeem these exact codes on the Canvas recharge page.'
             )}
           </CardDescription>
+          <CardAction>
+            <RechargePurchaseNoticeSettingsButton />
+          </CardAction>
         </CardHeader>
         <CardContent>
           <form

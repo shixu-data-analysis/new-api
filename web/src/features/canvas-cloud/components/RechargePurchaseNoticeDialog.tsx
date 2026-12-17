@@ -16,7 +16,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { BadgePercent, Check, Copy, ExternalLink } from 'lucide-react'
+import { Check, Copy, ExternalLink, Info } from 'lucide-react'
 import { type Ref, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -31,22 +31,23 @@ import {
 } from '@/components/ui/dialog'
 
 import { copyText } from '../copy-text'
-import type { CanvasRechargeFeeNotice } from '../types'
+import type { CanvasRechargePurchaseNotice } from '../types'
 
 /**
- * Asked before the recharge code shop opens: a direct purchase carries the service fee, a large recharge can be ordered
- * fee-free by private message. Closing it (Esc, backdrop) leaves the shop closed.
+ * 购买提示, asked before the recharge code shop opens. The title, body and contact are written in the admin and shown as
+ * written; only 直接购买 opens the shop, and closing it (Esc, backdrop, 取消) leaves the shop closed.
  */
-export function RechargeFeeNoticeDialog(props: {
-  notice: CanvasRechargeFeeNotice
+export function RechargePurchaseNoticeDialog(props: {
+  notice: CanvasRechargePurchaseNotice
   purchaseUrl: string
   externalPurchase: boolean
   open: boolean
   onOpenChange: (open: boolean) => void
 }) {
   const { t } = useTranslation()
-  const { notice } = props
-  const primaryRef = useRef<HTMLElement>(null)
+  const { contact } = props.notice
+  // The safe answer takes focus, so Enter never buys by accident: the contact action, else 取消.
+  const safeActionRef = useRef<HTMLElement>(null)
   const [copied, setCopied] = useState(false)
   const id = useId()
   const descriptionId = `${id}-description`
@@ -57,57 +58,63 @@ export function RechargeFeeNoticeDialog(props: {
     <Dialog open={props.open} onOpenChange={props.onOpenChange}>
       <DialogContent
         showCloseButton={false}
-        initialFocus={primaryRef}
-        // The number to copy is read out with the description, not only the button names.
+        initialFocus={safeActionRef}
+        className='sm:max-w-md'
+        // The number to copy is read out with the body, not only the button names.
         aria-describedby={
-          notice.contactKind === 'text'
+          contact?.kind === 'text'
             ? `${descriptionId} ${contactId}`
             : descriptionId
         }
-        className='sm:max-w-md'
       >
         <DialogHeader>
           <DialogTitle className='flex items-center gap-2'>
-            <BadgePercent
+            <Info
               className='size-5 shrink-0 text-amber-700 dark:text-amber-400'
               aria-hidden='true'
             />
-            {t('Direct purchases carry a {{percent}}% service fee', {
-              percent: notice.serviceFeePercent,
-            })}
+            {props.notice.title}
           </DialogTitle>
-          <DialogDescription id={descriptionId}>
-            {t(
-              'For a single recharge of ¥{{min}} or more, order from support by private message to skip the fee.',
-              { min: notice.feeFreeMinYuan }
-            )}
+          <DialogDescription id={descriptionId} className='whitespace-pre-line'>
+            {props.notice.body}
           </DialogDescription>
         </DialogHeader>
-        {notice.contactKind === 'text' ? (
+        {contact?.kind === 'text' ? (
           <p
             id={contactId}
             className='bg-muted/50 flex items-baseline gap-2 rounded-lg border px-3 py-2.5 text-sm'
           >
-            <span className='text-muted-foreground'>{notice.contactLabel}</span>
-            <strong className='font-semibold tabular-nums select-all'>
-              {notice.contact}
+            <span className='text-muted-foreground'>{contact.label}</span>
+            <strong className='font-semibold break-all tabular-nums select-all'>
+              {contact.value}
             </strong>
           </p>
         ) : null}
         <DialogFooter>
+          {contact ? null : (
+            <Button
+              ref={safeActionRef as Ref<HTMLButtonElement>}
+              variant='outline'
+              onClick={() => props.onOpenChange(false)}
+            >
+              {t('Cancel')}
+            </Button>
+          )}
           <a
-            className={buttonVariants({ variant: 'outline' })}
+            className={buttonVariants({
+              variant: contact ? 'outline' : 'default',
+            })}
             href={props.purchaseUrl}
             {...(props.externalPurchase ? newTab : {})}
             onClick={() => props.onOpenChange(false)}
           >
             {t('Buy directly')}
           </a>
-          {notice.contactKind === 'text' ? (
+          {contact?.kind === 'text' ? (
             <Button
-              ref={primaryRef as Ref<HTMLButtonElement>}
+              ref={safeActionRef as Ref<HTMLButtonElement>}
               onClick={async () => {
-                const done = await copyText(notice.contact, {
+                const done = await copyText(contact.value, {
                   copied: t('Copied'),
                   failed: t('Failed to copy to clipboard'),
                 })
@@ -121,19 +128,23 @@ export function RechargeFeeNoticeDialog(props: {
               ) : (
                 <Copy aria-hidden='true' />
               )}
-              {t('Copy number')}
+              {t('Copy')}
             </Button>
-          ) : (
+          ) : null}
+          {contact?.kind === 'link' ? (
             <a
-              ref={primaryRef as Ref<HTMLAnchorElement>}
+              ref={safeActionRef as Ref<HTMLAnchorElement>}
               className={buttonVariants()}
-              href={notice.contact}
+              href={contact.value}
               {...newTab}
             >
               <ExternalLink aria-hidden='true' />
-              {t('Message support')}
+              {t('Open {{label}}', {
+                label: contact.label,
+                interpolation: { escapeValue: false },
+              })}
             </a>
-          )}
+          ) : null}
         </DialogFooter>
       </DialogContent>
     </Dialog>

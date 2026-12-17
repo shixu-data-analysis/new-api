@@ -52,11 +52,13 @@ import {
   grantCanvasPlatformAdmin,
   getCanvasPointIssuanceRates,
   getCanvasTaskPolicySettings,
-  getCanvasRechargePurchase,
+  getCanvasRechargePurchaseLink,
+  getCanvasRechargePurchaseNotice,
+  getCanvasAdminRechargePurchaseNotice,
+  setCanvasAdminRechargePurchaseNotice,
   issueCanvasAdminRechargeCodes,
   isCanvasInviteRegistrationRequired,
   changeCanvasAdminInviteCodeStatus,
-  normalizeCanvasRechargeFeeNotice,
   normalizeCanvasRechargePurchaseLink,
   planCanvasModelCatalogImport,
   publishConfirmedCanvasPointIssuanceRate,
@@ -100,7 +102,7 @@ import type {
   ModelCatalogImportPlan,
 } from '../generated/model-catalog-import'
 
-const mocks = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }))
+const mocks = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), put: vi.fn() }))
 
 vi.mock('@/lib/api', () => ({ api: mocks }))
 
@@ -108,6 +110,7 @@ describe('Canvas Cloud API boundary', () => {
   beforeEach(() => {
     mocks.get.mockReset()
     mocks.post.mockReset()
+    mocks.put.mockReset()
   })
 
   it('leaves Canvas session authorization failures to the route boundary', async () => {
@@ -1268,10 +1271,9 @@ describe('Canvas Cloud API boundary', () => {
       },
     })
 
-    await expect(getCanvasRechargePurchase()).resolves.toEqual({
-      url: 'https://shop.example.com/canvas-codes',
-      feeNotice: null,
-    })
+    await expect(getCanvasRechargePurchaseLink()).resolves.toBe(
+      'https://shop.example.com/canvas-codes'
+    )
     expect(mocks.get).toHaveBeenCalledWith('/api/user/topup/info')
     expect(normalizeCanvasRechargePurchaseLink('/store/canvas')).toBe(
       '/store/canvas'
@@ -1295,112 +1297,50 @@ describe('Canvas Cloud API boundary', () => {
       },
     })
 
-    await expect(getCanvasRechargePurchase()).resolves.toEqual({
-      url: null,
-      feeNotice: null,
-    })
+    await expect(getCanvasRechargePurchaseLink()).resolves.toBeNull()
   })
 
-  it('reads the recharge fee notice with the purchase link', async () => {
-    mocks.get.mockResolvedValue({
-      data: {
-        success: true,
-        data: {
-          canvas_recharge_purchase_url: 'https://shop.example.com/canvas-codes',
-          canvas_recharge_fee_notice: {
-            fee_free_min_yuan: 300,
-            service_fee_percent: 3,
-            contact_label: '客服 QQ',
-            contact: '3653625238',
-            contact_kind: 'text',
-          },
-        },
-      },
-    })
-
-    await expect(getCanvasRechargePurchase()).resolves.toEqual({
-      url: 'https://shop.example.com/canvas-codes',
-      feeNotice: {
-        feeFreeMinYuan: 300,
-        serviceFeePercent: 3,
-        contactLabel: '客服 QQ',
-        contact: '3653625238',
-        contactKind: 'text',
-      },
-    })
-  })
-
-  it('drops the fee notice when there is no purchase link', async () => {
-    mocks.get.mockResolvedValue({
-      data: {
-        success: true,
-        data: {
-          canvas_recharge_purchase_url: '',
-          canvas_recharge_fee_notice: {
-            fee_free_min_yuan: 300,
-            service_fee_percent: 3,
-            contact_label: '客服 QQ',
-            contact: '3653625238',
-            contact_kind: 'text',
-          },
-        },
-      },
-    })
-
-    await expect(getCanvasRechargePurchase()).resolves.toEqual({
-      url: null,
-      feeNotice: null,
-    })
-  })
-
-  it('keeps a link contact only when it is a safe https address', () => {
+  it('reads the purchase notice from Cloud for customers and administrators', async () => {
     const notice = {
-      fee_free_min_yuan: 300,
-      service_fee_percent: 2.5,
-      contact_label: '客服',
-      contact: 'https://chat.example.com/pixmiao',
-      contact_kind: 'link',
+      title: 'Service fee',
+      body: 'Order by message for ¥300 or more.',
+      contact: { label: 'QQ', value: '3653625238', kind: 'text' },
     }
-    expect(normalizeCanvasRechargeFeeNotice(notice)).toEqual({
-      feeFreeMinYuan: 300,
-      serviceFeePercent: 2.5,
-      contactLabel: '客服',
-      contact: 'https://chat.example.com/pixmiao',
-      contactKind: 'link',
-    })
-    for (const contact of [
-      'http://chat.example.com/pixmiao',
-      'https://user:pw@chat.example.com/pixmiao',
-      'javascript:alert(1)',
-      'https://chat.example.com/a\\b',
-    ]) {
-      expect(
-        normalizeCanvasRechargeFeeNotice({ ...notice, contact })
-      ).toBeNull()
-    }
-  })
+    mocks.get.mockResolvedValueOnce({ data: { notice } })
+    await expect(getCanvasRechargePurchaseNotice()).resolves.toEqual(notice)
+    expect(mocks.get).toHaveBeenLastCalledWith(
+      '/canvas-api/v1/recharge-purchase-notice'
+    )
 
-  it.each([
-    ['no notice', null],
-    ['a fractional threshold', { fee_free_min_yuan: 300.5 }],
-    ['a zero threshold', { fee_free_min_yuan: 0 }],
-    ['a zero percent', { service_fee_percent: 0 }],
-    ['a full percent', { service_fee_percent: 100 }],
-    ['a blank label', { contact_label: ' ' }],
-    ['a blank contact', { contact: '' }],
-    ['an unknown contact kind', { contact_kind: 'mail' }],
-  ])('drops a fee notice with %s', (_name, change) => {
-    const notice =
-      change === null
-        ? null
-        : {
-            fee_free_min_yuan: 300,
-            service_fee_percent: 3,
-            contact_label: '客服 QQ',
-            contact: '3653625238',
-            contact_kind: 'text',
-            ...change,
-          }
-    expect(normalizeCanvasRechargeFeeNotice(notice)).toBeNull()
+    const settings = {
+      enabled: true,
+      ...notice,
+      version: 2,
+      effectiveAt: '2026-12-17T00:00:00.000Z',
+    }
+    mocks.get.mockResolvedValueOnce({ data: settings })
+    await expect(getCanvasAdminRechargePurchaseNotice()).resolves.toEqual(
+      settings
+    )
+    expect(mocks.get).toHaveBeenLastCalledWith(
+      '/canvas-api/v1/web/admin/recharge-purchase-notice'
+    )
+
+    // The dialog shows a rejected field itself, so the global error toast stays out of it.
+    const input = {
+      enabled: true,
+      title: notice.title,
+      body: notice.body,
+      contact: { label: 'QQ', value: '3653625238' },
+    }
+    mocks.put.mockResolvedValueOnce({ data: settings })
+    await expect(setCanvasAdminRechargePurchaseNotice(input)).resolves.toEqual(
+      settings
+    )
+    expect(mocks.put).toHaveBeenCalledWith(
+      '/canvas-api/v1/web/admin/recharge-purchase-notice',
+      input,
+      { skipErrorHandler: true }
+    )
   })
 })

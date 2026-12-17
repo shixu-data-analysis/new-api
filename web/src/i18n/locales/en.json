@@ -11481,10 +11481,24 @@
     "{{label}} (optional)": "{{label}} (optional)",
     "{{label}}: {{hint}}": "{{label}}: {{hint}}",
     "The prompt box asks for {{label}}": "The prompt box asks for {{label}}",
-    "Direct purchases carry a {{percent}}% service fee": "Direct purchases carry a {{percent}}% service fee",
-    "For a single recharge of ¥{{min}} or more, order from support by private message to skip the fee.": "For a single recharge of ¥{{min}} or more, order from support by private message to skip the fee.",
+    "Purchase notice": "Purchase notice",
+    "Change purchase notice": "Change purchase notice",
+    "Show before the shop opens": "Show before the shop opens",
+    "Customers see it each time they choose to buy recharge codes, before the shop opens. It shows as written in every language.": "Customers see it each time they choose to buy recharge codes, before the shop opens. It shows as written in every language.",
+    "Up to {{count}} characters.": "Up to {{count}} characters.",
+    "Up to {{count}} characters. Line breaks are kept. Write the amounts and fees here.": "Up to {{count}} characters. Line breaks are kept. Write the amounts and fees here.",
+    "Contact name": "Contact name",
+    "Contact": "Contact",
+    "Optional. A number or text gets a Copy button; an https:// link gets an Open button. Leave both empty to show only Buy directly.": "Optional. A number or text gets a Copy button; an https:// link gets an Open button. Leave both empty to show only Buy directly.",
+    "Enter a title to show it.": "Enter a title to show it.",
+    "Enter the text to show it.": "Enter the text to show it.",
+    "Fill in both the contact name and the contact, or neither.": "Fill in both the contact name and the contact, or neither.",
+    "A link must be a full https:// address.": "A link must be a full https:// address.",
+    "Unable to load the purchase notice. Please try again.": "Unable to load the purchase notice. Please try again.",
     "Buy directly": "Buy directly",
-    "Copy number": "Copy number",
-    "Message support": "Message support"
+    "Open {{label}}": "Open {{label}}",
+    "Contact type": "Contact type",
+    "Link": "Link",
+    "Number or text": "Number or text"
   }
 }

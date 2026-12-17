@@ -550,6 +550,24 @@ const SPECS: Record<string, ActionSpec> = {
       { key: 'body', label: 'Mail text' },
     ],
   },
+  'recharge.purchase_notice.updated': {
+    objectType: 'Purchase notice',
+    fields: [
+      {
+        key: 'enabled',
+        previous: 'previousEnabled',
+        label: 'Status',
+        kind: 'enum',
+      },
+      {
+        key: 'contactKind',
+        previous: 'previousContactKind',
+        label: 'Contact type',
+        kind: 'enum',
+      },
+      { key: 'version', label: 'Version', kind: 'number' },
+    ],
+  },
   'email.points_expiry_reminder.updated': {
     objectType: 'Points expiry reminder',
     fields: [
@@ -1409,6 +1427,7 @@ const ACTION_LABEL_KEYS: Record<string, string> = {
   'customer.restored': 'Restore account',
   'customer.email.sent': 'Send email',
   'email.points_expiry_reminder.updated': 'Change points expiry reminder',
+  'recharge.purchase_notice.updated': 'Change purchase notice',
   'model.tag.assignments.updated': 'Associate models',
   'pricing.provider_rate.risk_decided': 'Record risk decision',
   'points.activity.stopped': 'Stop activity',
@@ -1585,6 +1604,13 @@ export interface AuditDetailRow {
   diagnostic?: AuditPreflightDiagnostic
 }
 
+// 购买提示 contact: how the clients offer it (RECHARGE-FEE-NOTICE-001).
+const CONTACT_KIND_LABEL_KEYS: Record<string, string> = {
+  link: 'Link',
+  text: 'Number or text',
+  NONE: 'Not set',
+}
+
 const ENUM_LABEL_KEYS: Record<string, Record<string, string>> = {
   webhookFormat: {
     NONE: 'Not set',
@@ -1619,6 +1645,8 @@ const ENUM_LABEL_KEYS: Record<string, Record<string, string>> = {
     ALL_ACTIVE: 'Every active customer',
   },
   previousEnabled: { true: 'Enabled', false: 'Disabled' },
+  contactKind: CONTACT_KIND_LABEL_KEYS,
+  previousContactKind: CONTACT_KIND_LABEL_KEYS,
   color: MODEL_COLOR_LABEL_KEYS,
   previousColor: MODEL_COLOR_LABEL_KEYS,
   deleteAfterOfflineDays: ANNOUNCEMENT_DELETE_AFTER_LABEL_KEYS,

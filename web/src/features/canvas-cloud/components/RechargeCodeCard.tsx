@@ -36,17 +36,17 @@ import { formatCanvasDateTimeMinutes } from '../formatters'
 import type {
   CanvasCustomerPointSummary,
   CanvasRechargeCodeRedemptionResult,
-  CanvasRechargeFeeNotice,
+  CanvasRechargePurchaseNotice,
 } from '../types'
-import { RechargeFeeNoticeDialog } from './RechargeFeeNoticeDialog'
+import { RechargePurchaseNoticeDialog } from './RechargePurchaseNoticeDialog'
 
 interface RechargeCodeCardProps {
   code: string
   onCodeChange: (value: string) => void
   onRedeem: () => void
   purchaseUrl: string | null
-  /** Shown before the shop opens; null opens the shop at once. */
-  feeNotice: CanvasRechargeFeeNotice | null
+  /** 购买提示 shown before the shop opens; null opens the shop at once. */
+  purchaseNotice: CanvasRechargePurchaseNotice | null
   redeeming: boolean
   error?: string | null
   summary?: CanvasCustomerPointSummary
@@ -79,7 +79,7 @@ export function RechargeCodeCard(props: RechargeCodeCardProps) {
   const { t, i18n } = useTranslation()
   const externalPurchase =
     props.purchaseUrl !== null && !props.purchaseUrl.startsWith('/')
-  const [feeNoticeOpen, setFeeNoticeOpen] = useState(false)
+  const [purchaseNoticeOpen, setPurchaseNoticeOpen] = useState(false)
   const formatPoints = (value: string) =>
     new Intl.NumberFormat(toIntlLocale(i18n.language)).format(BigInt(value))
   const expiringSoonPoints = props.summary?.expiringSoonPoints ?? '0'
@@ -131,19 +131,19 @@ export function RechargeCodeCard(props: RechargeCodeCardProps) {
         <div>
           <div className='mb-2 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1'>
             <Label htmlFor='canvas-recharge-code'>{t('Recharge code')}</Label>
-            {/* With a fee notice the entry carries no address, so a middle click, "open in new tab" or a drag cannot skip the notice. */}
-            {props.purchaseUrl && props.feeNotice ? (
+            {/* With a purchase notice the entry carries no address, so a middle click, "open in new tab" or a drag cannot skip the notice. */}
+            {props.purchaseUrl && props.purchaseNotice ? (
               <button
                 type='button'
                 className={purchaseEntryClass}
                 aria-haspopup='dialog'
-                onClick={() => setFeeNoticeOpen(true)}
+                onClick={() => setPurchaseNoticeOpen(true)}
               >
                 <span>{t('No recharge code? Purchase one')}</span>
                 <ExternalLink className='size-3.5' aria-hidden='true' />
               </button>
             ) : null}
-            {props.purchaseUrl && !props.feeNotice ? (
+            {props.purchaseUrl && !props.purchaseNotice ? (
               <a
                 className={purchaseEntryClass}
                 href={props.purchaseUrl}
@@ -242,13 +242,13 @@ export function RechargeCodeCard(props: RechargeCodeCardProps) {
           )}
         </div>
       </CardContent>
-      {props.purchaseUrl && props.feeNotice ? (
-        <RechargeFeeNoticeDialog
-          notice={props.feeNotice}
+      {props.purchaseUrl && props.purchaseNotice ? (
+        <RechargePurchaseNoticeDialog
+          notice={props.purchaseNotice}
           purchaseUrl={props.purchaseUrl}
           externalPurchase={externalPurchase}
-          open={feeNoticeOpen}
-          onOpenChange={setFeeNoticeOpen}
+          open={purchaseNoticeOpen}
+          onOpenChange={setPurchaseNoticeOpen}
         />
       ) : null}
     </Card>

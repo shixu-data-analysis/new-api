@@ -11481,10 +11481,24 @@
     "{{label}} (optional)": "{{label}}（任意）",
     "{{label}}: {{hint}}": "{{label}}：{{hint}}",
     "The prompt box asks for {{label}}": "プロンプト入力欄の案内：{{label}}",
-    "Direct purchases carry a {{percent}}% service fee": "直接購入には {{percent}}% のサービス料がかかります",
-    "For a single recharge of ¥{{min}} or more, order from support by private message to skip the fee.": "1 回のチャージが ¥{{min}} 以上の場合、サポートへの個別メッセージで注文するとサービス料はかかりません。",
+    "Purchase notice": "購入時の案内",
+    "Change purchase notice": "購入時の案内を変更",
+    "Show before the shop opens": "ストアを開く前に表示",
+    "Customers see it each time they choose to buy recharge codes, before the shop opens. It shows as written in every language.": "顧客がチャージコードの購入を選ぶたびに、ストアを開く前に表示されます。どの言語でも入力したとおりに表示されます。",
+    "Up to {{count}} characters.": "{{count}} 文字まで。",
+    "Up to {{count}} characters. Line breaks are kept. Write the amounts and fees here.": "{{count}} 文字まで。改行は保持されます。金額や手数料はここに書きます。",
+    "Contact name": "連絡先の名称",
+    "Contact": "連絡先",
+    "Optional. A number or text gets a Copy button; an https:// link gets an Open button. Leave both empty to show only Buy directly.": "任意。番号やテキストには「コピー」ボタン、https:// リンクには「開く」ボタンが付きます。両方とも空欄なら「直接購入」だけが表示されます。",
+    "Enter a title to show it.": "表示するにはタイトルを入力してください。",
+    "Enter the text to show it.": "表示するには本文を入力してください。",
+    "Fill in both the contact name and the contact, or neither.": "連絡先の名称と連絡先は両方入力するか、両方空欄にしてください。",
+    "A link must be a full https:// address.": "リンクは完全な https:// アドレスにしてください。",
+    "Unable to load the purchase notice. Please try again.": "購入時の案内を読み込めませんでした。もう一度お試しください。",
     "Buy directly": "直接購入",
-    "Copy number": "番号をコピー",
-    "Message support": "メッセージを送る"
+    "Open {{label}}": "{{label}}を開く",
+    "Contact type": "連絡先の種類",
+    "Link": "リンク",
+    "Number or text": "番号またはテキスト"
   }
 }

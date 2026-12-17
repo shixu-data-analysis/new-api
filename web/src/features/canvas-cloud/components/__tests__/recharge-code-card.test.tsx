@@ -41,11 +41,6 @@ const expiryCopyKeys = [
   '<ok>Redeemed successfully</ok>: <b>{{paid}}</b> paid points <b>{{paidExpiry}}</b> and <b>{{bonus}}</b> bonus points <b>{{bonusExpiry}}</b> have been credited.',
   'Paid points are <b>valid for {{days}} days</b> after redemption; any unused part expires automatically. Each recharge code can be used only once.',
   'Each recharge code can be used only once. Check it before redeeming.',
-  'Direct purchases carry a {{percent}}% service fee',
-  'For a single recharge of ¥{{min}} or more, order from support by private message to skip the fee.',
-  'Buy directly',
-  'Copy number',
-  'Message support',
 ] as const
 const locales = { en, zh, 'zh-TW': zhTW, fr, ru, ja, vi: viLocale }
 
@@ -89,7 +84,7 @@ function renderCard(
       onCodeChange={vi.fn()}
       onRedeem={vi.fn()}
       purchaseUrl={null}
-      feeNotice={null}
+      purchaseNotice={null}
       redeeming={false}
       onViewLots={vi.fn()}
       {...props}
@@ -133,7 +128,7 @@ describe('Canvas recharge point expiry notice', () => {
         onCodeChange={vi.fn()}
         onRedeem={vi.fn()}
         purchaseUrl={null}
-        feeNotice={null}
+        purchaseNotice={null}
         redeeming={false}
         onViewLots={vi.fn()}
       />
@@ -162,7 +157,7 @@ describe('Canvas recharge point expiry notice', () => {
         onCodeChange={vi.fn()}
         onRedeem={vi.fn()}
         purchaseUrl={null}
-        feeNotice={null}
+        purchaseNotice={null}
         redeeming={false}
         onViewLots={vi.fn()}
         summary={summary}
@@ -180,7 +175,7 @@ describe('Canvas recharge point expiry notice', () => {
         onCodeChange={vi.fn()}
         onRedeem={vi.fn()}
         purchaseUrl={null}
-        feeNotice={null}
+        purchaseNotice={null}
         redeeming={false}
         onViewLots={vi.fn()}
         summary={summary}

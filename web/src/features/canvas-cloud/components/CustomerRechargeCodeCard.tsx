@@ -18,7 +18,11 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import { useQuery } from '@tanstack/react-query'
 
-import { getCanvasRechargePurchase } from '../api'
+import {
+  getCanvasRechargePurchaseLink,
+  getCanvasRechargePurchaseNotice,
+  rechargePurchaseNoticeQueryKeys,
+} from '../api'
 import type {
   CanvasCustomerPointSummary,
   CanvasRechargeCodeRedemptionResult,
@@ -37,9 +41,15 @@ interface CustomerRechargeCodeCardProps {
 }
 
 export function CustomerRechargeCodeCard(props: CustomerRechargeCodeCardProps) {
-  const purchase = useQuery({
-    queryKey: ['canvas-cloud', 'recharge-purchase'],
-    queryFn: getCanvasRechargePurchase,
+  // The link comes from New API and the notice from Cloud. The entry waits for the notice, so a click while it loads
+  // cannot open the shop without asking; a notice that fails to load is no notice.
+  const purchaseLink = useQuery({
+    queryKey: ['canvas-cloud', 'recharge-purchase-link'],
+    queryFn: getCanvasRechargePurchaseLink,
+  })
+  const purchaseNotice = useQuery({
+    queryKey: rechargePurchaseNoticeQueryKeys.customer,
+    queryFn: getCanvasRechargePurchaseNotice,
   })
 
   return (
@@ -47,8 +57,10 @@ export function CustomerRechargeCodeCard(props: CustomerRechargeCodeCardProps) {
       code={props.code}
       onCodeChange={props.onCodeChange}
       onRedeem={props.onRedeem}
-      purchaseUrl={purchase.data?.url ?? null}
-      feeNotice={purchase.data?.feeNotice ?? null}
+      purchaseUrl={
+        purchaseNotice.isPending ? null : (purchaseLink.data ?? null)
+      }
+      purchaseNotice={purchaseNotice.data ?? null}
       redeeming={props.redeeming}
       error={props.error}
       summary={props.summary}

@@ -85,8 +85,9 @@ import type {
   CanvasCustomerPointSummary,
   CanvasCustomerRechargeRedemption,
   CanvasRechargeCodeRedemptionResult,
-  CanvasRechargeFeeNotice,
-  CanvasRechargePurchase,
+  CanvasRechargePurchaseNotice,
+  CanvasRechargePurchaseNoticeSettings,
+  CanvasRechargePurchaseNoticeSettingsInput,
   CanvasCustomerTask,
   CanvasTaskAssetDownload,
   CanvasPage,
@@ -146,13 +147,16 @@ function assertCanvasTaskAssetPath(
 
 interface TopupLinkResponse {
   success?: boolean
-  data?: {
-    canvas_recharge_purchase_url?: unknown
-    canvas_recharge_fee_notice?: unknown
-  }
+  data?: { canvas_recharge_purchase_url?: unknown }
 }
 
-function hasUnsafeLinkCharacter(link: string): boolean {
+export function normalizeCanvasRechargePurchaseLink(
+  value: unknown
+): string | null {
+  if (typeof value !== 'string') return null
+  const link = value.trim()
+  if (!link) return null
+
   for (const character of link) {
     const codePoint = character.codePointAt(0)
     if (
@@ -161,77 +165,18 @@ function hasUnsafeLinkCharacter(link: string): boolean {
       codePoint <= 0x1f ||
       codePoint === 0x7f
     ) {
-      return true
+      return null
     }
   }
-  return false
-}
+  if (link.startsWith('/') && !link.startsWith('//')) return link
 
-function absoluteLink(link: string, protocols: string[]): string | null {
   try {
     const url = new URL(link)
-    if (!protocols.includes(url.protocol)) return null
+    if (!['http:', 'https:'].includes(url.protocol)) return null
     if (url.username || url.password) return null
     return link
   } catch {
     return null
-  }
-}
-
-export function normalizeCanvasRechargePurchaseLink(
-  value: unknown
-): string | null {
-  if (typeof value !== 'string') return null
-  const link = value.trim()
-  if (!link || hasUnsafeLinkCharacter(link)) return null
-  if (link.startsWith('/') && !link.startsWith('//')) return link
-  return absoluteLink(link, ['http:', 'https:'])
-}
-
-function nonBlankText(value: unknown): string | null {
-  if (typeof value !== 'string') return null
-  const text = value.trim()
-  return text || null
-}
-
-/** New API validates the notice; this keeps only a complete one, and a link only when it is a safe https address. */
-export function normalizeCanvasRechargeFeeNotice(
-  value: unknown
-): CanvasRechargeFeeNotice | null {
-  if (typeof value !== 'object' || value === null) return null
-  const notice = value as Record<string, unknown>
-  const feeFreeMinYuan = notice.fee_free_min_yuan
-  const serviceFeePercent = notice.service_fee_percent
-  const contactLabel = nonBlankText(notice.contact_label)
-  const contact = nonBlankText(notice.contact)
-  if (
-    typeof feeFreeMinYuan !== 'number' ||
-    !Number.isInteger(feeFreeMinYuan) ||
-    feeFreeMinYuan <= 0
-  ) {
-    return null
-  }
-  if (
-    typeof serviceFeePercent !== 'number' ||
-    !(serviceFeePercent > 0 && serviceFeePercent < 100)
-  ) {
-    return null
-  }
-  if (!contactLabel || !contact) return null
-  const contactKind = notice.contact_kind
-  if (contactKind !== 'text' && contactKind !== 'link') return null
-  if (
-    contactKind === 'link' &&
-    (hasUnsafeLinkCharacter(contact) || !absoluteLink(contact, ['https:']))
-  ) {
-    return null
-  }
-  return {
-    feeFreeMinYuan,
-    serviceFeePercent,
-    contactLabel,
-    contact,
-    contactKind,
   }
 }
 
@@ -406,21 +351,47 @@ export async function getCanvasCatalogSnapshot(): Promise<CanvasCatalogSnapshot>
   ).data
 }
 
-/** The recharge code shop link and, only with a link, the fee notice to show before it opens. */
-export async function getCanvasRechargePurchase(): Promise<CanvasRechargePurchase> {
+export async function getCanvasRechargePurchaseLink(): Promise<string | null> {
   const response = (await api.get<TopupLinkResponse>('/api/user/topup/info'))
     .data
-  if (response.success !== true) return { url: null, feeNotice: null }
-  const url = normalizeCanvasRechargePurchaseLink(
+  if (response.success !== true) return null
+  return normalizeCanvasRechargePurchaseLink(
     response.data?.canvas_recharge_purchase_url
   )
-  if (!url) return { url: null, feeNotice: null }
-  return {
-    url,
-    feeNotice: normalizeCanvasRechargeFeeNotice(
-      response.data?.canvas_recharge_fee_notice
-    ),
-  }
+}
+
+/** 购买提示 to show before the recharge code shop opens; null opens the shop at once. */
+export async function getCanvasRechargePurchaseNotice(): Promise<CanvasRechargePurchaseNotice | null> {
+  return (
+    await api.get<{ notice: CanvasRechargePurchaseNotice | null }>(
+      '/canvas-api/v1/recharge-purchase-notice'
+    )
+  ).data.notice
+}
+
+export const rechargePurchaseNoticeQueryKeys = {
+  customer: ['canvas-cloud', 'recharge-purchase-notice'] as const,
+  settings: ['canvas-cloud', 'admin', 'recharge-purchase-notice'] as const,
+}
+
+export async function getCanvasAdminRechargePurchaseNotice(): Promise<CanvasRechargePurchaseNoticeSettings> {
+  return (
+    await api.get<CanvasRechargePurchaseNoticeSettings>(
+      `${webBase}/admin/recharge-purchase-notice`
+    )
+  ).data
+}
+
+export async function setCanvasAdminRechargePurchaseNotice(
+  input: CanvasRechargePurchaseNoticeSettingsInput
+): Promise<CanvasRechargePurchaseNoticeSettings> {
+  return (
+    await api.put<CanvasRechargePurchaseNoticeSettings>(
+      `${webBase}/admin/recharge-purchase-notice`,
+      input,
+      { skipErrorHandler: true }
+    )
+  ).data
 }
 
 export async function getCanvasAdminWorkspace(): Promise<CanvasAdminWorkspace> {

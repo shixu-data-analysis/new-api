@@ -11481,10 +11481,24 @@
     "{{label}} (optional)": "{{label}}（可選）",
     "{{label}}: {{hint}}": "{{label}}：{{hint}}",
     "The prompt box asks for {{label}}": "提示詞輸入框要求填寫：{{label}}",
-    "Direct purchases carry a {{percent}}% service fee": "直接購買收取 {{percent}}% 服務費",
-    "For a single recharge of ¥{{min}} or more, order from support by private message to skip the fee.": "單次儲值滿 ¥{{min}}，可私訊客服下單，免服務費。",
+    "Purchase notice": "購買提示",
+    "Change purchase notice": "修改購買提示",
+    "Show before the shop opens": "開啟商店前顯示",
+    "Customers see it each time they choose to buy recharge codes, before the shop opens. It shows as written in every language.": "客戶每次選擇購買充值碼時，在開啟商店前看到。所有語言都按原文顯示。",
+    "Up to {{count}} characters.": "最多 {{count}} 字。",
+    "Up to {{count}} characters. Line breaks are kept. Write the amounts and fees here.": "最多 {{count}} 字，保留換行。金額和手續費寫在這裡。",
+    "Contact name": "聯絡方式名稱",
+    "Contact": "聯絡方式",
+    "Optional. A number or text gets a Copy button; an https:// link gets an Open button. Leave both empty to show only Buy directly.": "選填。號碼或文字顯示「複製」按鈕；https:// 連結顯示「打開」按鈕。兩項都留空時只顯示「直接購買」。",
+    "Enter a title to show it.": "填寫標題後才能顯示。",
+    "Enter the text to show it.": "填寫正文後才能顯示。",
+    "Fill in both the contact name and the contact, or neither.": "聯絡方式名稱和聯絡方式須同時填寫或同時留空。",
+    "A link must be a full https:// address.": "連結須為完整的 https:// 網址。",
+    "Unable to load the purchase notice. Please try again.": "無法載入購買提示，請重試。",
     "Buy directly": "直接購買",
-    "Copy number": "複製號碼",
-    "Message support": "去私訊"
+    "Open {{label}}": "打開{{label}}",
+    "Contact type": "聯絡方式類型",
+    "Link": "連結",
+    "Number or text": "號碼或文字"
   }
 }

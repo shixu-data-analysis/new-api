@@ -11481,10 +11481,24 @@
     "{{label}} (optional)": "{{label}} (facultatif)",
     "{{label}}: {{hint}}": "{{label}} : {{hint}}",
     "The prompt box asks for {{label}}": "La zone de prompt demande : {{label}}",
-    "Direct purchases carry a {{percent}}% service fee": "Les achats directs comportent des frais de service de {{percent}} %",
-    "For a single recharge of ¥{{min}} or more, order from support by private message to skip the fee.": "Pour une recharge unique de {{min}} ¥ ou plus, commandez auprès du support par message privé pour éviter ces frais.",
+    "Purchase notice": "Avis d'achat",
+    "Change purchase notice": "Modifier l'avis d'achat",
+    "Show before the shop opens": "Afficher avant l'ouverture de la boutique",
+    "Customers see it each time they choose to buy recharge codes, before the shop opens. It shows as written in every language.": "Les clients le voient chaque fois qu'ils choisissent d'acheter des codes de recharge, avant l'ouverture de la boutique. Il s'affiche tel quel dans toutes les langues.",
+    "Up to {{count}} characters.": "{{count}} caractères maximum.",
+    "Up to {{count}} characters. Line breaks are kept. Write the amounts and fees here.": "{{count}} caractères maximum. Les retours à la ligne sont conservés. Indiquez ici les montants et les frais.",
+    "Contact name": "Nom du contact",
+    "Contact": "Contact",
+    "Optional. A number or text gets a Copy button; an https:// link gets an Open button. Leave both empty to show only Buy directly.": "Facultatif. Un numéro ou un texte affiche un bouton Copier ; un lien https:// affiche un bouton Ouvrir. Laissez les deux vides pour n'afficher que Acheter directement.",
+    "Enter a title to show it.": "Saisissez un titre pour l'afficher.",
+    "Enter the text to show it.": "Saisissez le texte pour l'afficher.",
+    "Fill in both the contact name and the contact, or neither.": "Renseignez le nom du contact et le contact, ou aucun des deux.",
+    "A link must be a full https:// address.": "Un lien doit être une adresse https:// complète.",
+    "Unable to load the purchase notice. Please try again.": "Impossible de charger l'avis d'achat. Veuillez réessayer.",
     "Buy directly": "Acheter directement",
-    "Copy number": "Copier le numéro",
-    "Message support": "Écrire au support"
+    "Open {{label}}": "Ouvrir {{label}}",
+    "Contact type": "Type de contact",
+    "Link": "Lien",
+    "Number or text": "Numéro ou texte"
   }
 }
