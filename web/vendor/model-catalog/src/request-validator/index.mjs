@@ -1,6 +1,6 @@
 /** Catalog-driven request validation shared by browser and server runtimes. */
-export const REQUEST_VALIDATOR_VERSION = "1.27.0";
-export const REQUEST_VALIDATOR_VECTORS_SHA256 = "2ec2829bf7bc0c132487531f40765d1052ac44e41fd26414a54697a07963f040";
+export const REQUEST_VALIDATOR_VERSION = "1.28.0";
+export const REQUEST_VALIDATOR_VECTORS_SHA256 = "5ace2de7b6683de6e1f2888c10691ddd34b015a12f832cb556572472f9b9a7ea";
 
 export const CatalogRequestIssueCode = Object.freeze({
   PROMPT_TOO_LONG: "PROMPT_TOO_LONG",
@@ -42,7 +42,7 @@ export const REQUEST_VALIDATOR_REFERENCE_LIMIT_FIELDS = Object.freeze([
   "minImageReferences", "maxImageReferences", "maxVideoReferences", "minAudioReferences", "maxAudioReferences", "maxTotalReferences", "maxImagesWithResults", "minPromptCharacters",
   "maxPromptCharacters", "maxTotalAudioVideoDurationMs",
   "supportsTextToVideo", "supportsImageToVideo", "supportsStartEndFrames", "supportsImageReference", "supportsVideoReference", "supportsAudioReference",
-  "requiresImageInputWithVideo", "requiresVisualInputWithAudio", "videoOperations", "audioSlots",
+  "requiresImageInputWithVideo", "requiresVisualInputWithAudio", "rejectsImageWithVideoOrAudio", "videoOperations", "audioSlots",
 ]);
 /**
  * The role a material carries after a Profile's advanced.media.roleMap: the mapped name when the map holds a non-empty
@@ -468,6 +468,8 @@ function checkMedia(interaction, metadata, issues, mode, outputSeconds) {
   if (nonNegativeInteger(limits.maxTotalReferences) && metadata.length > limits.maxTotalReferences) add(issues, CatalogRequestIssueCode.TOTAL_REFERENCE_COUNT_EXCEEDS_MAXIMUM, "inputAssetIds", { actual: metadata.length, maximum: limits.maxTotalReferences });
   if (limits.requiresImageInputWithVideo === true && groups.video.length > 0 && groups.image.length === 0) add(issues, CatalogRequestIssueCode.REFERENCE_COMBINATION_UNSUPPORTED, "inputAssetIds", { mediaKind: "video" });
   if (limits.requiresVisualInputWithAudio === true && groups.audio.length > 0 && groups.image.length + groups.video.length === 0) add(issues, CatalogRequestIssueCode.REFERENCE_COMBINATION_UNSUPPORTED, "inputAssetIds", { mediaKind: "audio" });
+  // SEED-AUDIO-001: MiaowuAI's Seed Audio fails a task (after submission, refunded) that sends images with a video or audio.
+  if (limits.rejectsImageWithVideoOrAudio === true && groups.image.length > 0 && groups.video.length + groups.audio.length > 0) add(issues, CatalogRequestIssueCode.REFERENCE_COMBINATION_UNSUPPORTED, "inputAssetIds", { mediaKind: "image" });
   const constraints = mediaRules(interaction);
   for (const kind of ["image", "video", "audio"]) {
     const rules = object(constraints[kind]);
@@ -490,18 +492,7 @@ function checkMedia(interaction, metadata, issues, mode, outputSeconds) {
     const totalSize = groups[kind].reduce((sum, entry) => sum + entry.fileSizeBytes, 0);
     if (positiveInteger(rules.maxTotalFileSizeBytes) && totalSize > rules.maxTotalFileSizeBytes) add(issues, CatalogRequestIssueCode.MEDIA_TOTAL_SIZE_EXCEEDED, "fileSizeBytes", { mediaKind: kind, actual: totalSize, maximum: rules.maxTotalFileSizeBytes });
     const totalDuration = groups[kind].reduce((sum, entry) => sum + (entry.durationMs ?? 0), 0);
-    // A model may also cap the reference videos at the length of the video it makes, or cap the reference videos and
-    // the output together; only the tightest cap is reported, and a tie goes to the simpler cap.
-    const outputMs = positiveInteger(outputSeconds) ? outputSeconds * 1000 : undefined;
-    const caps = [];
-    if (positiveInteger(rules.maxTotalDurationMs)) caps.push({ maximum: rules.maxTotalDurationMs });
-    if (rules.totalDurationWithinOutput === true && outputMs !== undefined) caps.push({ maximum: outputMs, maximumSource: "OUTPUT_DURATION" });
-    if (positiveInteger(rules.maxTotalDurationWithOutputMs) && outputMs !== undefined) {
-      const combined = rules.maxTotalDurationWithOutputMs;
-      // An output as long as the cap leaves no room; never below 0, so a request without reference videos still passes.
-      caps.push({ maximum: Math.max(0, combined - outputMs), maximumSource: "TOTAL_WITH_OUTPUT", outputDurationMs: outputMs, combinedMaximumMs: combined });
-    }
-    const cap = caps.reduce((tightest, candidate) => (tightest === undefined || candidate.maximum < tightest.maximum ? candidate : tightest), undefined);
+    const cap = mediaTotalDurationCap(rules, outputSeconds);
     if (cap !== undefined && totalDuration > cap.maximum) add(issues, CatalogRequestIssueCode.MEDIA_TOTAL_DURATION_EXCEEDED, "durationMs", { mediaKind: kind, actual: totalDuration, ...cap });
   }
   // Some models cap the reference videos and audio together, on top of any cap per kind.
@@ -1091,6 +1082,26 @@ const wholePoints = (value, field) => {
 const tenthsOfSecond = (durationMs) => Math.ceil(durationMs / 100);
 
 /**
+ * The tightest cap on the total length of one kind's references, from its mediaConstraints rules and the output length in
+ * seconds: { maximum, maximumSource?, ... }, or undefined when none applies. A model may cap the references outright, at
+ * the length of what it makes, or together with that length; a tie goes to the simpler cap. The request check reports
+ * it, and the canvas prices a clip of unknown length up to it (SEED-AUDIO-001).
+ */
+export function mediaTotalDurationCap(rules, outputSeconds) {
+  const limits = object(rules);
+  const outputMs = positiveInteger(outputSeconds) ? outputSeconds * 1000 : undefined;
+  const caps = [];
+  if (positiveInteger(limits.maxTotalDurationMs)) caps.push({ maximum: limits.maxTotalDurationMs });
+  if (limits.totalDurationWithinOutput === true && outputMs !== undefined) caps.push({ maximum: outputMs, maximumSource: "OUTPUT_DURATION" });
+  if (positiveInteger(limits.maxTotalDurationWithOutputMs) && outputMs !== undefined) {
+    const combined = limits.maxTotalDurationWithOutputMs;
+    // An output as long as the cap leaves no room; never below 0, so a request without references still passes.
+    caps.push({ maximum: Math.max(0, combined - outputMs), maximumSource: "TOTAL_WITH_OUTPUT", outputDurationMs: outputMs, combinedMaximumMs: combined });
+  }
+  return caps.reduce((tightest, candidate) => (tightest === undefined || candidate.maximum < tightest.maximum ? candidate : tightest), undefined);
+}
+
+/**
  * The points of one result with its reference-material surcharges (INPUT-ASSET-BILLING-001).
  *
  * surcharge is the published price's: { video?: { basis: "OUTPUT_QUALITY", points } | { basis: "INPUT_TIER", tiers:
@@ -1098,7 +1109,8 @@ const tenthsOfSecond = (durationMs) => Math.ceil(durationMs / 100);
  * Every reference video clip is rounded up to a tenth of a second; by INPUT_TIER each clip takes the first tier whose short
  * edge is not below its own. The base and the surcharges are added in tenths of a point and rounded up once.
  *
- * With estimate (the canvas), a clip of unknown length shares what is left of maxTotalDurationMs and one of unknown size
+ * With estimate (the canvas), a clip of unknown length shares what is left of maxTotalDurationMs (the video cap from
+ * mediaTotalDurationCap) and one of unknown size
  * takes the highest tier; without it (Cloud, on verified metadata) missing metadata is an issue. A clip above the highest
  * tier is an issue either way, and then there are no points.
  */
@@ -1142,7 +1154,7 @@ export function inputSurchargeQuote({ surcharge, basePoints, inputAssetMetadata 
       if (byTier && !knownSize) estimated = true;
     }
     if (unknown && estimate) {
-      if (!positiveInteger(maxTotalDurationMs)) throw new Error("An unknown reference video length needs mediaConstraints.video.maxTotalDurationMs");
+      if (!positiveInteger(maxTotalDurationMs)) throw new Error("An unknown reference video length needs maxTotalDurationMs, the cap mediaTotalDurationCap gives");
       const known = video.reduce((sum, line) => sum + line.tenths, 0);
       video.push({ mediaKind: "video", tenths: Math.max(0, tenthsOfSecond(maxTotalDurationMs) - known), ...(byTier ? { tier: unknown.tier } : {}), estimated: true });
       estimated = true;
