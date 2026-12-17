@@ -31,6 +31,11 @@ const numberNotice: CanvasRechargeFeeNotice = {
   contactKind: 'text',
 }
 
+const originalClipboard = Object.getOwnPropertyDescriptor(
+  navigator,
+  'clipboard'
+)
+
 function renderWithNotice(feeNotice: CanvasRechargeFeeNotice) {
   return render(
     <RechargeCodeCard
@@ -66,6 +71,11 @@ describe('Canvas recharge purchase entry', () => {
 
   afterEach(() => {
     vi.restoreAllMocks()
+    if (originalClipboard) {
+      Object.defineProperty(navigator, 'clipboard', originalClipboard)
+    } else {
+      Reflect.deleteProperty(navigator, 'clipboard')
+    }
   })
 
   it('opens an external configured store safely while preserving redemption', () => {
@@ -139,11 +149,15 @@ describe('Canvas recharge purchase entry', () => {
   it('asks with the fee notice before the shop opens and keeps the shop closed on Escape', async () => {
     renderWithNotice(numberNotice)
 
-    const entry = screen.getByRole('link', {
+    // The entry carries no address, so no click, middle click or "open in new tab" reaches the shop past the notice.
+    const entry = screen.getByRole('button', {
       name: 'No recharge code? Purchase one',
     })
-    // A click the dialog intercepts is cancelled, so the shop tab does not open behind it.
-    expect(fireEvent.click(entry)).toBe(false)
+    expect(entry).not.toHaveAttribute('href')
+    expect(
+      screen.queryByRole('link', { name: 'No recharge code? Purchase one' })
+    ).not.toBeInTheDocument()
+    fireEvent.click(entry)
 
     const dialog = await screen.findByRole('dialog', {
       name: 'Direct purchases carry a 3% service fee',
@@ -177,7 +191,7 @@ describe('Canvas recharge purchase entry', () => {
     })
     renderWithNotice(numberNotice)
     fireEvent.click(
-      screen.getByRole('link', { name: 'No recharge code? Purchase one' })
+      screen.getByRole('button', { name: 'No recharge code? Purchase one' })
     )
 
     fireEvent.click(await screen.findByRole('button', { name: 'Copy number' }))
@@ -194,7 +208,7 @@ describe('Canvas recharge purchase entry', () => {
       contactKind: 'link',
     })
     fireEvent.click(
-      screen.getByRole('link', { name: 'No recharge code? Purchase one' })
+      screen.getByRole('button', { name: 'No recharge code? Purchase one' })
     )
 
     const message = await screen.findByRole('link', {

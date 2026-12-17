@@ -54,6 +54,9 @@ interface RechargeCodeCardProps {
   onViewLots: () => void
 }
 
+const purchaseEntryClass =
+  'inline-flex items-center gap-1 text-sm font-semibold text-amber-700 hover:underline dark:text-amber-400'
+
 const emphasis = {
   b: <b className='text-foreground font-semibold' />,
 }
@@ -128,17 +131,24 @@ export function RechargeCodeCard(props: RechargeCodeCardProps) {
         <div>
           <div className='mb-2 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1'>
             <Label htmlFor='canvas-recharge-code'>{t('Recharge code')}</Label>
-            {props.purchaseUrl ? (
+            {/* With a fee notice the entry carries no address, so a middle click, "open in new tab" or a drag cannot skip the notice. */}
+            {props.purchaseUrl && props.feeNotice ? (
+              <button
+                type='button'
+                className={purchaseEntryClass}
+                aria-haspopup='dialog'
+                onClick={() => setFeeNoticeOpen(true)}
+              >
+                <span>{t('No recharge code? Purchase one')}</span>
+                <ExternalLink className='size-3.5' aria-hidden='true' />
+              </button>
+            ) : null}
+            {props.purchaseUrl && !props.feeNotice ? (
               <a
-                className='inline-flex items-center gap-1 text-sm font-semibold text-amber-700 hover:underline dark:text-amber-400'
+                className={purchaseEntryClass}
                 href={props.purchaseUrl}
                 target={externalPurchase ? '_blank' : undefined}
                 rel={externalPurchase ? 'noopener noreferrer' : undefined}
-                onClick={(event) => {
-                  if (!props.feeNotice) return
-                  event.preventDefault()
-                  setFeeNoticeOpen(true)
-                }}
               >
                 <span>{t('No recharge code? Purchase one')}</span>
                 <ExternalLink className='size-3.5' aria-hidden='true' />
