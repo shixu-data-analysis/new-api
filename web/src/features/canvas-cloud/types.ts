@@ -715,6 +715,24 @@ export interface CanvasCustomerPointSummary {
   expiringSoonPoints: string
 }
 
+/**
+ * The notice shown before the recharge code shop opens: a direct purchase carries a service fee, and a single recharge
+ * of at least feeFreeMinYuan can be ordered fee-free by private message. contactKind is decided by New API: "link" is a
+ * safe https address that opens directly; "text" is a number or name to copy.
+ */
+export interface CanvasRechargeFeeNotice {
+  feeFreeMinYuan: number
+  serviceFeePercent: number
+  contactLabel: string
+  contact: string
+  contactKind: 'link' | 'text'
+}
+
+export interface CanvasRechargePurchase {
+  url: string | null
+  feeNotice: CanvasRechargeFeeNotice | null
+}
+
 export interface CanvasRechargeCodeRedemptionResult {
   rechargeCodeId: string
   orderNumber: string

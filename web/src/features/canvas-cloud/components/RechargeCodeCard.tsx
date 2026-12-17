@@ -17,6 +17,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { AlarmClock, CircleCheck, Clock, ExternalLink } from 'lucide-react'
+import { useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 
 import { Button } from '@/components/ui/button'
@@ -35,13 +36,17 @@ import { formatCanvasDateTimeMinutes } from '../formatters'
 import type {
   CanvasCustomerPointSummary,
   CanvasRechargeCodeRedemptionResult,
+  CanvasRechargeFeeNotice,
 } from '../types'
+import { RechargeFeeNoticeDialog } from './RechargeFeeNoticeDialog'
 
 interface RechargeCodeCardProps {
   code: string
   onCodeChange: (value: string) => void
   onRedeem: () => void
   purchaseUrl: string | null
+  /** Shown before the shop opens; null opens the shop at once. */
+  feeNotice: CanvasRechargeFeeNotice | null
   redeeming: boolean
   error?: string | null
   summary?: CanvasCustomerPointSummary
@@ -71,6 +76,7 @@ export function RechargeCodeCard(props: RechargeCodeCardProps) {
   const { t, i18n } = useTranslation()
   const externalPurchase =
     props.purchaseUrl !== null && !props.purchaseUrl.startsWith('/')
+  const [feeNoticeOpen, setFeeNoticeOpen] = useState(false)
   const formatPoints = (value: string) =>
     new Intl.NumberFormat(toIntlLocale(i18n.language)).format(BigInt(value))
   const expiringSoonPoints = props.summary?.expiringSoonPoints ?? '0'
@@ -128,6 +134,11 @@ export function RechargeCodeCard(props: RechargeCodeCardProps) {
                 href={props.purchaseUrl}
                 target={externalPurchase ? '_blank' : undefined}
                 rel={externalPurchase ? 'noopener noreferrer' : undefined}
+                onClick={(event) => {
+                  if (!props.feeNotice) return
+                  event.preventDefault()
+                  setFeeNoticeOpen(true)
+                }}
               >
                 <span>{t('No recharge code? Purchase one')}</span>
                 <ExternalLink className='size-3.5' aria-hidden='true' />
@@ -221,6 +232,15 @@ export function RechargeCodeCard(props: RechargeCodeCardProps) {
           )}
         </div>
       </CardContent>
+      {props.purchaseUrl && props.feeNotice ? (
+        <RechargeFeeNoticeDialog
+          notice={props.feeNotice}
+          purchaseUrl={props.purchaseUrl}
+          externalPurchase={externalPurchase}
+          open={feeNoticeOpen}
+          onOpenChange={setFeeNoticeOpen}
+        />
+      ) : null}
     </Card>
   )
 }

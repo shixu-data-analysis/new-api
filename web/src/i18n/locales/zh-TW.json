@@ -11480,6 +11480,11 @@
     "Reference audio, in order: {{slots}}": "參考音訊（依序）：{{slots}}",
     "{{label}} (optional)": "{{label}}（可選）",
     "{{label}}: {{hint}}": "{{label}}：{{hint}}",
-    "The prompt box asks for {{label}}": "提示詞輸入框要求填寫：{{label}}"
+    "The prompt box asks for {{label}}": "提示詞輸入框要求填寫：{{label}}",
+    "Direct purchases carry a {{percent}}% service fee": "直接購買收取 {{percent}}% 服務費",
+    "For a single recharge of ¥{{min}} or more, order from support by private message to skip the fee.": "單次儲值滿 ¥{{min}}，可私訊客服下單，免服務費。",
+    "Buy directly": "直接購買",
+    "Copy number": "複製號碼",
+    "Message support": "去私訊"
   }
 }

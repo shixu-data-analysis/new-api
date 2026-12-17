@@ -11480,6 +11480,11 @@
     "Reference audio, in order: {{slots}}": "Audio de référence, dans l’ordre : {{slots}}",
     "{{label}} (optional)": "{{label}} (facultatif)",
     "{{label}}: {{hint}}": "{{label}} : {{hint}}",
-    "The prompt box asks for {{label}}": "La zone de prompt demande : {{label}}"
+    "The prompt box asks for {{label}}": "La zone de prompt demande : {{label}}",
+    "Direct purchases carry a {{percent}}% service fee": "Les achats directs comportent des frais de service de {{percent}} %",
+    "For a single recharge of ¥{{min}} or more, order from support by private message to skip the fee.": "Pour une recharge unique de {{min}} ¥ ou plus, commandez auprès du support par message privé pour éviter ces frais.",
+    "Buy directly": "Acheter directement",
+    "Copy number": "Copier le numéro",
+    "Message support": "Écrire au support"
   }
 }

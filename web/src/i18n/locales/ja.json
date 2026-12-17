@@ -11480,6 +11480,11 @@
     "Reference audio, in order: {{slots}}": "リファレンス音声（順番）：{{slots}}",
     "{{label}} (optional)": "{{label}}（任意）",
     "{{label}}: {{hint}}": "{{label}}：{{hint}}",
-    "The prompt box asks for {{label}}": "プロンプト入力欄の案内：{{label}}"
+    "The prompt box asks for {{label}}": "プロンプト入力欄の案内：{{label}}",
+    "Direct purchases carry a {{percent}}% service fee": "直接購入には {{percent}}% のサービス料がかかります",
+    "For a single recharge of ¥{{min}} or more, order from support by private message to skip the fee.": "1 回のチャージが ¥{{min}} 以上の場合、サポートへの個別メッセージで注文するとサービス料はかかりません。",
+    "Buy directly": "直接購入",
+    "Copy number": "番号をコピー",
+    "Message support": "メッセージを送る"
   }
 }

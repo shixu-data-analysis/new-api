@@ -52,10 +52,11 @@ import {
   grantCanvasPlatformAdmin,
   getCanvasPointIssuanceRates,
   getCanvasTaskPolicySettings,
-  getCanvasRechargePurchaseLink,
+  getCanvasRechargePurchase,
   issueCanvasAdminRechargeCodes,
   isCanvasInviteRegistrationRequired,
   changeCanvasAdminInviteCodeStatus,
+  normalizeCanvasRechargeFeeNotice,
   normalizeCanvasRechargePurchaseLink,
   planCanvasModelCatalogImport,
   publishConfirmedCanvasPointIssuanceRate,
@@ -1267,9 +1268,10 @@ describe('Canvas Cloud API boundary', () => {
       },
     })
 
-    await expect(getCanvasRechargePurchaseLink()).resolves.toBe(
-      'https://shop.example.com/canvas-codes'
-    )
+    await expect(getCanvasRechargePurchase()).resolves.toEqual({
+      url: 'https://shop.example.com/canvas-codes',
+      feeNotice: null,
+    })
     expect(mocks.get).toHaveBeenCalledWith('/api/user/topup/info')
     expect(normalizeCanvasRechargePurchaseLink('/store/canvas')).toBe(
       '/store/canvas'
@@ -1293,6 +1295,112 @@ describe('Canvas Cloud API boundary', () => {
       },
     })
 
-    await expect(getCanvasRechargePurchaseLink()).resolves.toBeNull()
+    await expect(getCanvasRechargePurchase()).resolves.toEqual({
+      url: null,
+      feeNotice: null,
+    })
+  })
+
+  it('reads the recharge fee notice with the purchase link', async () => {
+    mocks.get.mockResolvedValue({
+      data: {
+        success: true,
+        data: {
+          canvas_recharge_purchase_url: 'https://shop.example.com/canvas-codes',
+          canvas_recharge_fee_notice: {
+            fee_free_min_yuan: 300,
+            service_fee_percent: 3,
+            contact_label: '客服 QQ',
+            contact: '3653625238',
+            contact_kind: 'text',
+          },
+        },
+      },
+    })
+
+    await expect(getCanvasRechargePurchase()).resolves.toEqual({
+      url: 'https://shop.example.com/canvas-codes',
+      feeNotice: {
+        feeFreeMinYuan: 300,
+        serviceFeePercent: 3,
+        contactLabel: '客服 QQ',
+        contact: '3653625238',
+        contactKind: 'text',
+      },
+    })
+  })
+
+  it('drops the fee notice when there is no purchase link', async () => {
+    mocks.get.mockResolvedValue({
+      data: {
+        success: true,
+        data: {
+          canvas_recharge_purchase_url: '',
+          canvas_recharge_fee_notice: {
+            fee_free_min_yuan: 300,
+            service_fee_percent: 3,
+            contact_label: '客服 QQ',
+            contact: '3653625238',
+            contact_kind: 'text',
+          },
+        },
+      },
+    })
+
+    await expect(getCanvasRechargePurchase()).resolves.toEqual({
+      url: null,
+      feeNotice: null,
+    })
+  })
+
+  it('keeps a link contact only when it is a safe https address', () => {
+    const notice = {
+      fee_free_min_yuan: 300,
+      service_fee_percent: 2.5,
+      contact_label: '客服',
+      contact: 'https://chat.example.com/pixmiao',
+      contact_kind: 'link',
+    }
+    expect(normalizeCanvasRechargeFeeNotice(notice)).toEqual({
+      feeFreeMinYuan: 300,
+      serviceFeePercent: 2.5,
+      contactLabel: '客服',
+      contact: 'https://chat.example.com/pixmiao',
+      contactKind: 'link',
+    })
+    for (const contact of [
+      'http://chat.example.com/pixmiao',
+      'https://user:pw@chat.example.com/pixmiao',
+      'javascript:alert(1)',
+      'https://chat.example.com/a\\b',
+    ]) {
+      expect(
+        normalizeCanvasRechargeFeeNotice({ ...notice, contact })
+      ).toBeNull()
+    }
+  })
+
+  it.each([
+    ['no notice', null],
+    ['a fractional threshold', { fee_free_min_yuan: 300.5 }],
+    ['a zero threshold', { fee_free_min_yuan: 0 }],
+    ['a zero percent', { service_fee_percent: 0 }],
+    ['a full percent', { service_fee_percent: 100 }],
+    ['a blank label', { contact_label: ' ' }],
+    ['a blank contact', { contact: '' }],
+    ['an unknown contact kind', { contact_kind: 'mail' }],
+  ])('drops a fee notice with %s', (_name, change) => {
+    const notice =
+      change === null
+        ? null
+        : {
+            fee_free_min_yuan: 300,
+            service_fee_percent: 3,
+            contact_label: '客服 QQ',
+            contact: '3653625238',
+            contact_kind: 'text',
+            ...change,
+          }
+    expect(normalizeCanvasRechargeFeeNotice(notice)).toBeNull()
   })
 })

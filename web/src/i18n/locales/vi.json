@@ -11480,6 +11480,11 @@
     "Reference audio, in order: {{slots}}": "Âm thanh tham chiếu theo thứ tự: {{slots}}",
     "{{label}} (optional)": "{{label}} (tùy chọn)",
     "{{label}}: {{hint}}": "{{label}}: {{hint}}",
-    "The prompt box asks for {{label}}": "Ô prompt yêu cầu: {{label}}"
+    "The prompt box asks for {{label}}": "Ô prompt yêu cầu: {{label}}",
+    "Direct purchases carry a {{percent}}% service fee": "Mua trực tiếp chịu phí dịch vụ {{percent}}%",
+    "For a single recharge of ¥{{min}} or more, order from support by private message to skip the fee.": "Với một lần nạp từ ¥{{min}} trở lên, hãy đặt hàng qua tin nhắn riêng với bộ phận hỗ trợ để được miễn phí.",
+    "Buy directly": "Mua trực tiếp",
+    "Copy number": "Sao chép số",
+    "Message support": "Nhắn tin hỗ trợ"
   }
 }

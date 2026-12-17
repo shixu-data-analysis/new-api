@@ -18,7 +18,7 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import { useQuery } from '@tanstack/react-query'
 
-import { getCanvasRechargePurchaseLink } from '../api'
+import { getCanvasRechargePurchase } from '../api'
 import type {
   CanvasCustomerPointSummary,
   CanvasRechargeCodeRedemptionResult,
@@ -37,9 +37,9 @@ interface CustomerRechargeCodeCardProps {
 }
 
 export function CustomerRechargeCodeCard(props: CustomerRechargeCodeCardProps) {
-  const purchaseLink = useQuery({
-    queryKey: ['canvas-cloud', 'recharge-purchase-link'],
-    queryFn: getCanvasRechargePurchaseLink,
+  const purchase = useQuery({
+    queryKey: ['canvas-cloud', 'recharge-purchase'],
+    queryFn: getCanvasRechargePurchase,
   })
 
   return (
@@ -47,7 +47,8 @@ export function CustomerRechargeCodeCard(props: CustomerRechargeCodeCardProps) {
       code={props.code}
       onCodeChange={props.onCodeChange}
       onRedeem={props.onRedeem}
-      purchaseUrl={purchaseLink.data ?? null}
+      purchaseUrl={purchase.data?.url ?? null}
+      feeNotice={purchase.data?.feeNotice ?? null}
       redeeming={props.redeeming}
       error={props.error}
       summary={props.summary}

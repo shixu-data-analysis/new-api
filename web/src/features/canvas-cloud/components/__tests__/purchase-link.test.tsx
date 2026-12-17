@@ -16,11 +16,34 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import i18next from 'i18next'
-import { beforeAll, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 
+import type { CanvasRechargeFeeNotice } from '../../types'
 import { RechargeCodeCard } from '../RechargeCodeCard'
+
+const numberNotice: CanvasRechargeFeeNotice = {
+  feeFreeMinYuan: 300,
+  serviceFeePercent: 3,
+  contactLabel: 'Support QQ',
+  contact: '3653625238',
+  contactKind: 'text',
+}
+
+function renderWithNotice(feeNotice: CanvasRechargeFeeNotice) {
+  return render(
+    <RechargeCodeCard
+      code=''
+      onCodeChange={vi.fn()}
+      onRedeem={vi.fn()}
+      purchaseUrl='https://shop.example.com/canvas-codes'
+      feeNotice={feeNotice}
+      redeeming={false}
+      onViewLots={vi.fn()}
+    />
+  )
+}
 
 describe('Canvas recharge purchase entry', () => {
   beforeAll(() => {
@@ -31,7 +54,18 @@ describe('Canvas recharge purchase entry', () => {
       'No recharge code? Purchase one': 'No recharge code? Purchase one',
       'Recharge code': 'Recharge code',
       Redeem: 'Redeem',
+      'Direct purchases carry a {{percent}}% service fee':
+        'Direct purchases carry a {{percent}}% service fee',
+      'For a single recharge of ¥{{min}} or more, order from support by private message to skip the fee.':
+        'For a single recharge of ¥{{min}} or more, order from support by private message to skip the fee.',
+      'Buy directly': 'Buy directly',
+      'Copy number': 'Copy number',
+      'Message support': 'Message support',
     })
+  })
+
+  afterEach(() => {
+    vi.restoreAllMocks()
   })
 
   it('opens an external configured store safely while preserving redemption', () => {
@@ -43,6 +77,7 @@ describe('Canvas recharge purchase entry', () => {
         onCodeChange={onCodeChange}
         onRedeem={onRedeem}
         purchaseUrl='https://shop.example.com/canvas-codes'
+        feeNotice={null}
         redeeming={false}
         onViewLots={vi.fn()}
       />
@@ -72,6 +107,7 @@ describe('Canvas recharge purchase entry', () => {
         onCodeChange={vi.fn()}
         onRedeem={vi.fn()}
         purchaseUrl='/store/canvas'
+        feeNotice={null}
         redeeming={false}
         onViewLots={vi.fn()}
       />
@@ -89,6 +125,7 @@ describe('Canvas recharge purchase entry', () => {
         onCodeChange={vi.fn()}
         onRedeem={vi.fn()}
         purchaseUrl={null}
+        feeNotice={null}
         redeeming={false}
         onViewLots={vi.fn()}
       />
@@ -97,5 +134,78 @@ describe('Canvas recharge purchase entry', () => {
       screen.queryByRole('link', { name: 'No recharge code? Purchase one' })
     ).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Redeem' })).toBeDisabled()
+  })
+
+  it('asks with the fee notice before the shop opens and keeps the shop closed on Escape', async () => {
+    renderWithNotice(numberNotice)
+
+    const entry = screen.getByRole('link', {
+      name: 'No recharge code? Purchase one',
+    })
+    // A click the dialog intercepts is cancelled, so the shop tab does not open behind it.
+    expect(fireEvent.click(entry)).toBe(false)
+
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Direct purchases carry a 3% service fee',
+    })
+    expect(dialog).toHaveTextContent(
+      'For a single recharge of ¥300 or more, order from support by private message to skip the fee.'
+    )
+    expect(screen.getByText('Support QQ')).toBeInTheDocument()
+    expect(screen.getByText('3653625238')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Buy directly' })).toHaveAttribute(
+      'href',
+      'https://shop.example.com/canvas-codes'
+    )
+    expect(screen.getByRole('link', { name: 'Buy directly' })).toHaveAttribute(
+      'target',
+      '_blank'
+    )
+    expect(screen.getByRole('button', { name: 'Copy number' })).toHaveFocus()
+
+    fireEvent.keyDown(dialog, { key: 'Escape' })
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    )
+  })
+
+  it('copies the contact number from the notice', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined)
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText },
+    })
+    renderWithNotice(numberNotice)
+    fireEvent.click(
+      screen.getByRole('link', { name: 'No recharge code? Purchase one' })
+    )
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Copy number' }))
+
+    await waitFor(() => expect(writeText).toHaveBeenCalledWith('3653625238'))
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+  })
+
+  it('offers a link contact as a new-tab message action without a number row', async () => {
+    renderWithNotice({
+      ...numberNotice,
+      contactLabel: 'Support chat',
+      contact: 'https://chat.example.com/pixmiao',
+      contactKind: 'link',
+    })
+    fireEvent.click(
+      screen.getByRole('link', { name: 'No recharge code? Purchase one' })
+    )
+
+    const message = await screen.findByRole('link', {
+      name: 'Message support',
+    })
+    expect(message).toHaveAttribute('href', 'https://chat.example.com/pixmiao')
+    expect(message).toHaveAttribute('target', '_blank')
+    expect(message).toHaveAttribute('rel', 'noopener noreferrer')
+    expect(screen.queryByText('Support chat')).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole('button', { name: 'Copy number' })
+    ).not.toBeInTheDocument()
   })
 })

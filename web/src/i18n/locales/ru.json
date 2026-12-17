@@ -11480,6 +11480,11 @@
     "Reference audio, in order: {{slots}}": "Аудиообразцы по порядку: {{slots}}",
     "{{label}} (optional)": "{{label}} (необязательно)",
     "{{label}}: {{hint}}": "{{label}}: {{hint}}",
-    "The prompt box asks for {{label}}": "Поле промпта просит: {{label}}"
+    "The prompt box asks for {{label}}": "Поле промпта просит: {{label}}",
+    "Direct purchases carry a {{percent}}% service fee": "Прямая покупка облагается сервисным сбором {{percent}}%",
+    "For a single recharge of ¥{{min}} or more, order from support by private message to skip the fee.": "При разовом пополнении от {{min}} ¥ закажите через личное сообщение в поддержку — без сбора.",
+    "Buy directly": "Купить напрямую",
+    "Copy number": "Скопировать номер",
+    "Message support": "Написать в поддержку"
   }
 }

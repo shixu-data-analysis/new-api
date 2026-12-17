@@ -21,11 +21,11 @@ import { render, screen } from '@testing-library/react'
 import i18next from 'i18next'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 
-import { getCanvasRechargePurchaseLink } from '../../api'
+import { getCanvasRechargePurchase } from '../../api'
 import { CustomerRechargeCodeCard } from '../CustomerRechargeCodeCard'
 
 vi.mock('../../api', () => ({
-  getCanvasRechargePurchaseLink: vi.fn(),
+  getCanvasRechargePurchase: vi.fn(),
 }))
 
 describe('Canvas customer recharge card', () => {
@@ -41,9 +41,10 @@ describe('Canvas customer recharge card', () => {
   })
 
   it('shows the safe runtime-configured purchase link', async () => {
-    vi.mocked(getCanvasRechargePurchaseLink).mockResolvedValue(
-      'https://shop.example.com/canvas-codes'
-    )
+    vi.mocked(getCanvasRechargePurchase).mockResolvedValue({
+      url: 'https://shop.example.com/canvas-codes',
+      feeNotice: null,
+    })
     const queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false } },
     })
@@ -68,7 +69,10 @@ describe('Canvas customer recharge card', () => {
   })
 
   it('hides the purchase action when the runtime URL is empty', async () => {
-    vi.mocked(getCanvasRechargePurchaseLink).mockResolvedValue(null)
+    vi.mocked(getCanvasRechargePurchase).mockResolvedValue({
+      url: null,
+      feeNotice: null,
+    })
     const queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false } },
     })
