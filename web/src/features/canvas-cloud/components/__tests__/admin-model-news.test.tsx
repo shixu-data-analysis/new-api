@@ -256,6 +256,16 @@ describe('Canvas model news admin', () => {
     ).toBe('true')
   })
 
+  it('does not show the new model prompt as off while its value is unknown', async () => {
+    apiMocks.getCanvasAdminModelNews.mockRejectedValueOnce(new Error('offline'))
+    renderPage()
+    await screen.findByRole('button', { name: 'Retry' })
+    expect(
+      screen.queryByRole('switch', { name: 'New model prompt' })
+    ).toBeNull()
+    expect(screen.getByText('New model prompt')).toBeTruthy()
+  })
+
   it('says when there is no news and offers a retry when loading fails', async () => {
     apiMocks.getCanvasAdminModelNews.mockResolvedValueOnce({
       announceNewModels: true,

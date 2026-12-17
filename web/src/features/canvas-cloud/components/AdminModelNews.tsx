@@ -28,6 +28,7 @@ import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
 import { Label } from '@/components/ui/label'
+import { Skeleton } from '@/components/ui/skeleton'
 import { Switch } from '@/components/ui/switch'
 
 import {
@@ -303,13 +304,18 @@ function AnnounceNewModelsSwitch(props: { announced: boolean | undefined }) {
   })
   return (
     <div className='flex items-start gap-2'>
-      <Switch
-        id={id}
-        aria-describedby={`${id}-help`}
-        checked={props.announced ?? false}
-        disabled={props.announced === undefined || save.isPending}
-        onCheckedChange={(on) => save.mutate(on)}
-      />
+      {/* Unknown while a page loads or after it failed: a placeholder, never an "off" that is not true. */}
+      {props.announced === undefined ? (
+        <Skeleton className='h-[18.4px] w-8 shrink-0 rounded-full' />
+      ) : (
+        <Switch
+          id={id}
+          aria-describedby={`${id}-help`}
+          checked={props.announced}
+          disabled={save.isPending}
+          onCheckedChange={(on) => save.mutate(on)}
+        />
+      )}
       <div className='grid gap-0.5'>
         <Label htmlFor={id}>{t('New model prompt')}</Label>
         <span id={`${id}-help`} className='text-muted-foreground text-sm'>
