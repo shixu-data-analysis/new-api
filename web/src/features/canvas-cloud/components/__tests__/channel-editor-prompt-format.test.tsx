@@ -94,16 +94,20 @@ function renderBlankChannel(capability: string) {
 }
 
 // AUDIO-GENERATE-001: only a type that takes images offers a second submit for them.
+// SEED-AUDIO-001: an audio Channel takes reference images too.
 describe('Submit with reference images', () => {
-  it('is offered to an image Channel', async () => {
-    await renderBlankChannel('image.generate')
-    expect(
-      await screen.findByText('Use another submit with reference images')
-    ).toBeInTheDocument()
-  })
+  it.each(['image.generate', 'audio.generate'])(
+    'is offered to a %s Channel',
+    async (capability) => {
+      await renderBlankChannel(capability)
+      expect(
+        await screen.findByText('Use another submit with reference images')
+      ).toBeInTheDocument()
+    }
+  )
 
-  it('is not offered to an audio Channel', async () => {
-    await renderBlankChannel('audio.generate')
+  it('is not offered to a text Channel', async () => {
+    await renderBlankChannel('chat.generate')
     await screen.findByText('Request fields')
     expect(
       screen.queryByText('Use another submit with reference images')

@@ -51,7 +51,7 @@ import { offersSource } from '../../catalog-channel-sources'
 import { EditField, FoldTrigger, SwitchField } from './EditFields'
 
 type Translate = ReturnType<typeof useTranslation>['t']
-/** The reference mode of a Channel that takes one material only is named after it: its tab, and why it is off. */
+/** The reference mode of a Channel that takes reference images only is named after them: its tab, and why it is off. */
 const singleMaterialTexts = (
   t: Translate
 ): Partial<Record<MaterialKind, { mode: string; unsupported: string }>> => ({
@@ -59,12 +59,6 @@ const singleMaterialTexts = (
     mode: t('With reference images'),
     unsupported: t(
       'Reference images need receiving them; they are not supported now.'
-    ),
-  },
-  audio: {
-    mode: t('With reference audio'),
-    unsupported: t(
-      'Reference audio needs receiving it; it is not supported now.'
     ),
   },
 })

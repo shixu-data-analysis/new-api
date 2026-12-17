@@ -116,7 +116,8 @@ describe('prompt and materials of a video form', () => {
   })
 })
 
-// AUDIO-GENERATE-001: an audio form takes reference audio as its one material and has no negative prompt.
+// AUDIO-GENERATE-001: an audio form has no negative prompt.
+// SEED-AUDIO-001: it takes reference images, videos and audio under all references, as a video form does.
 describe('prompt and materials of an audio form', () => {
   function AudioHarness() {
     const [draft, setDraft] = useState(() => {
@@ -137,12 +138,12 @@ describe('prompt and materials of an audio form', () => {
     )
   }
 
-  it('names its reference mode after the audio and marks it not supported when the audio is no longer received', async () => {
+  it('offers reference images, videos and audio under all references, and marks it not supported when none is received', async () => {
     const user = userEvent.setup()
     render(<AudioHarness />)
     expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual([
       'Text only',
-      'With reference audio',
+      'All references',
     ])
     expect(screen.getByLabelText('Audio goes in')).toHaveValue(
       'reference_audio'
@@ -150,11 +151,24 @@ describe('prompt and materials of an audio form', () => {
     expect(
       screen.queryByLabelText('Negative prompt goes in (optional)')
     ).not.toBeInTheDocument()
+    expect(
+      screen.getByRole('switch', { name: 'Receive reference images' })
+    ).not.toBeChecked()
+    expect(
+      screen.getByRole('switch', { name: 'Receive reference videos' })
+    ).not.toBeChecked()
+    await user.click(
+      screen.getByRole('switch', { name: 'Receive reference images' })
+    )
+    expect(screen.getByLabelText('Images go in')).toBeInTheDocument()
+    await user.click(
+      screen.getByRole('switch', { name: 'Receive reference images' })
+    )
     await user.click(
       screen.getByRole('switch', { name: 'Receive reference audio' })
     )
     expect(
-      screen.getByRole('tab', { name: 'With reference audio · not supported' })
+      screen.getByRole('tab', { name: 'All references · not supported' })
     ).toBeInTheDocument()
   })
 })

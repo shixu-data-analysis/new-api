@@ -709,7 +709,10 @@ export function ModelParametersSection(props: SectionProps) {
       ),
     })
   }
-  if (cap === 'video.generate') {
+  const video = cap === 'video.generate'
+  // An audio model may take a length too (SEED-AUDIO-001), as a continuous range only: fixed choices and limits by
+  // resolution are for video.
+  if (video || cap === 'audio.generate') {
     if (
       sent.durationSeconds.length ||
       schema.durationRange ||
@@ -722,49 +725,54 @@ export function ModelParametersSection(props: SectionProps) {
         sentTo: sent.durationSeconds.join(', '),
         body: (
           <>
-            <EditField
-              label={t('Value mode')}
-              help={
-                durationMode === 'choices'
-                  ? t('Fixed choices do not differ by resolution')
-                  : t(
-                      'Choose fixed choices when the upstream accepts only some lengths'
-                    )
-              }
-            >
-              {(id, describedBy) => (
-                <NativeSelect
-                  id={id}
-                  className='w-full'
-                  aria-describedby={describedBy}
-                  value={durationMode}
-                  onChange={(event) => {
-                    if (event.target.value === durationMode) return
-                    if (event.target.value === 'choices') {
-                      set(
-                        ['paramSchema', 'durations'],
-                        choicesFromRange(range, defaults.durationSeconds)
+            {video ? (
+              <EditField
+                label={t('Value mode')}
+                help={
+                  durationMode === 'choices'
+                    ? t('Fixed choices do not differ by resolution')
+                    : t(
+                        'Choose fixed choices when the upstream accepts only some lengths'
                       )
-                      set(['paramSchema', 'durationRange'], undefined)
-                      set(['paramSchema', 'durationRangeByQuality'], undefined)
-                      return
-                    }
-                    set(
-                      ['paramSchema', 'durationRange'],
-                      rangeFromChoices(durationChoices)
-                    )
-                    set(['paramSchema', 'durations'], undefined)
-                  }}
-                >
-                  <NativeSelectOption value='range'>
-                    {t('Continuous range')}
-                  </NativeSelectOption>
-                  <NativeSelectOption value='choices'>
-                    {t('Fixed choices')}
-                  </NativeSelectOption>
-                </NativeSelect>
-              )}
-            </EditField>
+                }
+              >
+                {(id, describedBy) => (
+                  <NativeSelect
+                    id={id}
+                    className='w-full'
+                    aria-describedby={describedBy}
+                    value={durationMode}
+                    onChange={(event) => {
+                      if (event.target.value === durationMode) return
+                      if (event.target.value === 'choices') {
+                        set(
+                          ['paramSchema', 'durations'],
+                          choicesFromRange(range, defaults.durationSeconds)
+                        )
+                        set(['paramSchema', 'durationRange'], undefined)
+                        set(
+                          ['paramSchema', 'durationRangeByQuality'],
+                          undefined
+                        )
+                        return
+                      }
+                      set(
+                        ['paramSchema', 'durationRange'],
+                        rangeFromChoices(durationChoices)
+                      )
+                      set(['paramSchema', 'durations'], undefined)
+                    }}
+                  >
+                    <NativeSelectOption value='range'>
+                      {t('Continuous range')}
+                    </NativeSelectOption>
+                    <NativeSelectOption value='choices'>
+                      {t('Fixed choices')}
+                    </NativeSelectOption>
+                  </NativeSelect>
+                )}
+              </EditField>
+            ) : null}
             {durationMode === 'choices' ? (
               <>
                 <EditField
@@ -902,93 +910,104 @@ export function ModelParametersSection(props: SectionProps) {
                     set(['defaultParams', 'durationSeconds'], next)
                   }
                 />
-                <EditField
-                  label={t('Limit duration by resolution')}
-                  wide
-                  help={
-                    qualities.length
-                      ? t(
-                          'Fill only what differs; empty keeps the overall range'
-                        )
-                      : t('Choose resolutions first')
-                  }
-                  error={errorAt('paramSchema', 'durationRangeByQuality')}
-                >
-                  {() => (
-                    <div className='space-y-2'>
-                      <SwitchField
-                        label={t('Limit duration by resolution')}
-                        checked={Boolean(byQuality)}
-                        disabled={!qualities.length}
-                        onChange={(next) =>
-                          set(
-                            ['paramSchema', 'durationRangeByQuality'],
-                            next ? {} : undefined
+                {video ? (
+                  <EditField
+                    label={t('Limit duration by resolution')}
+                    wide
+                    help={
+                      qualities.length
+                        ? t(
+                            'Fill only what differs; empty keeps the overall range'
                           )
-                        }
-                      />
-                      {byQuality
-                        ? qualities.map((quality) => (
-                            <div
-                              key={quality}
-                              className='flex flex-wrap items-center gap-2'
-                            >
-                              <span className='text-muted-foreground w-14 shrink-0 text-xs'>
-                                {quality}
-                              </span>
-                              {(['min', 'max', 'step'] as const).map((part) => (
-                                <Input
-                                  key={part}
-                                  className='w-28'
-                                  type='number'
-                                  aria-label={t('{{quality}} {{part}}', {
-                                    quality,
-                                    part: {
-                                      min: t('Shortest'),
-                                      max: t('Longest'),
-                                      step: t('Step'),
-                                    }[part],
-                                  })}
-                                  placeholder={t('Keep {{value}}', {
-                                    value: range[part] ?? '—',
-                                  })}
-                                  value={byQuality[quality]?.[part] ?? ''}
-                                  onChange={(event) => {
-                                    const number =
-                                      event.target.value === ''
-                                        ? undefined
-                                        : Number(event.target.value)
-                                    const entry = {
-                                      ...byQuality[quality],
-                                      [part]: number,
-                                    }
-                                    if (number === undefined) delete entry[part]
-                                    const next = {
-                                      ...byQuality,
-                                      [quality]: entry,
-                                    }
-                                    if (Object.keys(entry).length === 0) {
-                                      delete next[quality]
-                                    }
-                                    set(
-                                      ['paramSchema', 'durationRangeByQuality'],
-                                      next
-                                    )
-                                  }}
-                                />
-                              ))}
-                            </div>
-                          ))
-                        : null}
-                    </div>
-                  )}
-                </EditField>
+                        : t('Choose resolutions first')
+                    }
+                    error={errorAt('paramSchema', 'durationRangeByQuality')}
+                  >
+                    {() => (
+                      <div className='space-y-2'>
+                        <SwitchField
+                          label={t('Limit duration by resolution')}
+                          checked={Boolean(byQuality)}
+                          disabled={!qualities.length}
+                          onChange={(next) =>
+                            set(
+                              ['paramSchema', 'durationRangeByQuality'],
+                              next ? {} : undefined
+                            )
+                          }
+                        />
+                        {byQuality
+                          ? qualities.map((quality) => (
+                              <div
+                                key={quality}
+                                className='flex flex-wrap items-center gap-2'
+                              >
+                                <span className='text-muted-foreground w-14 shrink-0 text-xs'>
+                                  {quality}
+                                </span>
+                                {(['min', 'max', 'step'] as const).map(
+                                  (part) => (
+                                    <Input
+                                      key={part}
+                                      className='w-28'
+                                      type='number'
+                                      aria-label={t('{{quality}} {{part}}', {
+                                        quality,
+                                        part: {
+                                          min: t('Shortest'),
+                                          max: t('Longest'),
+                                          step: t('Step'),
+                                        }[part],
+                                      })}
+                                      placeholder={t('Keep {{value}}', {
+                                        value: range[part] ?? '—',
+                                      })}
+                                      value={byQuality[quality]?.[part] ?? ''}
+                                      onChange={(event) => {
+                                        const number =
+                                          event.target.value === ''
+                                            ? undefined
+                                            : Number(event.target.value)
+                                        const entry = {
+                                          ...byQuality[quality],
+                                          [part]: number,
+                                        }
+                                        if (number === undefined) {
+                                          delete entry[part]
+                                        }
+                                        const next = {
+                                          ...byQuality,
+                                          [quality]: entry,
+                                        }
+                                        if (Object.keys(entry).length === 0) {
+                                          delete next[quality]
+                                        }
+                                        set(
+                                          [
+                                            'paramSchema',
+                                            'durationRangeByQuality',
+                                          ],
+                                          next
+                                        )
+                                      }}
+                                    />
+                                  )
+                                )}
+                              </div>
+                            ))
+                          : null}
+                      </div>
+                    )}
+                  </EditField>
+                ) : null}
               </>
             )}
           </>
         ),
       })
     }
+  }
+  if (video) {
     if (sent.generateAudio.length || schema.supportsAudioGeneration === true) {
       rows.push({
         key: 'audio',
@@ -1501,9 +1520,17 @@ export function ModelReferenceSection(
   const video = cap === 'video.generate'
   // A text model takes reference images only as it declares them (TEXT-IMAGE-INPUT-001); it has no image operations.
   const text = cap === 'chat.generate'
-  // An audio model takes only the reference voice, which it may require (AUDIO-GENERATE-001).
+  // An audio model may require its reference voice (AUDIO-GENERATE-001) and may take reference images and videos
+  // too (SEED-AUDIO-001).
   const audio = cap === 'audio.generate'
   const limits = interactionOf(draft).referenceLimits
+  // A rule already on stays shown, so it can be turned off after a material is.
+  const audioMixRule =
+    audio &&
+    ((limits.supportsImageReference === true &&
+      (limits.supportsVideoReference === true ||
+        limits.supportsAudioReference === true)) ||
+      limits.rejectsImageWithVideoOrAudio === true)
   const number = (key: string, label: string) => (
     <NumberField
       key={key}
@@ -1971,6 +1998,21 @@ export function ModelReferenceSection(
               error={fieldError(errors, ['referenceLimits', 'audioSlots'])}
               set={set}
             />
+          ) : null}
+          {audioMixRule ? (
+            <>
+              <p className='text-muted-foreground text-xs font-medium md:col-span-2'>
+                {t('Combination rules')}
+              </p>
+              <div className='flex flex-wrap gap-x-6 gap-y-2 md:col-span-2'>
+                {flag(
+                  'rejectsImageWithVideoOrAudio',
+                  t(
+                    'An image reference cannot go with a video or audio reference'
+                  )
+                )}
+              </div>
+            </>
           ) : null}
           {text || audio ? null : (
             <>

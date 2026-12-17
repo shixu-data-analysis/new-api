@@ -337,8 +337,8 @@ const bodiesOf = (draft: ChannelDraft): BodyName[] =>
 const FRAME_KINDS = new Set<MaterialKind>(['first', 'last'])
 const IMAGE_KINDS = new Set<MaterialKind>([...FRAME_KINDS, 'reference'])
 /**
- * The one material a Channel of this type takes, when it takes one only (reference images, reference audio): its
- * reference mode is named after it and its list parts need no role. None for video, which takes several.
+ * The one material a Channel of this type takes, when it takes one only (reference images): its reference mode is
+ * named after it and its list parts need no role. None for video and audio, which take several.
  */
 export function singleMaterialOf(capability: string): MaterialKind | undefined {
   const kinds = MODE_MATERIALS[capability] ?? []
