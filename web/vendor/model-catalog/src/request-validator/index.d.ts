@@ -195,7 +195,11 @@ export declare function inputSurchargeQuote(input?: {
 export type MediaProbeFacts = {
   /** The demuxer names, as ffmpeg lists them ("mov,mp4,m4a,3gp,3g2,mj2" gives six). */
   formatNames: readonly string[];
-  /** The codec of the file's main stream of the kind: its default stream, else its first; cover art is no video stream. */
+  /**
+   * The codec of the file's main stream of the kind: its default stream, else its first; cover art is no video stream.
+   * Left out only when the file has no stream of the kind; a stream whose codec the reader does not know is "none" (as
+   * ffmpeg names it; ffprobe leaves codec_name out), so both sides name the same format.
+   */
   codec?: string;
   /** The MP4 or QuickTime major brand the demuxer reports. */
   majorBrand?: string;

@@ -1195,7 +1195,8 @@ const MEDIA_FORMAT_ALIASES = Object.freeze({ "audio/x-wav": "audio/wav", "audio/
 const IMAGE_DEMUXERS = Object.freeze(["image2", "png_pipe", "apng", "jpeg_pipe", "webp_pipe", "gif", "gif_pipe", "bmp_pipe", "tiff_pipe"]);
 // An animated PNG is a valid PNG: a reader that knows no animation shows its first frame.
 const IMAGE_CODEC_FORMATS = Object.freeze({ png: "image/png", apng: "image/png", mjpeg: "image/jpeg", webp: "image/webp", gif: "image/gif", bmp: "image/bmp", tiff: "image/tiff" });
-// WebM is Matroska holding only these codecs; any other Matroska file is not one of MEDIA_FORMATS.
+// Matroska is WebM when the main stream of the kind uses one of these codecs; other streams are not read. Any other
+// Matroska file is not one of MEDIA_FORMATS.
 const WEBM_VIDEO_CODECS = Object.freeze(["vp8", "vp9", "av1"]);
 const WEBM_AUDIO_CODECS = Object.freeze(["opus", "vorbis"]);
 
