@@ -36,7 +36,8 @@ type canvasRechargeFeeNotice struct {
 }
 
 // canvasRechargeFeeNoticeFromEnvironment returns nil unless all four settings are present and valid: the clients then
-// open the shop without a notice. The release contract checks the same rules before a deploy writes them.
+// open the shop without a notice. The release contract checks the same rules before a deploy writes them, and refuses
+// an https contact that is not a valid link.
 func canvasRechargeFeeNoticeFromEnvironment() *canvasRechargeFeeNotice {
 	minYuan, err := strconv.Atoi(strings.TrimSpace(os.Getenv(canvasRechargeFeeFreeMinYuanEnvironment)))
 	if err != nil || minYuan <= 0 {
@@ -61,10 +62,20 @@ func canvasRechargeFeeNoticeFromEnvironment() *canvasRechargeFeeNotice {
 	}
 }
 
+// canvasRechargeContactKind decides once whether the clients open the contact. A link must also pass the clients' own
+// check (no backslash or control character, a valid port), else they would drop the whole notice.
 func canvasRechargeContactKind(contact string) string {
-	parsed, err := url.Parse(contact)
-	if err != nil || parsed.Scheme != "https" || parsed.Host == "" || parsed.User != nil {
+	if strings.ContainsFunc(contact, func(r rune) bool { return r == '\\' || r <= 0x1f || r == 0x7f }) {
 		return canvasRechargeContactKindText
+	}
+	parsed, err := url.Parse(contact)
+	if err != nil || parsed.Scheme != "https" || parsed.Hostname() == "" || parsed.User != nil {
+		return canvasRechargeContactKindText
+	}
+	if port := parsed.Port(); port != "" {
+		if number, err := strconv.Atoi(port); err != nil || number > 65535 {
+			return canvasRechargeContactKindText
+		}
 	}
 	return canvasRechargeContactKindLink
 }

@@ -56,7 +56,7 @@ func TestCanvasRechargeFeeNoticeFromEnvironment(t *testing.T) {
 	})
 
 	t.Run("anything but a plain https address is text", func(t *testing.T) {
-		for _, contact := range []string{"https://", "http://example.com/chat", "https://user:pw@example.com/chat", "weixin:pixmiao", "qq.com/pixmiao"} {
+		for _, contact := range []string{"https://", "http://example.com/chat", "https://user:pw@example.com/chat", "weixin:pixmiao", "qq.com/pixmiao", `https://example.com/a\b`, "https://example.com/a\tb", "https://example.com:99999/chat", "https://:443/chat"} {
 			setCanvasRechargeFeeNoticeEnvironment(t, "300", "3", "客服微信", contact)
 
 			notice := canvasRechargeFeeNoticeFromEnvironment()
