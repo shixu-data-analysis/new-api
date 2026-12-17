@@ -63,9 +63,10 @@ func canvasRechargeFeeNoticeFromEnvironment() *canvasRechargeFeeNotice {
 }
 
 // canvasRechargeContactKind decides once whether the clients open the contact. A link must also pass the clients' own
-// check (no backslash or control character, a valid port), else they would drop the whole notice.
+// check, else they would drop the whole notice: url.Parse already refuses control characters, but it accepts a
+// backslash and any port number, which the clients refuse.
 func canvasRechargeContactKind(contact string) string {
-	if strings.ContainsFunc(contact, func(r rune) bool { return r == '\\' || r <= 0x1f || r == 0x7f }) {
+	if strings.ContainsRune(contact, '\\') {
 		return canvasRechargeContactKindText
 	}
 	parsed, err := url.Parse(contact)
