@@ -2306,8 +2306,8 @@ function sampleRequestValues(
     rawParams: chosen,
     ...(text.negativePrompt ? { negativePrompt: text.negativePrompt } : {}),
     ...(draft.capability === 'chat.generate' ? { maxTokens: 1024 } : {}),
-    ...(draft.capability === 'video.generate' &&
-    defaults.durationSeconds !== undefined
+    // A video or audio model (SEED-AUDIO-001) that declares a length sends its default.
+    ...(defaults.durationSeconds !== undefined
       ? { durationSeconds: defaults.durationSeconds }
       : {}),
     ...(draft.capability === 'video.generate' &&

@@ -722,4 +722,26 @@ describe('an audio Channel', () => {
     expect(view.slotField('audios')).toBe('reference_audio')
     expect(view.currentMode()).toBe('reference')
   })
+
+  it("sends the model's default length in its example request", () => {
+    const draft = blankChannelDraft('audio.generate')
+    draft.submit.path = '/v1/videos'
+    draft.rows.push({
+      field: 'seconds',
+      source: 'durationSeconds',
+      transform: '',
+    })
+    const { body } = sampleRequest(
+      draft,
+      buildProfile(draft, null, 'x'),
+      'default',
+      {
+        prompt: 'p',
+        upstreamId: 'm',
+        option: () => '',
+        defaults: { durationSeconds: 10 },
+      }
+    )
+    expect(body.seconds).toBe(10)
+  })
 })
