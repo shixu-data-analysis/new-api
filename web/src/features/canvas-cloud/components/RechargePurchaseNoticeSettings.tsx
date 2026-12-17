@@ -54,7 +54,6 @@ const validLinkOrText = (value: string) => {
 /** 充值码 › 购买提示: opens the settings once they are read, so the form never starts from a stale or empty copy. */
 export function RechargePurchaseNoticeSettingsButton() {
   const { t } = useTranslation()
-  const queryClient = useQueryClient()
   const [settings, setSettings] =
     useState<CanvasRechargePurchaseNoticeSettings | null>(null)
   const [loading, setLoading] = useState(false)
@@ -62,13 +61,7 @@ export function RechargePurchaseNoticeSettingsButton() {
   const open = async () => {
     setLoading(true)
     try {
-      setSettings(
-        await queryClient.fetchQuery({
-          queryKey: rechargePurchaseNoticeQueryKeys.settings,
-          queryFn: getCanvasAdminRechargePurchaseNotice,
-          staleTime: 0,
-        })
-      )
+      setSettings(await getCanvasAdminRechargePurchaseNotice())
     } catch {
       toast.error(t('Unable to load the purchase notice. Please try again.'))
     } finally {
@@ -115,6 +108,7 @@ function RechargePurchaseNoticeDialog(props: {
     props.settings.contact?.value ?? ''
   )
   const [tried, setTried] = useState(false)
+  const [confirmDiscard, setConfirmDiscard] = useState(false)
 
   const label = contactLabel.trim()
   const value = contactValue.trim()
@@ -128,6 +122,14 @@ function RechargePurchaseNoticeDialog(props: {
   } else if (value && !validLinkOrText(value)) {
     errors.contact = t('A link must be a full https:// address.')
   }
+  // Compared as they would be saved, so spaces alone are not a change worth asking about.
+  const saved = props.settings
+  const isDirty =
+    enabled !== saved.enabled ||
+    title.trim() !== saved.title ||
+    body.trim() !== saved.body ||
+    label !== (saved.contact?.label ?? '') ||
+    value !== (saved.contact?.value ?? '')
   const errorOf = (field: Field) => (tried ? errors[field] : undefined)
   const invalid = (field: Field) => Boolean(errorOf(field))
 
@@ -139,8 +141,7 @@ function RechargePurchaseNoticeDialog(props: {
         body: body.trim(),
         contact: label ? { label, value } : null,
       }),
-    onSuccess: (result) => {
-      queryClient.setQueryData(rechargePurchaseNoticeQueryKeys.settings, result)
+    onSuccess: () => {
       void queryClient.invalidateQueries({
         queryKey: rechargePurchaseNoticeQueryKeys.customer,
       })
@@ -152,6 +153,14 @@ function RechargePurchaseNoticeDialog(props: {
     },
   })
   const busy = save.isPending
+  const close = () => {
+    if (busy) return
+    if (isDirty && !confirmDiscard) {
+      setConfirmDiscard(true)
+      return
+    }
+    props.onClose()
+  }
 
   const submit = () => {
     setTried(true)
@@ -178,22 +187,40 @@ function RechargePurchaseNoticeDialog(props: {
   return (
     <CanvasFormDialog
       title={t('Purchase notice')}
-      onRequestClose={() => (busy ? undefined : props.onClose())}
+      onRequestClose={close}
       onSubmit={submit}
       footer={
-        <>
-          <Button
-            type='button'
-            variant='outline'
-            disabled={busy}
-            onClick={props.onClose}
-          >
-            {t('Cancel')}
-          </Button>
-          <Button type='submit' disabled={busy}>
-            {t('Save')}
-          </Button>
-        </>
+        confirmDiscard ? (
+          <>
+            <span className='text-muted-foreground me-auto text-sm'>
+              {t('Discard the unsaved changes?')}
+            </span>
+            <Button
+              type='button'
+              variant='outline'
+              onClick={() => setConfirmDiscard(false)}
+            >
+              {t('Keep editing')}
+            </Button>
+            <Button type='button' variant='destructive' onClick={props.onClose}>
+              {t('Discard changes')}
+            </Button>
+          </>
+        ) : (
+          <>
+            <Button
+              type='button'
+              variant='outline'
+              disabled={busy}
+              onClick={close}
+            >
+              {t('Cancel')}
+            </Button>
+            <Button type='submit' disabled={busy}>
+              {t('Save')}
+            </Button>
+          </>
+        )
       }
     >
       <div className='min-h-0 flex-1 space-y-4 overflow-y-auto px-6 py-4'>

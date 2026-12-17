@@ -1308,8 +1308,10 @@ describe('Canvas Cloud API boundary', () => {
     }
     mocks.get.mockResolvedValueOnce({ data: { notice } })
     await expect(getCanvasRechargePurchaseNotice()).resolves.toEqual(notice)
+    // Both reads say for themselves when they fail, so the global error toast stays out of them.
     expect(mocks.get).toHaveBeenLastCalledWith(
-      '/canvas-api/v1/recharge-purchase-notice'
+      '/canvas-api/v1/recharge-purchase-notice',
+      { skipErrorHandler: true }
     )
 
     const settings = {
@@ -1323,7 +1325,8 @@ describe('Canvas Cloud API boundary', () => {
       settings
     )
     expect(mocks.get).toHaveBeenLastCalledWith(
-      '/canvas-api/v1/web/admin/recharge-purchase-notice'
+      '/canvas-api/v1/web/admin/recharge-purchase-notice',
+      { skipErrorHandler: true }
     )
 
     // The dialog shows its own error toast, so the global one stays out of it.

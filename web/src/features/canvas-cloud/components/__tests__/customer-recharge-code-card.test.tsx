@@ -39,6 +39,12 @@ const renderCard = () => {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   })
+  const stateOf = (read: 'link' | 'notice') =>
+    queryClient.getQueryState(
+      read === 'link'
+        ? ['canvas-cloud', 'recharge-purchase-link']
+        : ['canvas-cloud', 'recharge-purchase-notice']
+    )?.status
   render(
     <QueryClientProvider client={queryClient}>
       <CustomerRechargeCodeCard
@@ -50,6 +56,7 @@ const renderCard = () => {
       />
     </QueryClientProvider>
   )
+  return { stateOf }
 }
 
 const shop = 'https://shop.example.com/canvas-codes'
@@ -98,45 +105,37 @@ describe('Canvas customer recharge card', () => {
   it('hides the purchase action when the runtime URL is empty', async () => {
     vi.mocked(getCanvasRechargePurchaseLink).mockResolvedValue(null)
     vi.mocked(getCanvasRechargePurchaseNotice).mockResolvedValue(null)
-    const queryClient = new QueryClient({
-      defaultOptions: { queries: { retry: false } },
-    })
+    const { stateOf } = renderCard()
 
-    render(
-      <QueryClientProvider client={queryClient}>
-        <CustomerRechargeCodeCard
-          code=''
-          onCodeChange={vi.fn()}
-          onRedeem={vi.fn()}
-          redeeming={false}
-          onViewLots={vi.fn()}
-        />
-      </QueryClientProvider>
-    )
-
+    await waitFor(() => expect(stateOf('link')).toBe('success'))
+    await waitFor(() => expect(stateOf('notice')).toBe('success'))
     expect(
-      screen.queryByRole('link', { name: 'No recharge code? Purchase one' })
+      screen.queryByRole('link', { name: entryName })
     ).not.toBeInTheDocument()
   })
 
-  // The entry must never reach the shop before the notice is known: these guard the order of the two reads.
-  it('hides the entry while the notice still loads', async () => {
+  it('hides the entry while the notice still loads, and shows the shop link once none applies', async () => {
+    let answer: (notice: null) => void = () => undefined
     vi.mocked(getCanvasRechargePurchaseLink).mockResolvedValue(shop)
     vi.mocked(getCanvasRechargePurchaseNotice).mockReturnValue(
-      new Promise(() => {})
+      new Promise((resolve) => {
+        answer = resolve
+      })
     )
-    renderCard()
 
-    await waitFor(() =>
-      expect(getCanvasRechargePurchaseLink).toHaveBeenCalled()
-    )
-    await new Promise((resolve) => setTimeout(resolve, 0))
+    const { stateOf } = renderCard()
+    await waitFor(() => expect(stateOf('link')).toBe('success'))
     expect(
       screen.queryByRole('link', { name: entryName })
     ).not.toBeInTheDocument()
     expect(
       screen.queryByRole('button', { name: entryName })
     ).not.toBeInTheDocument()
+
+    answer(null)
+    expect(
+      await screen.findByRole('link', { name: entryName })
+    ).toHaveAttribute('href', shop)
   })
 
   it('hides the entry when the notice fails to load', async () => {
@@ -144,12 +143,10 @@ describe('Canvas customer recharge card', () => {
     vi.mocked(getCanvasRechargePurchaseNotice).mockRejectedValue(
       new Error('Cloud unavailable')
     )
-    renderCard()
+    const { stateOf } = renderCard()
 
-    await waitFor(() =>
-      expect(getCanvasRechargePurchaseNotice).toHaveBeenCalled()
-    )
-    await new Promise((resolve) => setTimeout(resolve, 0))
+    await waitFor(() => expect(stateOf('notice')).toBe('error'))
+    await waitFor(() => expect(stateOf('link')).toBe('success'))
     expect(
       screen.queryByRole('link', { name: entryName })
     ).not.toBeInTheDocument()

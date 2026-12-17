@@ -363,23 +363,30 @@ export async function getCanvasRechargePurchaseLink(): Promise<string | null> {
 /** 购买提示 to show before the recharge code shop opens; null opens the shop at once. */
 export async function getCanvasRechargePurchaseNotice(): Promise<CanvasRechargePurchaseNotice | null> {
   return (
-    await api.get<{ notice: CanvasRechargePurchaseNotice | null }>(
-      '/canvas-api/v1/recharge-purchase-notice'
-    )
-  ).data.notice
+    // A notice that fails to load hides the purchase entry; the customer gets no raw error for it.
+    (
+      await api.get<{ notice: CanvasRechargePurchaseNotice | null }>(
+        '/canvas-api/v1/recharge-purchase-notice',
+        { skipErrorHandler: true }
+      )
+    ).data.notice
+  )
 }
 
 export const rechargePurchaseNoticeQueryKeys = {
   customer: ['canvas-cloud', 'recharge-purchase-notice'] as const,
-  settings: ['canvas-cloud', 'admin', 'recharge-purchase-notice'] as const,
 }
 
 export async function getCanvasAdminRechargePurchaseNotice(): Promise<CanvasRechargePurchaseNoticeSettings> {
   return (
-    await api.get<CanvasRechargePurchaseNoticeSettings>(
-      `${webBase}/admin/recharge-purchase-notice`
-    )
-  ).data
+    // The settings button says itself that loading failed.
+    (
+      await api.get<CanvasRechargePurchaseNoticeSettings>(
+        `${webBase}/admin/recharge-purchase-notice`,
+        { skipErrorHandler: true }
+      )
+    ).data
+  )
 }
 
 export async function setCanvasAdminRechargePurchaseNotice(

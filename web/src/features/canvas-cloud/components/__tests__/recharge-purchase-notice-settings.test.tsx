@@ -38,7 +38,6 @@ vi.mock('../../api', () => ({
   setCanvasAdminRechargePurchaseNotice: mocks.set,
   rechargePurchaseNoticeQueryKeys: {
     customer: ['canvas-cloud', 'recharge-purchase-notice'],
-    settings: ['canvas-cloud', 'admin', 'recharge-purchase-notice'],
   },
 }))
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
@@ -150,6 +149,61 @@ describe('Canvas recharge purchase notice settings', () => {
       screen.getByText('A link must be a full https:// address.')
     ).toBeVisible()
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    expect(mocks.set).not.toHaveBeenCalled()
+  })
+
+  // The same rule as Cloud's rechargePurchaseContactKind.
+  it.each([
+    ['https://user:pw@chat.example.com', false],
+    ['https://', false],
+    ['HTTPS://chat.example.com/pixmiao', true],
+    ['weixin: pixmiao', true],
+  ])('checks the contact %s as Cloud does', async (value, valid) => {
+    mocks.get.mockResolvedValue(empty)
+    renderButton()
+    await openDialog()
+
+    type('Contact name', 'QQ')
+    type('Contact', value)
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    if (valid) {
+      await waitFor(() => expect(mocks.set).toHaveBeenCalled())
+      return
+    }
+    expect(
+      await screen.findByText('A link must be a full https:// address.')
+    ).toBeVisible()
+    expect(mocks.set).not.toHaveBeenCalled()
+  })
+
+  it('asks before closing with unsaved changes, and closes at once without them', async () => {
+    mocks.get.mockResolvedValue(empty)
+    renderButton()
+    await openDialog()
+
+    type('Title', '  ')
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    )
+
+    await openDialog()
+    type('Body', 'Small orders pay it too.')
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(screen.getByText('Discard the unsaved changes?')).toBeVisible()
+    fireEvent.click(screen.getByRole('button', { name: 'Keep editing' }))
+    expect(screen.getByLabelText('Body')).toHaveValue(
+      'Small orders pay it too.'
+    )
+
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Discard changes' })
+    )
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    )
     expect(mocks.set).not.toHaveBeenCalled()
   })
 
