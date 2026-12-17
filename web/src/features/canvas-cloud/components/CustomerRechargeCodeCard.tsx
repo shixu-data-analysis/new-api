@@ -41,8 +41,8 @@ interface CustomerRechargeCodeCardProps {
 }
 
 export function CustomerRechargeCodeCard(props: CustomerRechargeCodeCardProps) {
-  // The link comes from New API and the notice from Cloud. The entry waits for the notice, so a click while it loads
-  // cannot open the shop without asking; a notice that fails to load is no notice.
+  // The link comes from New API and the notice from Cloud. The entry carries the shop address only once the notice is
+  // known (null included), so neither a click while it loads nor a notice that failed to load opens the shop unasked.
   const purchaseLink = useQuery({
     queryKey: ['canvas-cloud', 'recharge-purchase-link'],
     queryFn: getCanvasRechargePurchaseLink,
@@ -58,7 +58,7 @@ export function CustomerRechargeCodeCard(props: CustomerRechargeCodeCardProps) {
       onCodeChange={props.onCodeChange}
       onRedeem={props.onRedeem}
       purchaseUrl={
-        purchaseNotice.isPending ? null : (purchaseLink.data ?? null)
+        purchaseNotice.data === undefined ? null : (purchaseLink.data ?? null)
       }
       purchaseNotice={purchaseNotice.data ?? null}
       redeeming={props.redeeming}

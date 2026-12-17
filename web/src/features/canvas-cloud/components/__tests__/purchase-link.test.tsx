@@ -182,6 +182,18 @@ describe('Canvas recharge purchase entry', () => {
     )
   })
 
+  it('with a contact closes from the corner button, since there is no Cancel', async () => {
+    renderWithNotice(numberNotice)
+    fireEvent.click(
+      screen.getByRole('button', { name: 'No recharge code? Purchase one' })
+    )
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Close' }))
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    )
+  })
+
   it('copies the contact number from the notice', async () => {
     const writeText = vi.fn().mockResolvedValue(undefined)
     Object.defineProperty(navigator, 'clipboard', {
@@ -233,6 +245,9 @@ describe('Canvas recharge purchase entry', () => {
 
     const cancel = await screen.findByRole('button', { name: 'Cancel' })
     expect(cancel).toHaveFocus()
+    expect(
+      screen.queryByRole('button', { name: 'Close' })
+    ).not.toBeInTheDocument()
     expect(
       screen.getByRole('dialog').getAttribute('aria-describedby')?.split(' ')
     ).toHaveLength(1)

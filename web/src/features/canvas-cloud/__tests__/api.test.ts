@@ -1326,7 +1326,7 @@ describe('Canvas Cloud API boundary', () => {
       '/canvas-api/v1/web/admin/recharge-purchase-notice'
     )
 
-    // The dialog shows a rejected field itself, so the global error toast stays out of it.
+    // The dialog shows its own error toast, so the global one stays out of it.
     const input = {
       enabled: true,
       title: notice.title,

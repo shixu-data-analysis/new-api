@@ -42,14 +42,14 @@ type Field = 'title' | 'body' | 'contact'
 
 const validLinkOrText = (value: string) => {
   if (!/^https?:/i.test(value)) return true
-  if (!URL.canParse(value)) return false
-  const url = new URL(value)
+  let url: URL
+  try {
+    url = new URL(value)
+  } catch {
+    return false
+  }
   return url.protocol === 'https:' && !url.username && !url.password
 }
-
-const fieldOf = (error: unknown): string | undefined =>
-  (error as { response?: { data?: { details?: { field?: string } } } }).response
-    ?.data?.details?.field
 
 /** 充值码 › 购买提示: opens the settings once they are read, so the form never starts from a stale or empty copy. */
 export function RechargePurchaseNoticeSettingsButton() {
@@ -115,7 +115,6 @@ function RechargePurchaseNoticeDialog(props: {
     props.settings.contact?.value ?? ''
   )
   const [tried, setTried] = useState(false)
-  const [serverField, setServerField] = useState<string>()
 
   const label = contactLabel.trim()
   const value = contactValue.trim()
@@ -130,8 +129,7 @@ function RechargePurchaseNoticeDialog(props: {
     errors.contact = t('A link must be a full https:// address.')
   }
   const errorOf = (field: Field) => (tried ? errors[field] : undefined)
-  const invalid = (field: Field) =>
-    Boolean(errorOf(field)) || serverField === field
+  const invalid = (field: Field) => Boolean(errorOf(field))
 
   const save = useMutation({
     mutationFn: () =>
@@ -149,8 +147,7 @@ function RechargePurchaseNoticeDialog(props: {
       toast.success(t('Settings saved'))
       props.onClose()
     },
-    onError: (error) => {
-      setServerField(fieldOf(error))
+    onError: () => {
       toast.error(t('Unable to save the settings. Please try again.'))
     },
   })
@@ -158,7 +155,6 @@ function RechargePurchaseNoticeDialog(props: {
 
   const submit = () => {
     setTried(true)
-    setServerField(undefined)
     if (Object.keys(errors).length) return
     save.mutate()
   }

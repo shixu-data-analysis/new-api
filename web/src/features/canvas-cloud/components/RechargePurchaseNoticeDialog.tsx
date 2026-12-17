@@ -57,7 +57,8 @@ export function RechargePurchaseNoticeDialog(props: {
   return (
     <Dialog open={props.open} onOpenChange={props.onOpenChange}>
       <DialogContent
-        showCloseButton={false}
+        // With a contact there is no 取消, so the corner button is the way out for those without Esc.
+        showCloseButton={Boolean(contact)}
         initialFocus={safeActionRef}
         className='sm:max-w-md'
         // The number to copy is read out with the body, not only the button names.
