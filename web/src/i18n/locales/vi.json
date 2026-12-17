@@ -11491,6 +11491,25 @@
     "Reference audio, in order: {{slots}}": "Âm thanh tham chiếu theo thứ tự: {{slots}}",
     "{{label}} (optional)": "{{label}} (tùy chọn)",
     "{{label}}: {{hint}}": "{{label}}: {{hint}}",
-    "The prompt box asks for {{label}}": "Ô prompt yêu cầu: {{label}}"
+    "The prompt box asks for {{label}}": "Ô prompt yêu cầu: {{label}}",
+    "Purchase notice": "Thông báo khi mua",
+    "Change purchase notice": "Thay đổi thông báo khi mua",
+    "Show before the shop opens": "Hiển thị trước khi mở cửa hàng",
+    "Customers see it each time they choose to buy recharge codes, before the shop opens. It shows as written in every language.": "Khách hàng thấy thông báo mỗi lần chọn mua mã nạp tiền, trước khi cửa hàng mở. Thông báo hiển thị đúng như đã viết ở mọi ngôn ngữ.",
+    "Up to {{count}} characters.": "Tối đa {{count}} ký tự.",
+    "Up to {{count}} characters. Line breaks are kept. Write the amounts and fees here.": "Tối đa {{count}} ký tự. Giữ nguyên xuống dòng. Ghi số tiền và phí tại đây.",
+    "Contact name": "Tên liên hệ",
+    "Contact": "Liên hệ",
+    "Optional. A number or text gets a Copy button; an https:// link gets an Open button. Leave both empty to show only Buy directly.": "Không bắt buộc. Số hoặc văn bản có nút Sao chép; liên kết https:// có nút Mở. Để trống cả hai thì chỉ hiển thị Mua trực tiếp.",
+    "Enter a title to show it.": "Nhập tiêu đề để hiển thị.",
+    "Enter the text to show it.": "Nhập nội dung để hiển thị.",
+    "Fill in both the contact name and the contact, or neither.": "Điền cả tên liên hệ và liên hệ, hoặc để trống cả hai.",
+    "A link must be a full https:// address.": "Liên kết phải là địa chỉ https:// đầy đủ.",
+    "Unable to load the purchase notice. Please try again.": "Không thể tải thông báo khi mua. Vui lòng thử lại.",
+    "Buy directly": "Mua trực tiếp",
+    "Open {{label}}": "Mở {{label}}",
+    "Contact type": "Loại liên hệ",
+    "Link": "Liên kết",
+    "Number or text": "Số hoặc văn bản"
   }
 }

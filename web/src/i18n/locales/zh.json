@@ -11491,6 +11491,25 @@
     "Reference audio, in order: {{slots}}": "参考音频（按顺序）：{{slots}}",
     "{{label}} (optional)": "{{label}}（可选）",
     "{{label}}: {{hint}}": "{{label}}：{{hint}}",
-    "The prompt box asks for {{label}}": "提示词输入框要求填写：{{label}}"
+    "The prompt box asks for {{label}}": "提示词输入框要求填写：{{label}}",
+    "Purchase notice": "购买提示",
+    "Change purchase notice": "修改购买提示",
+    "Show before the shop opens": "打开商店前显示",
+    "Customers see it each time they choose to buy recharge codes, before the shop opens. It shows as written in every language.": "客户每次选择购买充值码时，在打开商店前看到。所有语言都按原文显示。",
+    "Up to {{count}} characters.": "最多 {{count}} 字。",
+    "Up to {{count}} characters. Line breaks are kept. Write the amounts and fees here.": "最多 {{count}} 字，保留换行。金额和手续费写在这里。",
+    "Contact name": "联系方式名称",
+    "Contact": "联系方式",
+    "Optional. A number or text gets a Copy button; an https:// link gets an Open button. Leave both empty to show only Buy directly.": "可选。号码或文字显示“复制”按钮；https:// 链接显示“打开”按钮。两项都留空时只显示“直接购买”。",
+    "Enter a title to show it.": "填写标题后才能显示。",
+    "Enter the text to show it.": "填写正文后才能显示。",
+    "Fill in both the contact name and the contact, or neither.": "联系方式名称和联系方式须同时填写或同时留空。",
+    "A link must be a full https:// address.": "链接须为完整的 https:// 地址。",
+    "Unable to load the purchase notice. Please try again.": "无法加载购买提示，请重试。",
+    "Buy directly": "直接购买",
+    "Open {{label}}": "打开{{label}}",
+    "Contact type": "联系方式类型",
+    "Link": "链接",
+    "Number or text": "号码或文字"
   }
 }

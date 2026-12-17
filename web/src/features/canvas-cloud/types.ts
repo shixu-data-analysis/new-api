@@ -745,6 +745,33 @@ export interface CanvasCustomerPointSummary {
   expiringSoonPoints: string
 }
 
+/** 购买提示: shown before the recharge code shop opens, written in the admin in one language and shown as written. */
+export interface CanvasRechargePurchaseContact {
+  label: string
+  value: string
+  /** Decided by Cloud: link opens the https address, text is shown to copy. */
+  kind: 'link' | 'text'
+}
+
+export interface CanvasRechargePurchaseNotice {
+  title: string
+  body: string
+  contact: CanvasRechargePurchaseContact | null
+}
+
+export interface CanvasRechargePurchaseNoticeSettings extends CanvasRechargePurchaseNotice {
+  enabled: boolean
+  version: number | null
+  effectiveAt: string | null
+}
+
+export interface CanvasRechargePurchaseNoticeSettingsInput {
+  enabled: boolean
+  title: string
+  body: string
+  contact: { label: string; value: string } | null
+}
+
 export interface CanvasRechargeCodeRedemptionResult {
   rechargeCodeId: string
   orderNumber: string

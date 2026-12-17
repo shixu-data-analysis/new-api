@@ -11491,6 +11491,25 @@
     "Reference audio, in order: {{slots}}": "Аудиообразцы по порядку: {{slots}}",
     "{{label}} (optional)": "{{label}} (необязательно)",
     "{{label}}: {{hint}}": "{{label}}: {{hint}}",
-    "The prompt box asks for {{label}}": "Поле промпта просит: {{label}}"
+    "The prompt box asks for {{label}}": "Поле промпта просит: {{label}}",
+    "Purchase notice": "Предупреждение перед покупкой",
+    "Change purchase notice": "Изменить предупреждение перед покупкой",
+    "Show before the shop opens": "Показывать перед открытием магазина",
+    "Customers see it each time they choose to buy recharge codes, before the shop opens. It shows as written in every language.": "Клиенты видят его каждый раз, когда решают купить коды пополнения, до открытия магазина. На всех языках оно показывается как написано.",
+    "Up to {{count}} characters.": "Не более {{count}} символов.",
+    "Up to {{count}} characters. Line breaks are kept. Write the amounts and fees here.": "Не более {{count}} символов. Переносы строк сохраняются. Укажите здесь суммы и комиссии.",
+    "Contact name": "Название контакта",
+    "Contact": "Контакт",
+    "Optional. A number or text gets a Copy button; an https:// link gets an Open button. Leave both empty to show only Buy directly.": "Необязательно. Для номера или текста показывается кнопка «Копировать», для ссылки https:// — кнопка «Открыть». Оставьте оба поля пустыми, чтобы показать только «Купить напрямую».",
+    "Enter a title to show it.": "Введите заголовок, чтобы показать уведомление.",
+    "Enter the text to show it.": "Введите текст, чтобы показать уведомление.",
+    "Fill in both the contact name and the contact, or neither.": "Заполните и название контакта, и контакт, или оставьте оба пустыми.",
+    "A link must be a full https:// address.": "Ссылка должна быть полным адресом https://.",
+    "Unable to load the purchase notice. Please try again.": "Не удалось загрузить предупреждение перед покупкой. Попробуйте ещё раз.",
+    "Buy directly": "Купить напрямую",
+    "Open {{label}}": "Открыть {{label}}",
+    "Contact type": "Тип контакта",
+    "Link": "Ссылка",
+    "Number or text": "Номер или текст"
   }
 }

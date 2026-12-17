@@ -36,6 +36,10 @@ const apiMocks = vi.hoisted(() => ({
   getCanvasCustomerPointLots: vi.fn(),
   getCanvasCustomerPointLedger: vi.fn(),
   getCanvasRechargePurchaseLink: vi.fn(),
+  getCanvasRechargePurchaseNotice: vi.fn(),
+  rechargePurchaseNoticeQueryKeys: {
+    customer: ['canvas-cloud', 'recharge-purchase-notice'],
+  },
   redeemCanvasRechargeCode: vi.fn(),
 }))
 
@@ -108,6 +112,7 @@ describe('Canvas customer point center', () => {
       items: [],
     })
     apiMocks.getCanvasRechargePurchaseLink.mockResolvedValue(null)
+    apiMocks.getCanvasRechargePurchaseNotice.mockResolvedValue(null)
     apiMocks.redeemCanvasRechargeCode.mockResolvedValue({
       orderNumber: 'RC-NEW-002',
       purchasedPoints: '500',
