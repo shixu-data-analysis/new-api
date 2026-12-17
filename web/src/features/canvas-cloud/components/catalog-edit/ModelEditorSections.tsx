@@ -1961,7 +1961,7 @@ export function ModelReferenceSection(
       {audio && !media.length ? (
         <p className='text-muted-foreground text-xs md:col-span-2'>
           {t(
-            'Not available: the Channel configuration does not take reference audio.'
+            'Not available: the Channel configuration takes no reference images, videos or audio.'
           )}
         </p>
       ) : null}

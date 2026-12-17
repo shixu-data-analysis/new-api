@@ -315,11 +315,11 @@ describe('an audio model', () => {
     ])
   })
 
-  it('explains why it has no reference audio', () => {
+  it('explains why it has no reference materials', () => {
     renderSection(modelOf('audio.generate'), {})
     expect(
       screen.getByText(
-        'Not available: the Channel configuration does not take reference audio.'
+        'Not available: the Channel configuration takes no reference images, videos or audio.'
       )
     ).toBeInTheDocument()
     expect(

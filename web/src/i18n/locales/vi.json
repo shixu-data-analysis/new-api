@@ -11452,7 +11452,7 @@
     "Add a suggestion": "Thêm gợi ý",
     "Use a fixed value": "Dùng giá trị cố định",
     "Let the user write": "Để người dùng viết",
-    "Not available: the Channel configuration does not take reference audio.": "Không khả dụng: cấu hình kênh không nhận âm thanh tham chiếu.",
+    "Not available: the Channel configuration takes no reference images, videos or audio.": "Không khả dụng: cấu hình kênh không nhận hình ảnh, video hay âm thanh tham chiếu.",
     "thousand characters": "nghìn ký tự",
     "Smallest value": "Giá trị nhỏ nhất",
     "Largest value": "Giá trị lớn nhất",

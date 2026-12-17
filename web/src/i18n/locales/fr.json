@@ -11452,7 +11452,7 @@
     "Add a suggestion": "Ajouter une suggestion",
     "Use a fixed value": "Utiliser une valeur fixe",
     "Let the user write": "Laisser l'utilisateur écrire",
-    "Not available: the Channel configuration does not take reference audio.": "Indisponible : la configuration du canal n'accepte pas d'audio de référence.",
+    "Not available: the Channel configuration takes no reference images, videos or audio.": "Indisponible : la configuration du canal n'accepte ni images, ni vidéos, ni audio de référence.",
     "thousand characters": "millier de caractères",
     "Smallest value": "Valeur minimale",
     "Largest value": "Valeur maximale",

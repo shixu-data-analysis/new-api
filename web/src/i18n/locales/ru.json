@@ -11452,7 +11452,7 @@
     "Add a suggestion": "Добавить подсказку",
     "Use a fixed value": "Использовать фиксированное значение",
     "Let the user write": "Пишет пользователь",
-    "Not available: the Channel configuration does not take reference audio.": "Недоступно: конфигурация канала не принимает эталонное аудио.",
+    "Not available: the Channel configuration takes no reference images, videos or audio.": "Недоступно: конфигурация канала не принимает эталонные изображения, видео или аудио.",
     "thousand characters": "тысяча символов",
     "Smallest value": "Наименьшее значение",
     "Largest value": "Наибольшее значение",

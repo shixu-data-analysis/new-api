@@ -11452,7 +11452,7 @@
     "Add a suggestion": "添加建议",
     "Use a fixed value": "使用固定值",
     "Let the user write": "让用户填写",
-    "Not available: the Channel configuration does not take reference audio.": "不可用：接口配置不接收参考音频。",
+    "Not available: the Channel configuration takes no reference images, videos or audio.": "不可用：接口配置不接收参考图片、视频或音频。",
     "thousand characters": "千字",
     "Smallest value": "最小值",
     "Largest value": "最大值",

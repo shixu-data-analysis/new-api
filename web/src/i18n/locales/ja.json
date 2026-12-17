@@ -11452,7 +11452,7 @@
     "Add a suggestion": "候補を追加",
     "Use a fixed value": "固定値を使う",
     "Let the user write": "ユーザーが入力",
-    "Not available: the Channel configuration does not take reference audio.": "利用不可：チャネル設定は参照音声を受け付けません。",
+    "Not available: the Channel configuration takes no reference images, videos or audio.": "利用不可：チャネル設定は参照画像・参照動画・参照音声を受け付けません。",
     "thousand characters": "1,000 文字",
     "Smallest value": "最小値",
     "Largest value": "最大値",
