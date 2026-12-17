@@ -191,3 +191,18 @@ export declare function inputSurchargeQuote(input?: {
   maxTotalDurationMs?: number;
   estimate?: boolean;
 }): InputSurchargeQuote;
+/** What ffprobe or `ffmpeg -i` reports about a media file, the input of mediaFormatOf. */
+export type MediaProbeFacts = {
+  /** The demuxer names, as ffmpeg lists them ("mov,mp4,m4a,3gp,3g2,mj2" gives six). */
+  formatNames: readonly string[];
+  /** The codec of the file's main stream of the kind: its default stream, else its first; cover art is no video stream. */
+  codec?: string;
+  /** The MP4 or QuickTime major brand the demuxer reports. */
+  majorBrand?: string;
+  /** Whether the file holds a video stream that is not cover art. */
+  hasVideo?: boolean;
+};
+export declare const MEDIA_FORMATS: Readonly<Record<CatalogMediaKind, readonly string[]>>;
+export declare const MEDIA_DEMUXERS: readonly string[];
+export declare function canonicalMediaFormat(mimeType: string): string;
+export declare function mediaFormatOf(kind: CatalogMediaKind, facts: MediaProbeFacts): string | null;

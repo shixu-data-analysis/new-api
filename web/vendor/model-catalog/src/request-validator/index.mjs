@@ -1,5 +1,5 @@
 /** Catalog-driven request validation shared by browser and server runtimes. */
-export const REQUEST_VALIDATOR_VERSION = "1.26.0";
+export const REQUEST_VALIDATOR_VERSION = "1.27.0";
 export const REQUEST_VALIDATOR_VECTORS_SHA256 = "6a7fe2e4f00ce2b8c1d13a92039751ed7107c449f07c3bf14d94ffe13b00968e";
 
 export const CatalogRequestIssueCode = Object.freeze({
@@ -473,7 +473,7 @@ function checkMedia(interaction, metadata, issues, mode, outputSeconds) {
     const rules = object(constraints[kind]);
     for (const entry of groups[kind]) {
       const details = { mediaKind: kind, ...(entry.assetId ? { assetId: entry.assetId } : { assetIndex: entry.assetIndex }) };
-      if (Array.isArray(rules.formats) && typeof entry.mimeType === "string" && !rules.formats.includes(entry.mimeType)) add(issues, CatalogRequestIssueCode.MEDIA_FORMAT_UNSUPPORTED, "mimeType", { ...details, actual: entry.mimeType, allowed: rules.formats });
+      if (Array.isArray(rules.formats) && typeof entry.mimeType === "string" && !rules.formats.some((format) => canonicalMediaFormat(format) === canonicalMediaFormat(entry.mimeType))) add(issues, CatalogRequestIssueCode.MEDIA_FORMAT_UNSUPPORTED, "mimeType", { ...details, actual: entry.mimeType, allowed: rules.formats });
       if (positiveInteger(rules.maxFileSizeBytes) && entry.fileSizeBytes > rules.maxFileSizeBytes) add(issues, CatalogRequestIssueCode.MEDIA_FILE_TOO_LARGE, "fileSizeBytes", { ...details, actual: entry.fileSizeBytes, maximum: rules.maxFileSizeBytes });
       rangeIssue(issues, CatalogRequestIssueCode.MEDIA_DURATION_OUT_OF_RANGE, "durationMs", entry.durationMs, rules, details);
       rangeIssue(issues, CatalogRequestIssueCode.MEDIA_WIDTH_OUT_OF_RANGE, "widthPx", entry.widthPx, rules, details);
@@ -1172,4 +1172,61 @@ export function inputSurchargeQuote({ surcharge, basePoints, inputAssetMetadata 
     image,
     points: ok ? ((tenthPoints + 9n) / 10n).toString() : null,
   };
+}
+
+// What a media file is, decided once for the App and Cloud (MEDIA-FORMAT-UNIFY-001): both read the same facts about a file,
+// Cloud with ffprobe and the App with `ffmpeg -i`, and pass them to mediaFormatOf, so the format the App declares for an upload
+// is the one Cloud verifies. The facts are the demuxer names, the codec of the file's main stream of the kind, the MP4 or
+// QuickTime major brand (the last `ftyp` box the demuxer read, not the first bytes of the file), and whether it holds a picture
+// stream that is not cover art.
+
+/** The formats each media kind can be, as MIME types: what mediaFormatOf returns and what a model may list in its formats. */
+export const MEDIA_FORMATS = Object.freeze({
+  image: Object.freeze(["image/png", "image/jpeg", "image/webp", "image/gif", "image/bmp", "image/tiff"]),
+  video: Object.freeze(["video/mp4", "video/quicktime", "video/webm"]),
+  audio: Object.freeze(["audio/wav", "audio/mpeg", "audio/mp4", "audio/aac", "audio/ogg", "audio/webm"]),
+});
+
+// Other names catalogs give a format of MEDIA_FORMATS.
+const MEDIA_FORMAT_ALIASES = Object.freeze({ "audio/x-wav": "audio/wav", "audio/x-m4a": "audio/mp4", "audio/m4a": "audio/mp4" });
+
+// The image demuxers: ffmpeg names a still image by its codec, as image2 when the file name has an extension and as <codec>_pipe
+// when it has none (Cloud's stored inputs).
+const IMAGE_DEMUXERS = Object.freeze(["image2", "png_pipe", "apng", "jpeg_pipe", "webp_pipe", "gif", "gif_pipe", "bmp_pipe", "tiff_pipe"]);
+// An animated PNG is a valid PNG: a reader that knows no animation shows its first frame.
+const IMAGE_CODEC_FORMATS = Object.freeze({ png: "image/png", apng: "image/png", mjpeg: "image/jpeg", webp: "image/webp", gif: "image/gif", bmp: "image/bmp", tiff: "image/tiff" });
+// WebM is Matroska holding only these codecs; any other Matroska file is not one of MEDIA_FORMATS.
+const WEBM_VIDEO_CODECS = Object.freeze(["vp8", "vp9", "av1"]);
+const WEBM_AUDIO_CODECS = Object.freeze(["opus", "vorbis"]);
+
+/**
+ * The demuxers whose files mediaFormatOf can name. Cloud lets ffprobe open no others, which also keeps playlist and descriptor
+ * demuxers (HLS, DASH, concat) from fetching the other resources a file names.
+ */
+export const MEDIA_DEMUXERS = Object.freeze([...IMAGE_DEMUXERS, "mov", "matroska", "ogg", "wav", "mp3", "aac"]);
+
+/** A format of MEDIA_FORMATS by its catalog name: lower case, with the aliases catalogs use. */
+export function canonicalMediaFormat(mimeType) {
+  const lower = String(mimeType).trim().toLowerCase();
+  return MEDIA_FORMAT_ALIASES[lower] ?? lower;
+}
+
+/** The format of a file of the kind from what ffprobe or `ffmpeg -i` reported about it; null when it is none of MEDIA_FORMATS. */
+export function mediaFormatOf(kind, facts) {
+  const names = (facts?.formatNames ?? []).map((name) => String(name).trim().toLowerCase());
+  const codec = String(facts?.codec ?? "").trim().toLowerCase();
+  if (!codec) return null;
+  const isoMedia = names.includes("mov") || names.includes("mp4");
+  if (kind === "image") return names.some((name) => IMAGE_DEMUXERS.includes(name)) ? IMAGE_CODEC_FORMATS[codec] ?? null : null;
+  if (kind === "video") {
+    if (isoMedia) return String(facts.majorBrand ?? "").trim().toLowerCase() === "qt" ? "video/quicktime" : "video/mp4";
+    return names.includes("matroska") && WEBM_VIDEO_CODECS.includes(codec) ? "video/webm" : null;
+  }
+  if (kind !== "audio" || facts.hasVideo) return null;
+  if (names.includes("wav")) return "audio/wav";
+  if (names.includes("mp3")) return "audio/mpeg";
+  if (isoMedia) return "audio/mp4";
+  if (names.includes("aac")) return "audio/aac";
+  if (names.includes("matroska")) return WEBM_AUDIO_CODECS.includes(codec) ? "audio/webm" : null;
+  return names.includes("ogg") ? "audio/ogg" : null;
 }
