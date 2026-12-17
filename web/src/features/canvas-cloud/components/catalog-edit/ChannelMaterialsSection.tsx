@@ -16,11 +16,12 @@ import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Textarea } from '@/components/ui/textarea'
 
-import type {
-  BodyName,
-  ChannelDraft,
-  MaterialKind,
-  Slot,
+import {
+  MODE_MATERIALS,
+  type BodyName,
+  type ChannelDraft,
+  type MaterialKind,
+  type Slot,
 } from '../../catalog-channel-draft'
 import {
   composeSegments,
@@ -810,8 +811,11 @@ function ExpressionEditor(props: {
       })
     )
   const single = singleMaterialOf(props.draft.capability)
-  const imageView = single === 'reference'
-  // A part of the one material such a Channel takes is sent in its named mode; on video, among all references.
+  // Images are frames too only on a type with frames; on audio (SEED-AUDIO-001) they are reference images.
+  const takesFrames = (MODE_MATERIALS[props.draft.capability] ?? []).includes(
+    'first'
+  )
+  // A part of the one material such a Channel takes is sent in its named mode; otherwise among all references.
   const modeOfPart = (kind: MaterialKind) =>
     (single === kind && singleMaterialTexts(t)[kind]?.mode) ||
     t('All references')
@@ -822,10 +826,10 @@ function ExpressionEditor(props: {
     last: [t('Last frame part'), t('First and last frames')],
     reference: [t('Reference image part'), modeOfPart('reference')],
     images: [
-      imageView ? t('Reference image part') : t('Image part'),
-      imageView
-        ? t('With reference images')
-        : t('First frame, first and last frames, all references'),
+      takesFrames ? t('Image part') : t('Reference image part'),
+      takesFrames
+        ? t('First frame, first and last frames, all references')
+        : modeOfPart('reference'),
     ],
     video: [t('Reference video part'), t('All references')],
     audio: [t('Reference audio part'), modeOfPart('audio')],
@@ -944,7 +948,11 @@ function ExpressionEditor(props: {
 /** Grouped by what the administrator does: change what was generated, take a value, combine. Roles come from this Channel. */
 function ExpressionHelp(props: { draft: ChannelDraft }) {
   const { t } = useTranslation()
-  const frames = props.draft.capability === 'video.generate'
+  const materials = MODE_MATERIALS[props.draft.capability] ?? []
+  const frames = materials.includes('first')
+  // An audio Channel takes reference videos and audio as a video one does (SEED-AUDIO-001).
+  const videoOrAudio =
+    materials.includes('video') || materials.includes('audio')
   const role = (key: string, fallback: string) =>
     props.draft.roleMap[key] || fallback
   const pick = (name: string, roleName: string) =>
@@ -977,7 +985,7 @@ function ExpressionHelp(props: { draft: ChannelDraft }) {
       t('Every reference image address'),
       pick('mediaUrlsByRole', role('image-reference', 'reference_image')),
     ],
-    ...(frames
+    ...(videoOrAudio
       ? [
           [
             t('Reference videos and audio'),

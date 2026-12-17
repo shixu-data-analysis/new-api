@@ -163,13 +163,6 @@ const MODE_SAMPLE: Record<MediaMode, SampleKind> = {
   frames: 'frames',
   reference: 'omni',
 }
-const SINGLE_SAMPLE: Record<MaterialKind, SampleKind> = {
-  first: 'first',
-  last: 'last',
-  reference: 'reference',
-  video: 'video',
-  audio: 'audio',
-}
 // Executor media-delivery.ts sets url, file or data on a reference, so the field has to read the same one.
 // A request sent only with images reads every image whether or not it is picked, so it has a source of its own.
 const LIST_SOURCES = {
@@ -441,7 +434,8 @@ export function materialsOf(x: ChannelDraft, body: BodyName) {
   }
   const modeSample = (mode: MediaMode): SampleKind => {
     if (mode !== 'reference') return MODE_SAMPLE[mode]
-    if (singleMaterial) return SINGLE_SAMPLE[singleMaterial]
+    // A material's sample is named after it.
+    if (singleMaterial) return singleMaterial
     return textBodyWithImagesElsewhere ? 'videoAudio' : MODE_SAMPLE[mode]
   }
   // A reference mode takes any of its materials, alone or together; the other modes take theirs all at once.
