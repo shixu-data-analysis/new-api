@@ -712,9 +712,8 @@ export interface CanvasAdminModelNewsItem {
   suppressed: boolean
 }
 
-export interface CanvasAdminModelNewsList {
+export interface CanvasAdminModelNewsList extends CanvasPage<CanvasAdminModelNewsItem> {
   visibleDays: number
-  items: CanvasAdminModelNewsItem[]
 }
 
 export interface CanvasAnnouncementInput {

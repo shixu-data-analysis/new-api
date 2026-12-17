@@ -17,14 +17,11 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import type { ColumnDef } from '@tanstack/react-table'
+import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
-import {
-  StaticDataTable,
-  type StaticDataTableColumn,
-} from '@/components/data-table'
-import { Button } from '@/components/ui/button'
 import { Switch } from '@/components/ui/switch'
 
 import {
@@ -35,142 +32,144 @@ import {
 import { formatCanvasDateTimeMinutes } from '../formatters'
 import { pointsUnitKey } from '../lib/billing-unit-labels'
 import { tokenRateKeyName, tokenRateKeyOrder } from '../lib/token-rate-summary'
+import { pricingScopeLabel } from '../pricing-scope-label'
 import type {
   CanvasAdminModelNewsItem,
   CanvasAdminModelNewsList,
   CanvasModelNewsPrice,
 } from '../types'
-import { canvasStaticColumnWidth } from './canvas-table-layout'
+import { useServerTableState } from '../use-server-table-state'
+import { CANVAS_COLUMN_SIZES } from './canvas-table-layout'
+import { CanvasServerTable } from './CanvasServerTable'
 
 type Translate = (value: string, options?: Record<string, unknown>) => string
 
 // MODEL-NEWS-001 (Cloud docs/plans/model-news-001-spec.zh-CN.md §5): the 模型动态 tab of 系统公告. It lists what Cloud
-// recorded in the last 14 days, for every price group, and each model's 客户端提示 switch; turning it off keeps the
-// model's news, past and future, from customers (test channels and -deal copies).
+// recorded in the last 14 days, for every price group, a page at a time (one repricing writes a row per spec and price
+// group), and each model's 客户端提示 switch; turning it off keeps the model's news, past and future, from customers
+// (test channels and -deal copies).
 export function AdminModelNews() {
   const { t } = useTranslation()
+  const table = useServerTableState<'time'>('time')
+  const query = { page: table.query.page, pageSize: table.query.pageSize }
   const news = useQuery({
-    queryKey: modelNewsQueryKeys.all,
-    queryFn: ({ signal }) => getCanvasAdminModelNews(signal),
+    queryKey: [...modelNewsQueryKeys.all, query],
+    queryFn: ({ signal }) => getCanvasAdminModelNews(query, signal),
   })
   const visibleDays = news.data?.visibleDays ?? 14
-  const columns: StaticDataTableColumn<CanvasAdminModelNewsItem>[] = [
-    {
-      id: 'time',
-      header: t('Time'),
-      className: canvasStaticColumnWidth.standard,
-      cellClassName: 'text-muted-foreground tabular-nums',
-      cell: (item) => formatCanvasDateTimeMinutes(item.occurredAt),
-    },
-    {
-      id: 'type',
-      header: t('Type'),
-      className: canvasStaticColumnWidth.compact,
-      cell: (item) =>
-        t(item.kind === 'NEW_MODEL' ? 'New model' : 'Price change'),
-    },
-    {
-      id: 'model',
-      header: t('Model'),
-      className: canvasStaticColumnWidth.wide,
-      cellClassName: 'whitespace-normal',
-      cell: (item) => (
-        <div className='grid gap-0.5'>
-          <span className='font-medium break-words'>{item.displayName}</span>
-          <span className='text-muted-foreground font-mono text-xs break-all'>
-            {item.modelKey}
+  const rows = useMemo(() => news.data?.items ?? [], [news.data])
+  const columns = useMemo<ColumnDef<CanvasAdminModelNewsItem, unknown>[]>(
+    () => [
+      {
+        id: 'time',
+        enableSorting: false,
+        enableHiding: false,
+        header: () => t('Time'),
+        cell: ({ row }) => (
+          <span className='text-muted-foreground tabular-nums'>
+            {formatCanvasDateTimeMinutes(row.original.occurredAt)}
           </span>
-        </div>
-      ),
-    },
-    {
-      id: 'specification',
-      header: t('Specification'),
-      className: canvasStaticColumnWidth.standard,
-      cellClassName: 'whitespace-normal',
-      cell: (item) => specificationOf(item, t),
-    },
-    {
-      id: 'price-group',
-      header: t('Price group'),
-      className: canvasStaticColumnWidth.standard,
-      cellClassName: 'whitespace-normal',
-      cell: (item) => item.priceGroupName,
-    },
-    {
-      id: 'price-change',
-      header: t('Price change'),
-      className: canvasStaticColumnWidth.detail,
-      cellClassName: 'whitespace-normal',
-      cell: (item) => <PriceChange item={item} />,
-    },
-    {
-      id: 'client-prompt',
-      header: t('Client prompt'),
-      className: canvasStaticColumnWidth.compact,
-      cell: (item) => <ClientPromptSwitch item={item} />,
-    },
-  ]
+        ),
+        meta: { label: t('Time') },
+      },
+      {
+        id: 'type',
+        enableSorting: false,
+        header: () => t('Type'),
+        cell: ({ row }) =>
+          t(row.original.kind === 'NEW_MODEL' ? 'New model' : 'Price change'),
+        meta: { label: t('Type') },
+      },
+      {
+        id: 'model',
+        enableSorting: false,
+        enableHiding: false,
+        header: () => t('Model'),
+        cell: ({ row }) => (
+          <div className='grid min-w-0 gap-0.5 whitespace-normal'>
+            <span className='font-medium break-words'>
+              {row.original.displayName}
+            </span>
+            <span className='text-muted-foreground font-mono text-xs break-all'>
+              {row.original.modelKey}
+            </span>
+          </div>
+        ),
+        meta: { label: t('Model') },
+      },
+      {
+        id: 'specification',
+        enableSorting: false,
+        header: () => t('Specification'),
+        cell: ({ row }) => (
+          <span className='whitespace-normal'>
+            {row.original.combinationKey === null
+              ? '—'
+              : pricingScopeLabel(
+                  {
+                    key: row.original.combinationKey,
+                    parameters: row.original.parameters ?? {},
+                  },
+                  t
+                )}
+          </span>
+        ),
+        meta: { label: t('Specification') },
+      },
+      {
+        id: 'price-group',
+        enableSorting: false,
+        header: () => t('Price group'),
+        cell: ({ row }) => (
+          <span className='whitespace-normal'>
+            {row.original.priceGroupName}
+          </span>
+        ),
+        meta: { label: t('Price group') },
+      },
+      {
+        id: 'price-change',
+        enableSorting: false,
+        size: CANVAS_COLUMN_SIZES.detail,
+        header: () => t('Price change'),
+        cell: ({ row }) => <PriceChange item={row.original} />,
+        meta: { label: t('Price change') },
+      },
+      {
+        id: 'client-prompt',
+        enableSorting: false,
+        enableHiding: false,
+        size: CANVAS_COLUMN_SIZES.compact,
+        header: () => t('Client prompt'),
+        cell: ({ row }) => <ClientPromptSwitch item={row.original} />,
+        meta: { label: t('Client prompt') },
+      },
+    ],
+    [t]
+  )
   return (
     <div className='space-y-3'>
       <p className='text-muted-foreground text-sm'>
         {t(
-          'New models and price changes of the last {{days}} days, as customers see them in the model news dialog. Turn off a model’s client prompt to keep its news from customers.',
+          'New models and price changes recorded in the last {{days}} days, one row per price group and change. Turn off a model’s client prompt to keep its news from customers.',
           { days: visibleDays }
         )}
       </p>
-      {/* Bounded: Cloud keeps 14 days of news. */}
-      <StaticDataTable
+      <CanvasServerTable
+        data={rows}
         columns={columns}
-        data={news.data?.items ?? []}
-        getRowKey={(item) => item.id}
-        containerProps={{
-          tabIndex: 0,
-          role: 'region',
-          'aria-label': t('Model news'),
-        }}
-        emptyContent={
-          <ModelNewsEmpty
-            failed={news.isError}
-            loading={news.isPending}
-            visibleDays={visibleDays}
-            onRetry={() => void news.refetch()}
-          />
-        }
+        total={news.data?.total ?? 0}
+        state={table}
+        loading={news.isPending || news.isFetching}
+        error={news.isError}
+        onRetry={() => void news.refetch()}
+        emptyTitle={t('No model news in the last {{days}} days.', {
+          days: visibleDays,
+        })}
+        getRowId={(row) => row.id}
       />
     </div>
   )
-}
-
-/** The table's empty row: loading, a failed load with a retry, or no news in the visible days. */
-function ModelNewsEmpty(props: {
-  failed: boolean
-  loading: boolean
-  visibleDays: number
-  onRetry: () => void
-}) {
-  const { t } = useTranslation()
-  if (props.failed) {
-    return (
-      <span className='inline-flex items-center gap-2'>
-        {t('Unable to load. Please try again.')}
-        <Button size='sm' variant='outline' onClick={props.onRetry}>
-          {t('Retry')}
-        </Button>
-      </span>
-    )
-  }
-  if (props.loading) return t('Loading...')
-  return t('No model news in the last {{days}} days.', {
-    days: props.visibleDays,
-  })
-}
-
-function specificationOf(item: CanvasAdminModelNewsItem, t: Translate) {
-  if (item.kind === 'NEW_MODEL') return '—'
-  if (!item.parameters) return item.combinationKey ?? '—'
-  const values = Object.values(item.parameters).map(String)
-  return values.length ? values.join(' · ') : t('Default')
 }
 
 /** "35 → 30 积分／次"; a Token price one line per changed rate; a unit change both units. */
@@ -188,7 +187,8 @@ function PriceChange(props: { item: CanvasAdminModelNewsItem }) {
           {line.label ? (
             <span className='text-muted-foreground'>{line.label}: </span>
           ) : null}
-          <s className='text-muted-foreground'>{line.from}</s>
+          {/* Not struck through: a strike is for limited-time specials, and a price change is no promotion. */}
+          <span className='text-muted-foreground'>{line.from}</span>
           {' → '}
           <span className='font-medium'>{line.to}</span>
         </span>
@@ -255,9 +255,9 @@ function ClientPromptSwitch(props: { item: CanvasAdminModelNewsItem }) {
     mutationFn: (suppressed: boolean) =>
       setCanvasModelNewsSuppressed(props.item.modelKey, suppressed),
     onSuccess: (result) => {
-      // The switch belongs to the model: every row of the model follows it.
-      queryClient.setQueryData<CanvasAdminModelNewsList>(
-        modelNewsQueryKeys.all,
+      // The switch belongs to the model: every row of the model, on every loaded page, follows it.
+      queryClient.setQueriesData<CanvasAdminModelNewsList>(
+        { queryKey: modelNewsQueryKeys.all },
         (list) =>
           list && {
             ...list,
@@ -274,8 +274,9 @@ function ClientPromptSwitch(props: { item: CanvasAdminModelNewsItem }) {
   })
   return (
     <Switch
-      aria-label={t('Client prompt for {{name}}', {
+      aria-label={t('Client prompt for {{name}} ({{key}})', {
         name: props.item.displayName,
+        key: props.item.modelKey,
       })}
       checked={!props.item.suppressed}
       disabled={save.isPending}

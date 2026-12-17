@@ -380,10 +380,12 @@ export const modelNewsQueryKeys = {
 }
 
 export async function getCanvasAdminModelNews(
+  query: { page: number; pageSize: number },
   signal?: AbortSignal
 ): Promise<CanvasAdminModelNewsList> {
   return (
     await api.get<CanvasAdminModelNewsList>(`${webBase}/admin/model-news`, {
+      params: query,
       signal,
     })
   ).data

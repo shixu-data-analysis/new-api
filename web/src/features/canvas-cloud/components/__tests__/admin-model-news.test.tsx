@@ -109,6 +109,9 @@ describe('Canvas model news admin', () => {
     await i18next.changeLanguage('en')
     apiMocks.getCanvasAdminModelNews.mockResolvedValue({
       visibleDays: 14,
+      page: 1,
+      pageSize: 20,
+      total: 3,
       items: [newModel, priceChange, tokenChange],
     })
     apiMocks.setCanvasModelNewsSuppressed.mockResolvedValue({
@@ -117,11 +120,16 @@ describe('Canvas model news admin', () => {
     })
   })
 
-  it('lists the news with the specification, price group and price change', async () => {
+  it('lists a page of the news with the specification, price group and price change', async () => {
     renderPage()
-    const region = await screen.findByRole('region', { name: 'Model news' })
-    await within(region).findByText('DeepSeek')
-    const rows = within(region).getAllByRole('row').slice(1)
+    await screen.findByText('DeepSeek')
+    expect(apiMocks.getCanvasAdminModelNews).toHaveBeenCalledWith(
+      { page: 1, pageSize: 20 },
+      expect.anything()
+    )
+    const rows = screen
+      .getAllByRole('row')
+      .filter((row) => within(row).queryAllByRole('cell').length > 0)
     expect(rows).toHaveLength(3)
     const [first, second, third] = rows as [
       HTMLElement,
@@ -130,19 +138,20 @@ describe('Canvas model news admin', () => {
     ]
     expect(within(first).getByText('New model')).toBeTruthy()
     expect(within(second).getByText('Price change')).toBeTruthy()
-    expect(within(second).getByText('720p')).toBeTruthy()
+    expect(within(second).getByText('Quality: 720p')).toBeTruthy()
     expect(within(second).getByText('Default group')).toBeTruthy()
     expect(second.textContent).toContain('35 → 30 points per request')
+    expect(second.querySelector('s')).toBeNull()
     // A Token price lists only the rates that changed; "2" and "2.0" are one rate.
     expect(third.textContent).toContain('Output: 6 → 8')
     expect(third.textContent).not.toContain('Input:')
-    expect(within(third).getByText('Default')).toBeTruthy()
+    expect(within(third).getByText('Default scope')).toBeTruthy()
   })
 
   it('turns a model’s client prompt off for every row of the model', async () => {
     renderPage()
     const switches = await screen.findAllByRole('switch', {
-      name: 'Client prompt for Seedance 2.0 Deal',
+      name: 'Client prompt for Seedance 2.0 Deal (seedance-2-deal)',
     })
     expect(switches).toHaveLength(2)
     expect(
@@ -159,14 +168,14 @@ describe('Canvas model news admin', () => {
       expect(
         screen
           .getAllByRole('switch', {
-            name: 'Client prompt for Seedance 2.0 Deal',
+            name: 'Client prompt for Seedance 2.0 Deal (seedance-2-deal)',
           })
           .every((item) => item.getAttribute('aria-checked') === 'false')
       ).toBe(true)
     )
     expect(
       screen
-        .getByRole('switch', { name: 'Client prompt for DeepSeek' })
+        .getByRole('switch', { name: 'Client prompt for DeepSeek (deepseek)' })
         .getAttribute('aria-checked')
     ).toBe('true')
   })
@@ -174,6 +183,9 @@ describe('Canvas model news admin', () => {
   it('says when there is no news and offers a retry when loading fails', async () => {
     apiMocks.getCanvasAdminModelNews.mockResolvedValueOnce({
       visibleDays: 14,
+      page: 1,
+      pageSize: 20,
+      total: 0,
       items: [],
     })
     renderPage()
