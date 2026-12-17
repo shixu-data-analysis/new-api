@@ -44,6 +44,13 @@ import { CanvasServerTable } from './CanvasServerTable'
 
 type Translate = (value: string, options?: Record<string, unknown>) => string
 
+const MODEL_NEWS_KIND_LABELS: Record<CanvasAdminModelNewsItem['kind'], string> =
+  {
+    NEW_MODEL: 'New model',
+    NEW_SPEC: 'New specification',
+    PRICE_CHANGE: 'Price change',
+  }
+
 // MODEL-NEWS-001 (Cloud docs/plans/model-news-001-spec.zh-CN.md §5): the 模型动态 tab of 系统公告. It lists what Cloud
 // recorded in the last 14 days, for every price group, a page at a time (one repricing writes a row per spec and price
 // group), and each model's 客户端提示 switch; turning it off keeps the model's news, past and future, from customers
@@ -76,8 +83,7 @@ export function AdminModelNews() {
         id: 'type',
         enableSorting: false,
         header: () => t('Type'),
-        cell: ({ row }) =>
-          t(row.original.kind === 'NEW_MODEL' ? 'New model' : 'Price change'),
+        cell: ({ row }) => t(MODEL_NEWS_KIND_LABELS[row.original.kind]),
         meta: { label: t('Type') },
       },
       {
@@ -128,12 +134,12 @@ export function AdminModelNews() {
         meta: { label: t('Price group') },
       },
       {
-        id: 'price-change',
+        id: 'price',
         enableSorting: false,
         size: CANVAS_COLUMN_SIZES.detail,
-        header: () => t('Price change'),
-        cell: ({ row }) => <PriceChange item={row.original} />,
-        meta: { label: t('Price change') },
+        header: () => t('Price'),
+        cell: ({ row }) => <NewsPrice item={row.original} />,
+        meta: { label: t('Price') },
       },
       {
         id: 'client-prompt',
@@ -151,7 +157,7 @@ export function AdminModelNews() {
     <div className='space-y-3'>
       <p className='text-muted-foreground text-sm'>
         {t(
-          'New models and price changes recorded in the last {{days}} days, one row per price group and change. Turn off a model’s client prompt to keep its news from customers.',
+          'New models, new specifications and price changes recorded in the last {{days}} days, one row per price group and change. Turn off a model’s client prompt to keep its news from customers.',
           { days: visibleDays }
         )}
       </p>
@@ -172,12 +178,18 @@ export function AdminModelNews() {
   )
 }
 
-/** "35 → 30 积分／次"; a Token price one line per changed rate; a unit change both units. */
-function PriceChange(props: { item: CanvasAdminModelNewsItem }) {
+/**
+ * A price change "35 → 30 积分／次" (a Token price one line per changed rate, a unit change both units); a new
+ * specification its price when it was detected; nothing for a new model.
+ */
+function NewsPrice(props: { item: CanvasAdminModelNewsItem }) {
   const { t } = useTranslation()
   const { previousPrice: previous, currentPrice: current } = props.item
-  if (!previous || !current) {
+  if (!current) {
     return <span className='text-muted-foreground'>—</span>
+  }
+  if (!previous) {
+    return <span className='tabular-nums'>{priceSummary(current, t)}</span>
   }
   const lines = priceChangeLines(previous, current, t)
   return (
@@ -202,8 +214,6 @@ function priceChangeLines(
   current: CanvasModelNewsPrice,
   t: Translate
 ): Array<{ key: string; label: string; from: string; to: string }> {
-  const amount = (price: CanvasModelNewsPrice, value: string) =>
-    `${value} ${t(pointsUnitKey(price.billingUnit))}`
   if (
     previous.billingUnit === current.billingUnit &&
     previous.tokenRates &&
@@ -221,19 +231,8 @@ function priceChangeLines(
         key,
         label: tokenRateKeyName(key, priced, t),
         from: before[key] ?? '—',
-        to: amount(current, after[key] ?? '—'),
+        to: priceAmount(current, after[key] ?? '—', t),
       }))
-  }
-  const summary = (price: CanvasModelNewsPrice) => {
-    const rates = price.tokenRates
-    if (!rates) return amount(price, price.points ?? '—')
-    const priced = tokenRateKeyOrder(Object.keys(rates))
-    return amount(
-      price,
-      priced
-        .map((key) => `${tokenRateKeyName(key, priced, t)} ${rates[key]}`)
-        .join(' · ')
-    )
   }
   return [
     {
@@ -242,10 +241,28 @@ function priceChangeLines(
       from:
         previous.billingUnit === current.billingUnit
           ? (previous.points ?? '—')
-          : summary(previous),
-      to: summary(current),
+          : priceSummary(previous, t),
+      to: priceSummary(current, t),
     },
   ]
+}
+
+function priceAmount(price: CanvasModelNewsPrice, value: string, t: Translate) {
+  return `${value} ${t(pointsUnitKey(price.billingUnit))}`
+}
+
+/** A whole price: its points, or every Token rate by category. */
+function priceSummary(price: CanvasModelNewsPrice, t: Translate) {
+  const rates = price.tokenRates
+  if (!rates) return priceAmount(price, price.points ?? '—', t)
+  const priced = tokenRateKeyOrder(Object.keys(rates))
+  return priceAmount(
+    price,
+    priced
+      .map((key) => `${tokenRateKeyName(key, priced, t)} ${rates[key]}`)
+      .join(' · '),
+    t
+  )
 }
 
 function ClientPromptSwitch(props: { item: CanvasAdminModelNewsItem }) {

@@ -698,7 +698,7 @@ export interface CanvasModelNewsPrice {
 
 export interface CanvasAdminModelNewsItem {
   id: string
-  kind: 'NEW_MODEL' | 'PRICE_CHANGE'
+  kind: 'NEW_MODEL' | 'NEW_SPEC' | 'PRICE_CHANGE'
   modelKey: string
   displayName: string
   combinationKey: string | null
@@ -706,6 +706,7 @@ export interface CanvasAdminModelNewsItem {
   parameters: Record<string, unknown> | null
   priceGroupName: string
   previousPrice: CanvasModelNewsPrice | null
+  /** The price after a price change, or a new specification's price when it was detected. */
   currentPrice: CanvasModelNewsPrice | null
   occurredAt: string
   /** The model's 客户端提示 is off: customers get none of its news. */

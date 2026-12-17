@@ -3403,7 +3403,7 @@
     "Client prompt turned off": "Client prompt turned off",
     "Change the model news client prompt": "Change the model news client prompt",
     "No model news in the last {{days}} days.": "No model news in the last {{days}} days.",
-    "New models and price changes recorded in the last {{days}} days, one row per price group and change. Turn off a model’s client prompt to keep its news from customers.": "New models and price changes recorded in the last {{days}} days, one row per price group and change. Turn off a model’s client prompt to keep its news from customers.",
+    "New models, new specifications and price changes recorded in the last {{days}} days, one row per price group and change. Turn off a model’s client prompt to keep its news from customers.": "New models, new specifications and price changes recorded in the last {{days}} days, one row per price group and change. Turn off a model’s client prompt to keep its news from customers.",
     "New Models ({{count}})": "New Models ({{count}})",
     "New name will be:": "New name will be:",
     "New password": "New password",

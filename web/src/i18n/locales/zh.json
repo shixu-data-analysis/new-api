@@ -3403,7 +3403,7 @@
     "Client prompt turned off": "关闭客户端提示",
     "Change the model news client prompt": "修改模型动态的客户端提示",
     "No model news in the last {{days}} days.": "最近 {{days}} 天没有模型动态。",
-    "New models and price changes recorded in the last {{days}} days, one row per price group and change. Turn off a model’s client prompt to keep its news from customers.": "最近 {{days}} 天记录的新模型和调价，每个价格方案的每次变化一行。关闭某个模型的客户端提示后，客户不会看到它的动态。",
+    "New models, new specifications and price changes recorded in the last {{days}} days, one row per price group and change. Turn off a model’s client prompt to keep its news from customers.": "最近 {{days}} 天记录的新模型、新规格和调价，每个价格方案的每次变化一行。关闭某个模型的客户端提示后，客户不会看到它的动态。",
     "New Models ({{count}})": "新模型 ({{count}})",
     "New name will be:": "新名称将是：",
     "New password": "新密码",

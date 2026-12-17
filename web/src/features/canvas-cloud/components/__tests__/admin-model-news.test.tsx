@@ -88,6 +88,22 @@ const tokenChange = {
   },
 }
 
+const newSpec = {
+  ...newModel,
+  id: 'e-0',
+  kind: 'NEW_SPEC' as const,
+  modelKey: 'kling-3',
+  displayName: 'Kling 3',
+  combinationKey: 'quality=4k',
+  parameters: { quality: '4k' },
+  currentPrice: {
+    billingUnit: 'REQUEST' as const,
+    points: '60',
+    tokenRates: null,
+  },
+  occurredAt: '2026-12-14T02:00:00.000Z',
+}
+
 function renderPage() {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
@@ -111,8 +127,8 @@ describe('Canvas model news admin', () => {
       visibleDays: 14,
       page: 1,
       pageSize: 20,
-      total: 3,
-      items: [newModel, priceChange, tokenChange],
+      total: 4,
+      items: [newModel, priceChange, tokenChange, newSpec],
     })
     apiMocks.setCanvasModelNewsSuppressed.mockResolvedValue({
       modelKey: 'seedance-2-deal',
@@ -120,7 +136,7 @@ describe('Canvas model news admin', () => {
     })
   })
 
-  it('lists a page of the news with the specification, price group and price change', async () => {
+  it('lists a page of the news with the specification, price group and price', async () => {
     renderPage()
     await screen.findByText('DeepSeek')
     expect(apiMocks.getCanvasAdminModelNews).toHaveBeenCalledWith(
@@ -130,8 +146,9 @@ describe('Canvas model news admin', () => {
     const rows = screen
       .getAllByRole('row')
       .filter((row) => within(row).queryAllByRole('cell').length > 0)
-    expect(rows).toHaveLength(3)
-    const [first, second, third] = rows as [
+    expect(rows).toHaveLength(4)
+    const [first, second, third, fourth] = rows as [
+      HTMLElement,
       HTMLElement,
       HTMLElement,
       HTMLElement,
@@ -146,6 +163,9 @@ describe('Canvas model news admin', () => {
     expect(third.textContent).toContain('Output: 6 → 8')
     expect(third.textContent).not.toContain('Input:')
     expect(within(third).getByText('Default scope')).toBeTruthy()
+    // A new specification shows its price when it was detected.
+    expect(within(fourth).getByText('New specification')).toBeTruthy()
+    expect(within(fourth).getByText('60 points per request')).toBeTruthy()
   })
 
   it('turns a model’s client prompt off for every row of the model', async () => {
