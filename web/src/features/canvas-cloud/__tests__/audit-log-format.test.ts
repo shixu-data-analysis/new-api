@@ -125,6 +125,17 @@ describe('operation log value names', () => {
     })
   })
 
+  it('shows a webhook host as stored, and an unset one as not set', () => {
+    expect(
+      rows(
+        event('support.settings.updated', {
+          previousWebhookHost: 'NONE',
+          webhookHost: 'open.feishu.cn',
+        })
+      )
+    ).toMatchObject({ 'Webhook 主机': '未设置 → open.feishu.cn' })
+  })
+
   it('shows the changed support working hours as stored', () => {
     expect(
       rows(

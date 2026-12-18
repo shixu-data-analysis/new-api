@@ -63,6 +63,8 @@ type FieldKind =
   | 'time'
   | 'bool'
   | 'enum'
+  /** A host name as stored, or NONE when no address was set. */
+  | 'host'
   | 'count'
   | 'customer'
   | 'agent'
@@ -633,7 +635,7 @@ const SPECS: Record<string, ActionSpec> = {
         key: 'webhookHost',
         previous: 'previousWebhookHost',
         label: 'Webhook host',
-        kind: 'enum',
+        kind: 'host',
       },
       {
         key: 'webhookReplaced',
@@ -1655,14 +1657,12 @@ const ENUM_LABEL_KEYS: Record<string, Record<string, string>> = {
     SLACK: 'Slack',
     JSON: 'Generic JSON',
   },
-  webhookHost: { NONE: 'Not set' },
   eventId: {
     ...NOTIFICATION_EVENT_NAME_LABELS,
     'notification.test': 'Test message',
   },
   addressType: NOTIFICATION_ADDRESS_TYPE_LABELS,
   failure: NOTIFICATION_FAILURE_LABELS,
-  previousWebhookHost: { NONE: 'Not set' },
   executionStatus: executionLabels,
   previousExecutionStatus: executionLabels,
   customerBillingStatus: billingLabels,
@@ -1921,6 +1921,8 @@ function formatValue(
       return value === true || value === 'true' ? t('Yes') : t('No')
     case 'enum':
       return enumText(field.key, value, t)
+    case 'host':
+      return value === 'NONE' ? t('Not set') : String(value)
     case 'checkReason':
       return connectionCheckReason(String(value), t)
     case 'count':
