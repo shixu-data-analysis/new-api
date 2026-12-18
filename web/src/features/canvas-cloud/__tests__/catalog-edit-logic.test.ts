@@ -448,6 +448,32 @@ describe('followSelections', () => {
     ).toEqual(ordered)
   })
 
+  it('brings back a rule without lengths the model no longer offers in that form', () => {
+    const published = model({ qualities: ['720P', '1080P'], ratios: [] })
+    Object.assign(published.release.publicInteraction.paramSchema, {
+      durationRange: { min: 5, max: 15, step: 1 },
+      rules: [
+        {
+          when: { quality: ['1080P'] },
+          set: { aspectRatios: ['16:9'], durationRange: { max: 12 } },
+        },
+      ],
+    })
+    // 1080P taken out, then the lengths changed to fixed choices.
+    const edited = model({ qualities: ['720P'], ratios: [] })
+    Object.assign(edited.release.publicInteraction.paramSchema, {
+      durations: [5, 10, 15],
+    })
+    const again = structuredClone(edited)
+    again.release.publicInteraction.paramSchema.qualities = ['720P', '1080P']
+    expect(
+      run(edited, again, published).model.release.publicInteraction.paramSchema
+        .rules
+    ).toEqual([
+      { when: { quality: ['1080P'] }, set: { aspectRatios: ['16:9'] } },
+    ])
+  })
+
   it('moves the default off a removed resolution and back when it returns', () => {
     const base = model({ qualities: ['1K', '2K'], ratios: [], quality: '2K' })
     const removed = run(

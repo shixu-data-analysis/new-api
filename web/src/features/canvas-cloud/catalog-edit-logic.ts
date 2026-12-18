@@ -231,12 +231,20 @@ export function rulesWithoutLengths(
   rules: ParamRule[] | undefined
 ): ParamRule[] | undefined {
   const kept = (rules ?? [])
-    .map((rule) => {
-      const { durationRange: _range, durations: _durations, ...set } = rule.set
-      return { ...rule, set }
-    })
+    .map(ruleWithoutLengths)
     .filter((rule) => Object.keys(rule.set).length > 0)
   return kept.length ? kept : undefined
+}
+
+function ruleWithoutLengths(rule: ParamRule): ParamRule {
+  const { durationRange: _range, durations: _durations, ...set } = rule.set
+  return { ...rule, set }
+}
+
+// How a model offers lengths: fixed choices, a range, or none. Rule lengths only fit the model's own form.
+function lengthForm(schema: Record<string, unknown> | undefined) {
+  if (Array.isArray(schema?.durations)) return 'durations'
+  return schema?.durationRange ? 'durationRange' : 'none'
 }
 
 // What a resolution is offered under each mode by these rules on this schema.
@@ -254,21 +262,24 @@ function resolutionChoices(
 
 // A resolution selected again gets back the published rules that named it, for that resolution only, at their
 // published places; into a rule with the same modes and changes when that gives it the same choices. The other
-// resolutions keep what they offer (design 7.6-6, CATALOG-PARAM-RULES-001).
+// resolutions keep what they offer. A rule's lengths come back only while the model offers lengths as it did when
+// published (design 7.6-6, CATALOG-PARAM-RULES-001).
 function withPublishedResolutionRules(
   schema: Record<string, unknown>,
   rules: ParamRule[],
-  published: unknown,
+  published: Record<string, unknown> | undefined,
   returned: string[],
   qualities: string[]
 ): ParamRule[] {
-  if (!returned.length || !Array.isArray(published)) return rules
+  if (!returned.length || !Array.isArray(published?.rules)) return rules
+  const lengthsFit = lengthForm(published) === lengthForm(schema)
   let next = rules
-  ;(published as ParamRule[]).forEach((rule, index) => {
+  ;(published.rules as ParamRule[]).forEach((publishedRule, index) => {
+    const rule = lengthsFit ? publishedRule : ruleWithoutLengths(publishedRule)
     const back = (rule.when.quality ?? []).filter((quality) =>
       returned.includes(quality)
     )
-    if (!back.length) return
+    if (!back.length || !Object.keys(rule.set).length) return
     const inserted = [...next]
     inserted.splice(Math.min(index, next.length), 0, {
       ...structuredClone(rule),
@@ -364,7 +375,7 @@ export function followSelections(
     const rules = withPublishedResolutionRules(
       schema,
       kept,
-      baseInteraction?.paramSchema.rules,
+      baseInteraction?.paramSchema,
       qualities.filter((quality) => !previousQualities.includes(quality)),
       qualities
     )
