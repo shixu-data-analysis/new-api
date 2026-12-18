@@ -1713,7 +1713,7 @@ export interface AuditDetailRow {
   diagnostic?: AuditPreflightDiagnostic
 }
 
-// 购买提示 contact: how the clients offer it (RECHARGE-FEE-NOTICE-001).
+// The recharge contact's kind, shared by 购买提示 (RECHARGE-FEE-NOTICE-001) history and 充值档位 (RECHARGE-TIERS-001).
 const CONTACT_KIND_LABEL_KEYS: Record<string, string> = {
   link: 'Link',
   text: 'Number or text',
