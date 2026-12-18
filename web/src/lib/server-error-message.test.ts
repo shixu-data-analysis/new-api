@@ -20,6 +20,7 @@ import { describe, expect, test } from 'vitest'
 
 import {
   getModelPricingServerErrorMessageKey,
+  getServerErrorField,
   getServerErrorMessageKey,
 } from './server-error-message'
 
@@ -38,6 +39,20 @@ describe('server error message mapping', () => {
 
     expect(message ?? '').toMatch(/rolling window/)
     expect(getServerErrorMessageKey({ code: 'UNKNOWN_CODE' })).toBe(null)
+  })
+
+  test('reads the field a validation error names', () => {
+    expect(
+      getServerErrorField({
+        response: {
+          data: { code: 'VALIDATION_FAILED', details: { field: 'note' } },
+        },
+      })
+    ).toBe('note')
+    expect(getServerErrorField({ response: { data: { code: 'X' } } })).toBe(
+      null
+    )
+    expect(getServerErrorField(new Error('network'))).toBe(null)
   })
 
   test('maps stable Telegram bind errors without exposing server text', () => {
