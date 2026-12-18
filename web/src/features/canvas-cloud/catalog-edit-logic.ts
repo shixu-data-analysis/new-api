@@ -210,6 +210,31 @@ export function withStoredChoiceOrder(
   }
 }
 
+/** A Catalog `paramSchema.rules` entry of a video model (CATALOG-PARAM-RULES-001). */
+type ParamRuleDurationRange = { min?: number; max?: number; step?: number }
+
+export type ParamRule = {
+  when: { mode?: string[]; quality?: string[] }
+  set: {
+    aspectRatios?: string[]
+    durationRange?: ParamRuleDurationRange
+    durations?: number[]
+  }
+}
+
+/** The rules once the model changes how it offers lengths: their lengths no longer fit, the rest stays. */
+export function rulesWithoutLengths(
+  rules: ParamRule[] | undefined
+): ParamRule[] | undefined {
+  const kept = (rules ?? [])
+    .map((rule) => {
+      const { durationRange: _range, durations: _durations, ...set } = rule.set
+      return { ...rule, set }
+    })
+    .filter((rule) => Object.keys(rule.set).length > 0)
+  return kept.length ? kept : undefined
+}
+
 /**
  * What follows the chosen aspect ratios and resolutions (design 7.6-6). A value selected again gets its published
  * content back.
@@ -257,20 +282,18 @@ export function followSelections(
   const baseInteraction = context.base?.release.publicInteraction
 
   if (qualitiesChanged) {
-    const byQuality = schema.durationRangeByQuality as
-      | Record<string, unknown>
-      | undefined
-    if (byQuality) {
-      const baseRanges = (baseInteraction?.paramSchema.durationRangeByQuality ??
-        {}) as Record<string, unknown>
-      for (const quality of Object.keys(byQuality)) {
-        if (!qualities.includes(quality)) delete byQuality[quality]
-      }
-      for (const quality of qualities) {
-        if (baseRanges[quality] && !byQuality[quality]) {
-          byQuality[quality] = structuredClone(baseRanges[quality])
-        }
-      }
+    // A rule keeps only the resolutions the model still offers; one left with none can no longer apply, so it goes
+    // (CATALOG-PARAM-RULES-001).
+    if (Array.isArray(schema.rules)) {
+      const rules = (schema.rules as ParamRule[]).filter((rule) => {
+        if (!rule.when.quality) return true
+        rule.when.quality = rule.when.quality.filter((quality) =>
+          qualities.includes(quality)
+        )
+        return rule.when.quality.length > 0
+      })
+      if (rules.length) schema.rules = rules
+      else delete schema.rules
     }
     const baseDefault = baseInteraction?.defaultParams.quality as
       | string

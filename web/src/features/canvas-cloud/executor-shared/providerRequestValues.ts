@@ -98,8 +98,11 @@ export function normalizedProviderRequest(requestValue: JsonObject, model: JsonO
   }
   if (capability === "video.generate") {
     const params = { ...defaults, ...raw };
+    // adaptive leaves the shape to the first frame or the upstream: the request carries no aspect ratio, so a template
+    // field that reads it is not sent (CATALOG-PARAM-RULES-001).
+    const { aspectRatio, ...withoutAspectRatio } = request;
     return {
-      ...request,
+      ...(aspectRatio === "adaptive" ? withoutAspectRatio : request),
       watermark: typeof params.watermark === "boolean" ? params.watermark : false,
       cameraFixed: typeof params.camera_fixed === "boolean" ? params.camera_fixed : false,
       enableUpsample: String(request.quality ?? "").toUpperCase() === "1080P",

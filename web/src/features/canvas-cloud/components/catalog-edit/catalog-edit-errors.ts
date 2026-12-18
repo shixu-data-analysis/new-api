@@ -98,24 +98,24 @@ function catalogDefinitionMessage(message: string, t: TFunction): string {
         ),
     ],
     [
-      /requires durationRange/,
-      () =>
-        t(
-          'Limiting duration by resolution needs an overall duration range first'
-        ),
-    ],
-    [
-      /durationRangeByQuality\.([^.\s]+) must override/,
+      /rules\[(\d+)\]\.when must name a mode or a quality/,
       (match) =>
-        t('{{quality}} must set at least one of shortest, longest or step', {
-          quality: match[1],
+        t('Rule {{n}} must name a mode or a resolution', {
+          n: Number(match[1]) + 1,
         }),
     ],
     [
-      /durationRangeByQuality\.([^.\s]+) must name one of qualities/,
+      /rules\[(\d+)\]\.set(?:\.durationRange)? must change/,
       (match) =>
-        t('{{quality}} is not one of the chosen resolutions', {
-          quality: match[1],
+        t('Rule {{n}} must change the aspect ratios or the length', {
+          n: Number(match[1]) + 1,
+        }),
+    ],
+    [
+      /rules leave the durationRange for (\S+(?: \/ \S+)?) with min above max/,
+      (match) =>
+        t('For {{at}}, the shortest length exceeds the longest', {
+          at: match[1],
         }),
     ],
     [

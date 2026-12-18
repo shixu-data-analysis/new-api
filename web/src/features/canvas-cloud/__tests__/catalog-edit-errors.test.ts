@@ -94,6 +94,29 @@ describe('catalog check messages an administrator can cause', () => {
     )
   })
 
+  // CATALOG-PARAM-RULES-001: rule messages name the rule as the form numbers it, and stay at the rules field.
+  it.each([
+    [
+      'Model a.publicInteraction.paramSchema.rules[1].when must name a mode or a quality',
+      'Rule {{n}} must name a mode or a resolution',
+    ],
+    [
+      'Model a.publicInteraction.paramSchema.rules[0].set must change aspectRatios, durationRange, durations',
+      'Rule {{n}} must change the aspect ratios or the length',
+    ],
+    [
+      'Model a.publicInteraction.paramSchema.rules[0].set.durationRange must change min, max or step',
+      'Rule {{n}} must change the aspect ratios or the length',
+    ],
+    [
+      'Model a.publicInteraction.paramSchema.rules leave the durationRange for image-to-video / 720P with min above max',
+      'For {{at}}, the shortest length exceeds the longest',
+    ],
+  ])('names the rule a check refused: %s', (message, text) => {
+    expect(catalogEditErrorText({ message }, t)).toBe(text)
+    expect(catalogErrorField({ message })).toBe('paramSchema.rules')
+  })
+
   // CATALOG-MODEL-LIMITS-001: a contract limit on a value each model declares cannot be edited on the page.
   it.each([
     [

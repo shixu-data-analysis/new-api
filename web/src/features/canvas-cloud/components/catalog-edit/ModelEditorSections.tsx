@@ -29,6 +29,8 @@ import {
   isValidAspectRatio,
   isValidQuality,
   normalizedQuality,
+  type ParamRule,
+  rulesWithoutLengths,
   type SentFields,
 } from '../../catalog-edit-logic'
 import type {
@@ -50,6 +52,7 @@ import {
 } from './EditFields'
 import { type NumberOption, NumberOptionControl } from './NumberOptionControl'
 import { OptionHintField } from './OptionHintField'
+import { ParamRulesField } from './ParamRulesField'
 import { InputTiersField, JsonValueField } from './TextModelFields'
 import { type TextOption, TextOptionControl } from './TextOptionControl'
 
@@ -510,10 +513,8 @@ export function ModelParametersSection(props: SectionProps) {
     string,
     number | undefined
   >
-  const byQuality = (schema.durationRangeByQuality ?? undefined) as
-    | Record<string, Record<string, number | undefined>>
-    | undefined
   const durationChoices = secondsList(schema.durations)
+  const paramRules = (schema.rules ?? []) as ParamRule[]
   const durationMode = Array.isArray(schema.durations) ? 'choices' : 'range'
   const placeholder = t('Please select')
   const ratioChoices = [
@@ -737,13 +738,9 @@ export function ModelParametersSection(props: SectionProps) {
             {video ? (
               <EditField
                 label={t('Value mode')}
-                help={
-                  durationMode === 'choices'
-                    ? t('Fixed choices do not differ by resolution')
-                    : t(
-                        'Choose fixed choices when the upstream accepts only some lengths'
-                      )
-                }
+                help={t(
+                  'Choose fixed choices when the upstream accepts only some lengths'
+                )}
               >
                 {(id, describedBy) => (
                   <NativeSelect
@@ -760,8 +757,8 @@ export function ModelParametersSection(props: SectionProps) {
                         )
                         set(['paramSchema', 'durationRange'], undefined)
                         set(
-                          ['paramSchema', 'durationRangeByQuality'],
-                          undefined
+                          ['paramSchema', 'rules'],
+                          rulesWithoutLengths(paramRules)
                         )
                         return
                       }
@@ -770,6 +767,10 @@ export function ModelParametersSection(props: SectionProps) {
                         rangeFromChoices(durationChoices)
                       )
                       set(['paramSchema', 'durations'], undefined)
+                      set(
+                        ['paramSchema', 'rules'],
+                        rulesWithoutLengths(paramRules)
+                      )
                     }}
                   >
                     <NativeSelectOption value='range'>
@@ -919,102 +920,43 @@ export function ModelParametersSection(props: SectionProps) {
                     set(['defaultParams', 'durationSeconds'], next)
                   }
                 />
-                {video ? (
-                  <EditField
-                    label={t('Limit duration by resolution')}
-                    wide
-                    help={
-                      qualities.length
-                        ? t(
-                            'Fill only what differs; empty keeps the overall range'
-                          )
-                        : t('Choose resolutions first')
-                    }
-                    error={errorAt('paramSchema', 'durationRangeByQuality')}
-                  >
-                    {() => (
-                      <div className='space-y-2'>
-                        <SwitchField
-                          label={t('Limit duration by resolution')}
-                          checked={Boolean(byQuality)}
-                          disabled={!qualities.length}
-                          onChange={(next) =>
-                            set(
-                              ['paramSchema', 'durationRangeByQuality'],
-                              next ? {} : undefined
-                            )
-                          }
-                        />
-                        {byQuality
-                          ? qualities.map((quality) => (
-                              <div
-                                key={quality}
-                                className='flex flex-wrap items-center gap-2'
-                              >
-                                <span className='text-muted-foreground w-14 shrink-0 text-xs'>
-                                  {quality}
-                                </span>
-                                {(['min', 'max', 'step'] as const).map(
-                                  (part) => (
-                                    <Input
-                                      key={part}
-                                      className='w-28'
-                                      type='number'
-                                      aria-label={t('{{quality}} {{part}}', {
-                                        quality,
-                                        part: {
-                                          min: t('Shortest'),
-                                          max: t('Longest'),
-                                          step: t('Step'),
-                                        }[part],
-                                      })}
-                                      placeholder={t('Keep {{value}}', {
-                                        value: range[part] ?? '—',
-                                      })}
-                                      value={byQuality[quality]?.[part] ?? ''}
-                                      onChange={(event) => {
-                                        const number =
-                                          event.target.value === ''
-                                            ? undefined
-                                            : Number(event.target.value)
-                                        const entry = {
-                                          ...byQuality[quality],
-                                          [part]: number,
-                                        }
-                                        if (number === undefined) {
-                                          delete entry[part]
-                                        }
-                                        const next = {
-                                          ...byQuality,
-                                          [quality]: entry,
-                                        }
-                                        if (Object.keys(entry).length === 0) {
-                                          delete next[quality]
-                                        }
-                                        set(
-                                          [
-                                            'paramSchema',
-                                            'durationRangeByQuality',
-                                          ],
-                                          next
-                                        )
-                                      }}
-                                    />
-                                  )
-                                )}
-                              </div>
-                            ))
-                          : null}
-                      </div>
-                    )}
-                  </EditField>
-                ) : null}
               </>
             )}
           </>
         ),
       })
     }
+  }
+  if (
+    video &&
+    (paramRules.length ||
+      ratios.length ||
+      schema.durationRange ||
+      schema.durations)
+  ) {
+    rows.push({
+      key: 'rules',
+      name: t('Choices by mode or resolution'),
+      sentTo: '',
+      body: (
+        <div className='col-span-full'>
+          <ParamRulesField
+            rules={paramRules}
+            qualities={qualities}
+            ratioChoices={ratioChoices}
+            range={
+              durationMode === 'range' && schema.durationRange
+                ? range
+                : undefined
+            }
+            durationChoices={durationMode === 'choices' ? durationChoices : []}
+            error={errorAt('paramSchema', 'rules')}
+            was={was(['paramSchema', 'rules'])}
+            onChange={(next) => set(['paramSchema', 'rules'], next)}
+          />
+        </div>
+      ),
+    })
   }
   if (video) {
     if (sent.generateAudio.length || schema.supportsAudioGeneration === true) {

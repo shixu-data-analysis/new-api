@@ -1,6 +1,6 @@
 /** Catalog-driven request validation shared by browser and server runtimes. */
-export const REQUEST_VALIDATOR_VERSION = "1.29.0";
-export const REQUEST_VALIDATOR_VECTORS_SHA256 = "54480e756de6a85089e4c67f7fc6b6e8e4cda167fa897683dd98210e36c9bbcb";
+export const REQUEST_VALIDATOR_VERSION = "1.30.0";
+export const REQUEST_VALIDATOR_VECTORS_SHA256 = "75affc0400b6f7b1fd4e447e46ba8e524c311edf870af818beeb563da98923e9";
 
 export const CatalogRequestIssueCode = Object.freeze({
   PROMPT_TOO_LONG: "PROMPT_TOO_LONG",
@@ -29,7 +29,7 @@ export const CatalogRequestIssueCode = Object.freeze({
 // These are the catalog fields that the shared request validator actually interprets.
 // Keeping the schema allowlist derived from this contract prevents catalog-only rules.
 export const REQUEST_VALIDATOR_PARAM_SCHEMA_FIELDS = Object.freeze([
-  "aspectRatios", "qualities", "apiQualities", "backgroundModes", "backgroundInput", "minBatchSize", "maxBatchSize", "durationRange", "durationRangeByQuality", "durations", "supportsAudioGeneration", "options",
+  "aspectRatios", "qualities", "apiQualities", "backgroundModes", "backgroundInput", "minBatchSize", "maxBatchSize", "durationRange", "durations", "rules", "supportsAudioGeneration", "options",
   "minOutputTokens",
 ]);
 export const REQUEST_VALIDATOR_DURATION_FIELDS = Object.freeze(["min", "max", "step"]);
@@ -276,17 +276,65 @@ export function declaredDurations(paramSchema) {
   return [...new Set(durations.filter((value) => positiveInteger(value)))].sort((left, right) => left - right);
 }
 
-/** The duration range of one quality: a quality-specific range overrides only the bounds it names, e.g. 720P capped at 12 seconds. */
-export function durationRangeForQuality(paramSchema, quality) {
-  const schema = object(paramSchema);
-  const byQuality = object(schema.durationRangeByQuality);
-  return { ...object(schema.durationRange), ...(typeof quality === "string" && has(byQuality, quality) ? object(byQuality[quality]) : {}) };
+/** The request modes a video model's paramSchema rule may name in when.mode. */
+export const PARAM_RULE_MODES = Object.freeze(["text-to-video", "image-to-video", "first-last-frame", "image-reference"]);
+/**
+ * The paramSchema fields a rule may set. Qualities are not among them: Cloud prices a model by its qualities, so a rule
+ * that offered another quality would offer one without a price.
+ */
+export const PARAM_RULE_SET_FIELDS = Object.freeze(["aspectRatios", "durationRange", "durations"]);
+/**
+ * The aspect ratio a video model offers when the output's shape is not chosen: with a first frame the video takes the
+ * frame's shape (the last frame's when it has only that), otherwise the upstream decides. The Executor sends no aspect
+ * ratio for it.
+ */
+export const ADAPTIVE_ASPECT_RATIO = "adaptive";
+
+/**
+ * The paramSchema a request meets: the model's own, with each rule whose conditions the request meets applied in order
+ * (a later rule wins). A rule's condition lists the modes or qualities it is for; a request without that value meets none.
+ * durationRange merges the bounds it names; durations or a range replaces the other form. Request checks, the canvas
+ * controls and the admin preview all read the choices through this.
+ */
+export function effectiveParamSchema(paramSchema, context = {}) {
+  const { rules, ...schema } = object(paramSchema);
+  if (!Array.isArray(rules)) return schema;
+  const values = object(context);
+  for (const rule of rules) {
+    const when = object(object(rule).when);
+    const conditions = Object.entries(when);
+    if (!conditions.length || !conditions.every(([field, allowed]) => Array.isArray(allowed) && allowed.includes(values[field]))) continue;
+    for (const [field, value] of Object.entries(object(object(rule).set))) {
+      if (field === "durationRange") {
+        schema.durationRange = { ...object(schema.durationRange), ...object(value) };
+        delete schema.durations;
+      } else if (field === "durations") {
+        schema.durations = value;
+        delete schema.durationRange;
+      } else schema[field] = value;
+    }
+  }
+  return schema;
+}
+
+/**
+ * Every paramSchema a model's requests can meet: one for each mode (and none) by each of its qualities (and none). The
+ * Catalog check and the usage estimate check read it so that every choice a rule offers is checked.
+ */
+export function paramSchemaVariants(paramSchema) {
+  const qualities = Array.isArray(object(paramSchema).qualities) ? object(paramSchema).qualities : [];
+  return [undefined, ...PARAM_RULE_MODES].flatMap((mode) => [undefined, ...qualities].map((quality) => ({ mode, quality, schema: effectiveParamSchema(paramSchema, { mode, quality }) })));
+}
+
+/** Every aspect ratio a model offers in some request: its own and those its rules set, in first-seen order. */
+export function offeredAspectRatios(paramSchema) {
+  return [...new Set(paramSchemaVariants(paramSchema).flatMap(({ schema }) => (Array.isArray(schema.aspectRatios) ? schema.aspectRatios : [])))];
 }
 
 /**
  * Whether a model offers the output length as a choice: fixed durations, or a duration range, which always sets a bound
- * (quality overrides only change bounds). A model that offers none leaves the length to the upstream, so its requests
- * carry no duration. Request checks, the canvas controls, request assembly and per-second pricing all read this.
+ * (rules only change bounds). A model that offers none leaves the length to the upstream, so its requests carry no
+ * duration. Request checks, the canvas controls, request assembly and per-second pricing all read this.
  */
 export function declaresDuration(paramSchema) {
   if (declaredDurations(paramSchema).length) return true;
@@ -295,7 +343,7 @@ export function declaresDuration(paramSchema) {
 }
 
 function checkParameters(interaction, request, issues) {
-  const schema = object(interaction.paramSchema);
+  const schema = effectiveParamSchema(interaction.paramSchema, { mode: request.mode, quality: request.quality });
   for (const [field, allowedField] of [["aspectRatio", "aspectRatios"], ["quality", "qualities"], ["apiQuality", "apiQualities"], ["background", "backgroundModes"]]) {
     if (has(request, field) && Array.isArray(schema[allowedField]) && !schema[allowedField].includes(request[field])) add(issues, CatalogRequestIssueCode.PARAMETER_VALUE_UNSUPPORTED, field, { actual: request[field], allowed: schema[allowedField] });
   }
@@ -315,7 +363,7 @@ function checkParameters(interaction, request, issues) {
   else if (chosenSeconds && durations.length) {
     if (!durations.includes(request.durationSeconds)) add(issues, CatalogRequestIssueCode.PARAMETER_VALUE_UNSUPPORTED, "durationSeconds", { actual: request.durationSeconds, allowed: durations });
   } else if (chosenSeconds) {
-    const range = durationRangeForQuality(schema, request.quality);
+    const range = object(schema.durationRange);
     const min = positiveInteger(range.min) ? range.min : undefined;
     const max = positiveInteger(range.max) ? range.max : undefined;
     const step = positiveInteger(range.step) ? range.step : 1;
@@ -1003,23 +1051,24 @@ export function estimateVideoTokenUsage({ interaction, request = {}, inputVideoD
  * estimate without and, when it accepts reference videos, with a reference video of unknown duration.
  */
 export function videoTokenEstimateIssue(interaction) {
-  const schema = object(object(interaction).paramSchema);
   const defaults = object(object(interaction).defaultParams);
   const acceptsVideo = positiveInteger(object(object(interaction).referenceLimits).maxVideoReferences);
-  const range = object(schema.durationRange);
-  const declared = declaredDurations(schema);
-  const durations = declared.length ? declared : positiveInteger(range.min) && positiveInteger(range.max)
-    ? Array.from({ length: Math.floor((range.max - range.min) / (range.step ?? 1)) + 1 }, (_, index) => range.min + index * (range.step ?? 1))
-    : [defaults.durationSeconds];
   const choices = (values, fallback) => (Array.isArray(values) ? values : [fallback]);
-  for (const quality of choices(schema.qualities, defaults.quality)) {
-    for (const aspectRatio of choices(schema.aspectRatios, defaults.aspectRatio)) {
-      for (const durationSeconds of durations) {
-        for (const inputVideoDurationsMs of acceptsVideo ? [[], [null]] : [[]]) {
-          try {
-            estimateVideoTokenUsage({ interaction, request: { quality, aspectRatio, durationSeconds }, inputVideoDurationsMs });
-          } catch (error) {
-            return `usageEstimate cannot estimate ${[quality, aspectRatio, `${durationSeconds}s`, inputVideoDurationsMs.length ? "with video input" : ""].filter(Boolean).join(" / ")}: ${error.message}`;
+  for (const { quality: ruleQuality, schema } of paramSchemaVariants(object(interaction).paramSchema)) {
+    const range = object(schema.durationRange);
+    const declared = declaredDurations(schema);
+    const durations = declared.length ? declared : positiveInteger(range.min) && positiveInteger(range.max)
+      ? Array.from({ length: Math.floor((range.max - range.min) / (range.step ?? 1)) + 1 }, (_, index) => range.min + index * (range.step ?? 1))
+      : [defaults.durationSeconds];
+    for (const quality of ruleQuality === undefined ? choices(schema.qualities, defaults.quality) : [ruleQuality]) {
+      for (const aspectRatio of choices(schema.aspectRatios, defaults.aspectRatio)) {
+        for (const durationSeconds of durations) {
+          for (const inputVideoDurationsMs of acceptsVideo ? [[], [null]] : [[]]) {
+            try {
+              estimateVideoTokenUsage({ interaction, request: { quality, aspectRatio, durationSeconds }, inputVideoDurationsMs });
+            } catch (error) {
+              return `usageEstimate cannot estimate ${[quality, aspectRatio, `${durationSeconds}s`, inputVideoDurationsMs.length ? "with video input" : ""].filter(Boolean).join(" / ")}: ${error.message}`;
+            }
           }
         }
       }

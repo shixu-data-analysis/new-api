@@ -7,7 +7,8 @@ export type ModelOption =
   | { key: string; label: string; type: "text"; maxLength: number; values: Array<{ value: string; label: string }>; hint?: string }
   | { key: string; label: string; type: "number"; min: number; max: number; step: number; hint?: string };
 export type VideoReferenceMode = "text-to-video" | "image-to-video" | "first-last-frame" | "image-reference";
-export type GenerationPanelInput = { capability: string; paramSchema?: unknown; defaultParams?: unknown; referenceLimits?: unknown; quality?: unknown };
+/** mode and quality: the node's, so the model's rules for them apply. */
+export type GenerationPanelInput = { capability: string; paramSchema?: unknown; defaultParams?: unknown; referenceLimits?: unknown; mode?: unknown; quality?: unknown };
 export type GenerationPanelRules = {
   aspectRatios: string[];
   defaultAspectRatio?: string;
@@ -47,7 +48,8 @@ export declare function paramSchemaInChoiceOrder<T extends Record<string, unknow
 export declare function videoModeSupported(mode: VideoReferenceMode, limits: { supportsTextToVideo?: boolean; supportsImageToVideo?: boolean; supportsStartEndFrames?: boolean; supportsImageReference?: boolean; supportsVideoReference?: boolean; supportsAudioReference?: boolean }): boolean;
 export declare function modelOptionsFromSchema(schema: unknown): ModelOption[];
 export declare function modelBatchOptions(schema: unknown): number[];
-export declare function durationOptions(schema: unknown, quality?: unknown): { values: number[]; discrete: boolean };
+/** The lengths offered for a request of this mode and quality, after the model's rules. */
+export declare function durationOptions(schema: unknown, context?: { mode?: unknown; quality?: unknown }): { values: number[]; discrete: boolean };
 /** A number option's value with as many decimals as its step, so 0.6 on a 0.1 step reads "0.6" and 1 reads "1.0". */
 export declare function numberOptionValueLabel(option: { step: number }, value: number): string;
 export declare function generationPanelRules(input: GenerationPanelInput): GenerationPanelRules;

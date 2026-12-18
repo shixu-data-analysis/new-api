@@ -10,6 +10,8 @@ import './canvas-preview.css'
 import {
   generationPanelRules,
   numberOptionValueLabel,
+  videoModeSupported,
+  type VideoReferenceMode,
 } from '@pixmiao/model-catalog/display-rules'
 import { Fragment, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -52,11 +54,26 @@ export function CanvasPreview(props: {
       ? picks.quality
       : ((interaction.defaultParams.quality as string | undefined) ??
         qualityChoices[0])
+  const video = model.capability === 'video.generate'
+  const limits = interaction.referenceLimits as Record<string, unknown>
+  // The mode is picked before the rules: a Catalog rule can change what one mode offers (CATALOG-PARAM-RULES-001).
+  const modeChoices: Array<[VideoReferenceMode, string]> = [
+    ['text-to-video', t('Text to video')],
+    ['image-to-video', t('Image to video')],
+    ['first-last-frame', t('First and last frames')],
+    ['image-reference', t('Full reference')],
+  ]
+  const modes = modeChoices.filter(
+    ([value]) => video && videoModeSupported(value, limits)
+  )
+  const mode =
+    modes.find(([value]) => value === picks.mode)?.[0] ?? modes.at(-1)?.[0]
   const rules = generationPanelRules({
     capability: model.capability,
     paramSchema: interaction.paramSchema,
     defaultParams: interaction.defaultParams,
     referenceLimits: interaction.referenceLimits,
+    mode,
     quality,
   })
   // Toolbar models appear in a node toolbar panel, not in the generation panel (VIDEO-UPSCALE-001, DEPTH-VIDEO-001,
@@ -92,22 +109,12 @@ export function CanvasPreview(props: {
   }
   const set = (key: string) => (value: string) =>
     setPicks((current) => ({ ...current, [key]: value }))
-  const video = model.capability === 'video.generate'
   const apiQualityLabels: Record<string, string> = {
     low: t('Low quality'),
     medium: t('Medium quality'),
     high: t('High quality'),
     auto: t('Auto'),
   }
-  const modes: Array<[string, string]> = []
-  if (rules.videoModes?.textToVideo) modes.push(['text', t('Text to video')])
-  if (rules.videoModes?.imageToVideo) modes.push(['image', t('Image to video')])
-  if (rules.videoModes?.firstLastFrame) {
-    modes.push(['frames', t('First and last frames')])
-  }
-  if (rules.videoModes?.fullReference) modes.push(['full', t('Full reference')])
-  const mode = pick('mode', modes.at(-1)?.[0], modes.map(([value]) => value))
-  const limits = interaction.referenceLimits as Record<string, unknown>
   const kinds = [
     limits.supportsImageReference === true
       ? t('images {{min}}-{{max}}', {
@@ -343,7 +350,7 @@ export function CanvasPreview(props: {
             })}
           </p>
         ) : null}
-        {modes.length ? (
+        {mode ? (
           <CanvasPreviewSegmented
             title={t('Video mode')}
             options={modes}
@@ -351,7 +358,7 @@ export function CanvasPreview(props: {
             onPick={set('mode')}
           />
         ) : null}
-        {mode === 'full' && kinds.length ? (
+        {mode === 'image-reference' && kinds.length ? (
           <p className='catalog-canvas-hint'>
             {t(
               'Full reference can use only a prompt; it also accepts {{kinds}}.',

@@ -2,7 +2,7 @@
  * What the canvas generation panel shows for a model. Canvas Web renders it and the admin form previews it, so one rule
  * change takes effect in both; each side keeps its own controls and styles.
  */
-import { declaredDurations, declaresDuration, durationRangeForQuality, toolSourceBilledSeconds, toolSourceLengthProblem, audioSlotsOf, hintAccepts, numberOptionRangeIssue, optionLabelAccepts, textOptionMaxLengthAccepts, toolOperation, videoQualityShortEdge, videoUpscaleTierBlock } from "../request-validator/index.mjs";
+import { declaredDurations, declaresDuration, effectiveParamSchema, toolSourceBilledSeconds, toolSourceLengthProblem, audioSlotsOf, hintAccepts, numberOptionRangeIssue, optionLabelAccepts, textOptionMaxLengthAccepts, toolOperation, videoQualityShortEdge, videoUpscaleTierBlock } from "../request-validator/index.mjs";
 
 const object = (value) => (value && typeof value === "object" && !Array.isArray(value) ? value : {});
 const stringList = (value) => (Array.isArray(value) ? value.filter((entry) => typeof entry === "string") : []);
@@ -108,12 +108,13 @@ export function modelBatchOptions(schema) {
   return Array.from({ length: max - min + 1 }, (_, index) => min + index);
 }
 
-export function durationOptions(schema, quality) {
-  const source = object(schema);
+/** The lengths offered for a request of this mode and quality, after the model's rules. */
+export function durationOptions(schema, context) {
+  const source = effectiveParamSchema(schema, context);
   const discrete = declaredDurations(source);
   if (discrete.length) return { values: discrete, discrete: true };
   if (!declaresDuration(source)) return { values: [], discrete: false };
-  const range = durationRangeForQuality(source, quality);
+  const range = object(source.durationRange);
   const min = Math.max(1, Math.trunc(Number(range.min) || 1));
   const max = Math.max(min, Math.trunc(Number(range.max) || min));
   const step = Math.max(1, Math.trunc(Number(range.step) || 1));
@@ -128,13 +129,14 @@ export function numberOptionValueLabel(option, value) {
 }
 
 export function generationPanelRules(input) {
-  const schema = object(input?.paramSchema);
+  // The choices of the node's mode and quality: a rule may change them (CATALOG-PARAM-RULES-001).
+  const schema = effectiveParamSchema(input?.paramSchema, { mode: input?.mode, quality: input?.quality ?? object(input?.defaultParams).quality });
   const defaults = object(input?.defaultParams);
   const limits = object(input?.referenceLimits);
   const video = input?.capability === "video.generate";
   const image = input?.capability === "image.generate";
   const backgroundModes = stringList(schema.backgroundModes);
-  const durations = video ? durationOptions(schema, input?.quality ?? defaults.quality) : { values: [], discrete: false };
+  const durations = video ? durationOptions(schema) : { values: [], discrete: false };
   const tool = toolOperation(limits);
   return {
     aspectRatios: stringList(schema.aspectRatios),

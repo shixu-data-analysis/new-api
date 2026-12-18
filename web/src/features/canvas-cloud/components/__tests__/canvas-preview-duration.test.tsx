@@ -30,7 +30,12 @@ function model(qualities: string[]) {
         paramSchema: {
           qualities,
           durationRange: { min: 5, max: 15, step: 1 },
-          durationRangeByQuality: { '720P': { max: 12 } },
+          rules: [
+            {
+              when: { quality: ['720P'] },
+              set: { durationRange: { max: 12 } },
+            },
+          ],
         },
         referenceLimits: { supportsTextToVideo: true },
       },
@@ -49,6 +54,31 @@ describe('Canvas preview duration', () => {
     expect(slider()).toHaveAttribute('max', '15')
     rerender(<CanvasPreview model={model(['720P'])} sent={sent} />)
     expect(slider()).toHaveAttribute('max', '12')
+  })
+
+  it('offers the aspect ratios of the mode shown', () => {
+    const modes = model(['720P'])
+    const interaction = modes.release.publicInteraction
+    interaction.paramSchema = {
+      aspectRatios: ['16:9', '9:16'],
+      rules: [
+        {
+          when: { mode: ['image-to-video'] },
+          set: { aspectRatios: ['adaptive'] },
+        },
+      ],
+    }
+    interaction.defaultParams = { aspectRatio: '16:9' }
+    interaction.referenceLimits = {
+      supportsTextToVideo: true,
+      supportsImageToVideo: true,
+    }
+    render(<CanvasPreview model={modes} sent={sent} />)
+    expect(screen.getByRole('button', { name: 'Adaptive' })).toBeVisible()
+    expect(screen.queryByRole('button', { name: '9:16' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Text to video' }))
+    expect(screen.getByRole('button', { name: '9:16' })).toBeVisible()
+    expect(screen.queryByRole('button', { name: 'Adaptive' })).toBeNull()
   })
 
   it('lights the nearest fixed choice when the default is not one of them', () => {

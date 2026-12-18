@@ -351,6 +351,33 @@ describe('followSelections', () => {
     expect(modelInChoiceOrder(back)).toEqual(modelInChoiceOrder(base))
   })
 
+  it('takes a removed resolution out of the rules, and drops a rule left with none', () => {
+    const withRules = (qualities: string[]) => {
+      const entry = model({ qualities, ratios: [] })
+      entry.release.publicInteraction.paramSchema.rules = [
+        {
+          when: { quality: ['720P', '1080P'] },
+          set: { durationRange: { max: 10 } },
+        },
+        {
+          when: { mode: ['image-to-video'], quality: ['1080P'] },
+          set: { aspectRatios: ['adaptive'] },
+        },
+        { when: { mode: ['text-to-video'] }, set: { aspectRatios: ['16:9'] } },
+      ]
+      return entry
+    }
+    const removed = run(
+      withRules(['720P', '1080P']),
+      withRules(['720P']),
+      null
+    ).model
+    expect(removed.release.publicInteraction.paramSchema.rules).toEqual([
+      { when: { quality: ['720P'] }, set: { durationRange: { max: 10 } } },
+      { when: { mode: ['text-to-video'] }, set: { aspectRatios: ['16:9'] } },
+    ])
+  })
+
   it('moves the default off a removed resolution and back when it returns', () => {
     const base = model({ qualities: ['1K', '2K'], ratios: [], quality: '2K' })
     const removed = run(

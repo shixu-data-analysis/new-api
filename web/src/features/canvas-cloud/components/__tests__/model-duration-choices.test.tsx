@@ -100,27 +100,45 @@ const choiceButton = (seconds: number) =>
   })
 
 describe('Length row with fixed choices', () => {
-  it('turns a range into its values and hides the per-resolution limit when fixed choices are chosen', async () => {
+  it('turns a range into its values, and keeps only the aspect ratios of the rules', async () => {
     const view = renderLength(
       videoModel(
-        { durationRange: { min: 5, max: 15, step: 5 } },
+        {
+          durationRange: { min: 5, max: 15, step: 5 },
+          rules: [
+            {
+              when: { mode: ['image-to-video'] },
+              set: { aspectRatios: ['adaptive'], durationRange: { max: 10 } },
+            },
+            {
+              when: { mode: ['text-to-video'] },
+              set: { durationRange: { min: 10 } },
+            },
+          ],
+        },
         { durationSeconds: 5 }
       )
     )
-    expect(
-      screen.queryAllByLabelText('Limit duration by resolution')
-    ).not.toHaveLength(0)
+    const rule = () => screen.getByRole('group', { name: 'Rule 1' })
+    expect(within(rule()).getByLabelText('Longest (seconds)')).toHaveValue(10)
 
     await userEvent.selectOptions(
       screen.getByLabelText('Value mode'),
       'choices'
     )
 
-    expect(view.schema()).toEqual({ durations: [5, 10, 15] })
+    expect(view.schema()).toEqual({
+      durations: [5, 10, 15],
+      rules: [
+        {
+          when: { mode: ['image-to-video'] },
+          set: { aspectRatios: ['adaptive'] },
+        },
+      ],
+    })
     expect(choiceButton(10).getAttribute('aria-pressed')).toBe('true')
-    expect(
-      screen.queryAllByLabelText('Limit duration by resolution')
-    ).toHaveLength(0)
+    expect(within(rule()).queryByLabelText('Longest (seconds)')).toBeNull()
+    expect(screen.queryByRole('group', { name: 'Rule 2' })).toBeNull()
   })
 
   it('adds a typed length in order and refuses a repeat or a part second', async () => {
@@ -207,7 +225,7 @@ describe('Length row with fixed choices', () => {
 
 // SEED-AUDIO-001: an audio model takes a length as a continuous range only.
 describe('Length row of an audio model', () => {
-  it('sets the range and default without fixed choices or limits by resolution', async () => {
+  it('sets the range and default without fixed choices or rules', async () => {
     const view = renderLength(
       videoModel(
         { durationRange: { min: 4, max: 360, step: 1 } },
@@ -217,8 +235,8 @@ describe('Length row of an audio model', () => {
     )
     expect(screen.queryByLabelText('Value mode')).not.toBeInTheDocument()
     expect(
-      screen.queryAllByLabelText('Limit duration by resolution')
-    ).toHaveLength(0)
+      screen.queryByRole('button', { name: 'Add a rule' })
+    ).not.toBeInTheDocument()
     expect(screen.getByLabelText('Shortest (seconds)')).toHaveValue(4)
 
     await userEvent.clear(screen.getByLabelText('Longest (seconds)'))

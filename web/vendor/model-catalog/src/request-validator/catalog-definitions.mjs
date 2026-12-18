@@ -1,5 +1,5 @@
 /** Catalog definition rules shared by the repository check and Cloud. */
-import { collapsePromptWhitespaceIssue, rewriteFramePromptReferencesIssue, MAX_INPUT_TIERS, CONVERSATION_PROTOCOLS, conversationProtocolOf, defaultParamsIssues, credentialHeaderName, idempotencyHeaderIssue, imageTokenEstimateIssue, isAspectRatio, isPromptReferenceFormat, profileStatesIssue, responsePathSegments, RESPONSE_PATHS_MAX, videoTokenEstimateIssue, VIDEO_ESTIMATE_METHODS, IMAGE_OUTPUT_ESTIMATE_METHODS, IMAGE_REFERENCE_ESTIMATE_METHODS, PROMPT_TOKENIZERS, REQUEST_VALIDATOR_DURATION_FIELDS, REQUEST_VALIDATOR_MEDIA_CONSTRAINT_FIELDS, REQUEST_VALIDATOR_OPTION_FIELDS, REQUEST_VALIDATOR_OPTION_TYPES, REQUEST_VALIDATOR_OPTION_VALUE_FIELDS, REQUEST_VALIDATOR_PARAM_SCHEMA_FIELDS, REQUEST_VALIDATOR_REFERENCE_LIMIT_FIELDS, TOKEN_USAGE_CATEGORIES, videoQualityShortEdge, toolOperation, TOOL_OPERATIONS, promptIssues, modelTakesMedia, OPTION_LABEL_MAX_LENGTH, TEXT_OPTION_MAX_LENGTH, optionLabelAccepts, textOptionAccepts, textOptionMaxLengthAccepts, numberOptionAccepts, numberOptionRangeIssue, audioSlotsIssue, audioSlotsOf, mappedMediaRole, HINT_MAX_LENGTH, hintAccepts, MEDIA_FORMATS, canonicalMediaFormat } from "./index.mjs";
+import { collapsePromptWhitespaceIssue, rewriteFramePromptReferencesIssue, MAX_INPUT_TIERS, CONVERSATION_PROTOCOLS, conversationProtocolOf, defaultParamsIssues, ADAPTIVE_ASPECT_RATIO, PARAM_RULE_MODES, PARAM_RULE_SET_FIELDS, paramSchemaVariants, offeredAspectRatios, credentialHeaderName, idempotencyHeaderIssue, imageTokenEstimateIssue, isAspectRatio, isPromptReferenceFormat, profileStatesIssue, responsePathSegments, RESPONSE_PATHS_MAX, videoTokenEstimateIssue, VIDEO_ESTIMATE_METHODS, IMAGE_OUTPUT_ESTIMATE_METHODS, IMAGE_REFERENCE_ESTIMATE_METHODS, PROMPT_TOKENIZERS, REQUEST_VALIDATOR_DURATION_FIELDS, REQUEST_VALIDATOR_MEDIA_CONSTRAINT_FIELDS, REQUEST_VALIDATOR_OPTION_FIELDS, REQUEST_VALIDATOR_OPTION_TYPES, REQUEST_VALIDATOR_OPTION_VALUE_FIELDS, REQUEST_VALIDATOR_PARAM_SCHEMA_FIELDS, REQUEST_VALIDATOR_REFERENCE_LIMIT_FIELDS, TOKEN_USAGE_CATEGORIES, videoQualityShortEdge, toolOperation, TOOL_OPERATIONS, promptIssues, modelTakesMedia, OPTION_LABEL_MAX_LENGTH, TEXT_OPTION_MAX_LENGTH, optionLabelAccepts, textOptionAccepts, textOptionMaxLengthAccepts, numberOptionAccepts, numberOptionRangeIssue, audioSlotsIssue, audioSlotsOf, mappedMediaRole, HINT_MAX_LENGTH, hintAccepts, MEDIA_FORMATS, canonicalMediaFormat } from "./index.mjs";
 
 const ID = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
 const PROFILE_ID = /^[a-z0-9]+(?:[.-][a-z0-9]+)*$/;
@@ -391,7 +391,7 @@ function validateVideoUsageEstimate(raw, location, schema) {
   // Every resolution × aspect ratio is entered on its own (areas differ within one resolution), only for offered choices.
   const pixels = object(estimate.pixels, `${location}.pixels`);
   const qualities = Array.isArray(schema.qualities) ? schema.qualities : [];
-  const ratios = Array.isArray(schema.aspectRatios) ? schema.aspectRatios : [];
+  const ratios = offeredAspectRatios(schema);
   exactKeys(pixels, qualities, `${location}.pixels`);
   for (const [quality, sizes] of Object.entries(pixels)) {
     exactKeys(object(sizes, `${location}.pixels.${quality}`), ratios, `${location}.pixels.${quality}`);
@@ -480,9 +480,7 @@ function validateParamSchema(raw, location, capability) {
     const values = array(schema[field], `${location}.${field}`, 1);
     values.forEach((value, index) => string(value, `${location}.${field}[${index}]`, 128));
     unique(values, (value) => value, field === "backgroundModes" ? `background mode for ${location}` : `${location}.${field}`);
-    if (field === "aspectRatios") {
-      values.forEach((value, index) => { if (!isAspectRatio(value)) fail(`${location}.aspectRatios[${index}] must be WIDTH:HEIGHT with positive numbers`); });
-    }
+    if (field === "aspectRatios") validateAspectRatios(values, `${location}.aspectRatios`, video);
     if (field === "qualities") {
       values.forEach((value, index) => { if (value !== value.toUpperCase()) fail(`${location}.qualities[${index}] must not contain lowercase letters`); });
     }
@@ -505,31 +503,72 @@ function validateParamSchema(raw, location, capability) {
   }
   if (schema.durationRange !== undefined) {
     const range = validateDurationRange(schema.durationRange, `${location}.durationRange`);
-    // A range without bounds offers no length (declaresDuration), so it must not look like one; quality overrides may
-    // then name only the bounds they change.
+    // A range without bounds offers no length (declaresDuration), so it must not look like one; rules may then name only
+    // the bounds they change.
     if (range.min === undefined && range.max === undefined) fail(`${location}.durationRange must set min or max; a model that leaves the length to the upstream declares no range`);
-  }
-  if (schema.durationRangeByQuality !== undefined) {
-    const byQuality = object(schema.durationRangeByQuality, `${location}.durationRangeByQuality`);
-    if (Object.keys(byQuality).length === 0) fail(`${location}.durationRangeByQuality must not be empty`);
-    if (schema.durationRange === undefined) fail(`${location}.durationRangeByQuality requires durationRange`);
-    for (const [quality, override] of Object.entries(byQuality)) {
-      const overrideLocation = `${location}.durationRangeByQuality.${quality}`;
-      if (!Array.isArray(schema.qualities) || !schema.qualities.includes(quality)) fail(`${overrideLocation} must name one of qualities`);
-      const range = validateDurationRange(override, overrideLocation);
-      if (Object.keys(range).length === 0) fail(`${overrideLocation} must override min, max or step`);
-      const effective = { ...schema.durationRange, ...range };
-      if (effective.min !== undefined && effective.max !== undefined && effective.min > effective.max) fail(`${overrideLocation} min must not exceed max`);
-    }
   }
   if (schema.durations !== undefined) {
     if (!video) fail(`${location}.durations is only for video models`);
-    const durations = array(schema.durations, `${location}.durations`, 1);
-    durations.forEach((value, index) => positiveNumber(value, `${location}.durations[${index}]`, true));
-    if (durations.some((value, index) => index > 0 && value <= durations[index - 1])) fail(`${location}.durations must be ascending without repeats`);
-    if (schema.durationRange !== undefined || schema.durationRangeByQuality !== undefined) fail(`${location}.durations must not be combined with durationRange or durationRangeByQuality`);
+    validateDurations(schema.durations, `${location}.durations`);
+    if (schema.durationRange !== undefined) fail(`${location}.durations must not be combined with durationRange`);
+  }
+  if (schema.rules !== undefined) {
+    if (!video) fail(`${location}.rules is only for video models`);
+    validateParamRules(schema, `${location}.rules`);
   }
   return schema;
+}
+
+function validateAspectRatios(values, location, video) {
+  values.forEach((value, index) => {
+    if (value === ADAPTIVE_ASPECT_RATIO && !video) fail(`${location}[${index}] ${ADAPTIVE_ASPECT_RATIO} is only for video models`);
+    if (value !== ADAPTIVE_ASPECT_RATIO && !isAspectRatio(value)) fail(`${location}[${index}] must be WIDTH:HEIGHT with positive numbers, or ${ADAPTIVE_ASPECT_RATIO}`);
+  });
+}
+
+function validateDurations(raw, location) {
+  const durations = array(raw, location, 1);
+  durations.forEach((value, index) => positiveNumber(value, `${location}[${index}]`, true));
+  if (durations.some((value, index) => index > 0 && value <= durations[index - 1])) fail(`${location} must be ascending without repeats`);
+}
+
+// Each rule names the modes or qualities it is for and the choices it changes for them (effectiveParamSchema); every
+// request it can meet must still offer a valid choice.
+function validateParamRules(schema, location) {
+  const rules = array(schema.rules, location, 1);
+  const qualities = Array.isArray(schema.qualities) ? schema.qualities : [];
+  rules.forEach((rawRule, index) => {
+    const ruleLocation = `${location}[${index}]`;
+    const rule = object(rawRule, ruleLocation);
+    exactKeys(rule, ["when", "set"], ruleLocation);
+    const when = object(rule.when, `${ruleLocation}.when`);
+    exactKeys(when, ["mode", "quality"], `${ruleLocation}.when`);
+    if (Object.keys(when).length === 0) fail(`${ruleLocation}.when must name a mode or a quality`);
+    for (const [field, allowed] of [["mode", PARAM_RULE_MODES], ["quality", qualities]]) {
+      if (when[field] === undefined) continue;
+      const values = array(when[field], `${ruleLocation}.when.${field}`, 1);
+      unique(values, (value) => value, `${ruleLocation}.when.${field}`);
+      values.forEach((value, valueIndex) => { if (!allowed.includes(value)) fail(`${ruleLocation}.when.${field}[${valueIndex}] must be one of ${field === "mode" ? "the request modes" : "qualities"}: ${allowed.join(", ")}`); });
+    }
+    const set = object(rule.set, `${ruleLocation}.set`);
+    exactKeys(set, PARAM_RULE_SET_FIELDS, `${ruleLocation}.set`);
+    if (Object.keys(set).length === 0) fail(`${ruleLocation}.set must change ${PARAM_RULE_SET_FIELDS.join(", ")}`);
+    if (set.aspectRatios !== undefined) {
+      const values = array(set.aspectRatios, `${ruleLocation}.set.aspectRatios`, 1);
+      unique(values, (value) => value, `${ruleLocation}.set.aspectRatios`);
+      validateAspectRatios(values, `${ruleLocation}.set.aspectRatios`, true);
+    }
+    if (set.durationRange !== undefined && Object.keys(validateDurationRange(set.durationRange, `${ruleLocation}.set.durationRange`)).length === 0) fail(`${ruleLocation}.set.durationRange must change min, max or step`);
+    if (set.durations !== undefined) validateDurations(set.durations, `${ruleLocation}.set.durations`);
+    if (set.durationRange !== undefined && set.durations !== undefined) fail(`${ruleLocation}.set must not set both durationRange and durations`);
+  });
+  for (const { mode, quality, schema: effective } of paramSchemaVariants(schema)) {
+    const range = effective.durationRange;
+    if (range === undefined) continue;
+    const at = [mode, quality].filter(Boolean).join(" / ");
+    if (range.min === undefined && range.max === undefined) fail(`${location} leave the durationRange for ${at} without min or max`);
+    if (range.min !== undefined && range.max !== undefined && range.min > range.max) fail(`${location} leave the durationRange for ${at} with min above max`);
+  }
 }
 
 // Option keys are sent to the Provider through rawParams, so they must not shadow the fixed
@@ -729,7 +768,7 @@ function validateToolModel(productKey, capability, interaction, tool, profile) {
   const range = object(schema.durationRange, `${location}: paramSchema.durationRange`);
   if (range.step !== undefined && range.step !== 1) fail(`${location}; durationRange.step must be 1, since it bills the source's own seconds`);
   // The seconds are the source's whatever the tier, so one range covers every tier.
-  if (schema.durationRangeByQuality !== undefined) fail(`${location}; it must not set durationRangeByQuality`);
+  if (schema.rules !== undefined) fail(`${location}; it must not set paramSchema.rules`);
   // The source's length is the billed duration, so durationRange is its only limit; any length limit the request validator
   // checks on the exact length of the one source (single or total) would refuse sources the panel offers.
   const source = interaction.mediaConstraints?.[tool.sourceKind] ?? {};

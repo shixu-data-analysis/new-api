@@ -87,7 +87,19 @@ export declare function promptRequired(referenceLimits: unknown): boolean;
 export declare function textModelImageLimit(referenceLimits: unknown): number;
 export declare function modelTakesMedia(capability: string, referenceLimits: unknown, kind: "image" | "video" | "audio"): boolean;
 export declare function declaredDurations(paramSchema: unknown): number[];
-export declare function durationRangeForQuality(paramSchema: unknown, quality: unknown): { min?: number; max?: number; step?: number };
+/** The request modes a video model's paramSchema rule may name in when.mode. */
+export declare const PARAM_RULE_MODES: readonly CatalogRequestMode[];
+/** The paramSchema fields a rule may set; never qualities, which Cloud prices by. */
+export declare const PARAM_RULE_SET_FIELDS: readonly ["aspectRatios", "durationRange", "durations"];
+/** The aspect ratio that leaves the output's shape to the first frame or the upstream; the Executor sends none for it. */
+export declare const ADAPTIVE_ASPECT_RATIO: "adaptive";
+export type ParamRuleContext = { mode?: unknown; quality?: unknown };
+/** The paramSchema a request meets: the model's own with the rules for its mode and quality applied, without rules. */
+export declare function effectiveParamSchema(paramSchema: unknown, context?: ParamRuleContext): Record<string, unknown>;
+/** Every paramSchema a model's requests can meet: each mode (and none) by each quality (and none). */
+export declare function paramSchemaVariants(paramSchema: unknown): Array<{ mode?: CatalogRequestMode; quality?: string; schema: Record<string, unknown> }>;
+/** Every aspect ratio a model offers in some request, its rules' included. */
+export declare function offeredAspectRatios(paramSchema: unknown): string[];
 /** Whether a model offers the output length as a choice: fixed durations or a duration range. */
 export declare function declaresDuration(paramSchema: unknown): boolean;
 /** A provided prompt's problems against the model's prompt limits; an omitted prompt has none. */
