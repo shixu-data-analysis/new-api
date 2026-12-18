@@ -49,7 +49,8 @@ import type { CanvasMaintenanceNoticeSettings } from '../types'
 // The same values and limits as Cloud's maintenance-notice schema; Cloud still decides.
 const LEAD_HOURS = [1, 6, 12, 24, 48, 72]
 const NOTE_MAX = 60
-type Field = 'startsAt' | 'endsAt' | 'leadHours' | 'note'
+// The fields Cloud may refuse that the form cannot check first: the times, against Cloud's clock and the saved window.
+type Field = 'startsAt' | 'endsAt'
 
 /** 运营 › 系统公告 › 维护预告 (MAINTENANCE-NOTICE-001): one planned window the Desktop counts down to. */
 export function AdminMaintenanceNotice() {
@@ -125,20 +126,25 @@ function MaintenanceNoticeForm(props: {
   }, [])
 
   const phase = maintenanceNoticePhase(saved, now)
-  // A running maintenance keeps its start (Cloud refuses a move), also when it began while the page was open: the start
-  // is then the saved one, whatever the draft held. Only its end, the note or switching it off can change.
+  // A running maintenance keeps its start (Cloud refuses a move); only its end, the note or switching it off can change.
+  // When it begins with the page open, a draft of the start is dropped for good, so it cannot return once it ends.
   const running = phase.phase === 'running'
-  const start = running ? toDate(saved.startsAt) : startsAt
-  const startIso = start?.toISOString() ?? null
+  const [runningSeen, setRunningSeen] = useState(running)
+  if (running && !runningSeen) {
+    setRunningSeen(true)
+    setStartsAt(toDate(saved.startsAt))
+    if (serverError === 'startsAt') setServerError(null)
+  }
+  const startIso = startsAt?.toISOString() ?? null
   const endIso = endsAt?.toISOString() ?? null
   const startChanged = !saved.enabled || startIso !== saved.startsAt
   const localErrors: Partial<Record<Field, string>> = {}
-  if (enabled && !start) localErrors.startsAt = t('Choose the start time.')
-  else if (enabled && startChanged && start && start.getTime() <= now) {
+  if (enabled && !startsAt) localErrors.startsAt = t('Choose the start time.')
+  else if (enabled && startChanged && startsAt && startsAt.getTime() <= now) {
     localErrors.startsAt = t('The start must be in the future.')
   }
   if (enabled && !endsAt) localErrors.endsAt = t('Choose the end time.')
-  else if (start && endsAt && endsAt <= start) {
+  else if (startsAt && endsAt && endsAt <= startsAt) {
     localErrors.endsAt = t('The end must be after the start.')
   } else if (enabled && endsAt && endsAt.getTime() <= now) {
     localErrors.endsAt = t('The end must be in the future.')
@@ -189,12 +195,7 @@ function MaintenanceNoticeForm(props: {
         return
       }
       const field = getServerErrorField(error)
-      if (
-        field === 'startsAt' ||
-        field === 'endsAt' ||
-        field === 'leadHours' ||
-        field === 'note'
-      ) {
+      if (field === 'startsAt' || field === 'endsAt') {
         setServerError(field)
         return
       }
@@ -275,8 +276,6 @@ function MaintenanceNoticeForm(props: {
     }
   })()
 
-  const describedBy = (field: Field, help: string) =>
-    errorOf(field) ? `${help} ${id}-${field}-error` : help
   const errorText = (field: Field) => {
     const message = errorOf(field)
     if (!message) return null
@@ -323,10 +322,10 @@ function MaintenanceNoticeForm(props: {
         <div className='grid gap-3 sm:grid-cols-2'>
           <div className='space-y-1.5'>
             <Label>{t('Start time')}</Label>
-            {running && saved.startsAt ? (
+            {running && startsAt ? (
               // A fixed fact, so text; the reason shows beside it.
               <p className='text-sm tabular-nums'>
-                {formatCanvasDateTimeMinutes(saved.startsAt)}
+                {formatCanvasDateTimeMinutes(startsAt.toISOString())}
               </p>
             ) : (
               <DateTimePicker
@@ -378,8 +377,7 @@ function MaintenanceNoticeForm(props: {
           id={`${id}-lead`}
           className='w-full sm:w-48'
           value={String(leadHours)}
-          aria-invalid={Boolean(errorOf('leadHours'))}
-          aria-describedby={describedBy('leadHours', `${id}-lead-help`)}
+          aria-describedby={`${id}-lead-help`}
           onChange={(event) => setLeadHours(Number(event.target.value))}
         >
           {LEAD_HOURS.map((value) => (
@@ -391,7 +389,6 @@ function MaintenanceNoticeForm(props: {
         <p id={`${id}-lead-help`} className='text-muted-foreground text-xs'>
           {t('How long before the start it appears in the Desktop tab bar.')}
         </p>
-        {errorText('leadHours')}
       </div>
 
       <div className='space-y-1.5'>
@@ -405,14 +402,12 @@ function MaintenanceNoticeForm(props: {
           id={`${id}-note`}
           value={note}
           maxLength={NOTE_MAX}
-          aria-invalid={Boolean(errorOf('note'))}
-          aria-describedby={describedBy('note', `${id}-note-help`)}
+          aria-describedby={`${id}-note-help`}
           onChange={(event) => setNote(event.target.value)}
         />
         <p id={`${id}-note-help`} className='text-muted-foreground text-xs'>
           {t('Shown in the maintenance notice customers open.')}
         </p>
-        {errorText('note')}
       </div>
 
       <div className='flex justify-end gap-2'>

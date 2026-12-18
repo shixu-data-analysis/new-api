@@ -232,6 +232,13 @@ describe('Canvas maintenance notice settings', () => {
     expect(mocks.set).toHaveBeenCalledWith(
       expect.objectContaining({ startsAt: soon.startsAt, note: 'Longer' })
     )
+
+    // The dropped draft does not come back once the maintenance is over.
+    act(() => {
+      vi.setSystemTime(NOW + 3 * 3_600_000)
+      vi.advanceTimersByTime(30_000)
+    })
+    expect(screen.getByLabelText('Start time')).toHaveValue(soon.startsAt)
   })
 
   it('needs the end after the start', async () => {
@@ -269,7 +276,7 @@ describe('Canvas maintenance notice settings', () => {
     ).toBeInTheDocument()
   })
 
-  it('links a refused note to its field', async () => {
+  it('toasts a refusal of a field the form cannot show it on', async () => {
     mocks.get.mockResolvedValue(saved)
     mocks.set.mockRejectedValue({
       response: {
@@ -283,10 +290,13 @@ describe('Canvas maintenance notice settings', () => {
     type('Note (optional)', 'Changed')
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
 
-    const note = screen.getByLabelText('Note (optional)')
-    await waitFor(() => expect(note).toHaveAttribute('aria-invalid', 'true'))
-    expect(note).toHaveAccessibleDescription(
-      'Shown in the maintenance notice customers open. Cloud did not accept this value. Check it and save again.'
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith(
+        'Unable to save the settings. Please try again.'
+      )
+    )
+    expect(screen.getByLabelText('Note (optional)')).not.toHaveAttribute(
+      'aria-invalid'
     )
   })
 
