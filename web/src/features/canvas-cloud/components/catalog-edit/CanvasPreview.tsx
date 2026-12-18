@@ -20,6 +20,7 @@ import { Textarea } from '@/components/ui/textarea'
 
 import type { SentFields } from '../../catalog-edit-logic'
 import type { CatalogModelDefinition } from '../../catalog-edit-types'
+import { catalogVideoModeLabel } from '../catalog-plan-labels'
 import { CanvasPreviewSegmented } from './CanvasPreviewSegmented'
 import { CanvasToolSourcePreview } from './CanvasToolSourcePreview'
 import { CanvasUpscalePreview } from './CanvasUpscalePreview'
@@ -57,12 +58,17 @@ export function CanvasPreview(props: {
   const video = model.capability === 'video.generate'
   const limits = interaction.referenceLimits as Record<string, unknown>
   // The mode is picked before the rules: a Catalog rule can change what one mode offers (CATALOG-PARAM-RULES-001).
-  const modeChoices: Array<[VideoReferenceMode, string]> = [
-    ['text-to-video', t('Text to video')],
-    ['image-to-video', t('Image to video')],
-    ['first-last-frame', t('First and last frames')],
-    ['image-reference', t('Full reference')],
-  ]
+  const modeChoices = (
+    [
+      'text-to-video',
+      'image-to-video',
+      'first-last-frame',
+      'image-reference',
+    ] as VideoReferenceMode[]
+  ).map((mode): [VideoReferenceMode, string] => [
+    mode,
+    catalogVideoModeLabel(t, mode),
+  ])
   const modes = modeChoices.filter(
     ([value]) => video && videoModeSupported(value, limits)
   )

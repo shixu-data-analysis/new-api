@@ -474,6 +474,39 @@ describe('followSelections', () => {
     ])
   })
 
+  it('restores no rule when none was published, and only ratios to a model that offers no length', () => {
+    const reselected = (edited: CatalogModelDefinition) => {
+      const again = structuredClone(edited)
+      again.release.publicInteraction.paramSchema.qualities = ['720P', '1080P']
+      return again
+    }
+    const plain = model({ qualities: ['720P'], ratios: [] })
+    expect(
+      run(
+        plain,
+        reselected(plain),
+        model({ qualities: ['720P', '1080P'], ratios: [] })
+      ).model.release.publicInteraction.paramSchema.rules
+    ).toBeUndefined()
+    const published = model({ qualities: ['720P', '1080P'], ratios: [] })
+    Object.assign(published.release.publicInteraction.paramSchema, {
+      durationRange: { min: 5, max: 15 },
+      rules: [
+        { when: { quality: ['1080P'] }, set: { durationRange: { max: 12 } } },
+        {
+          when: { quality: ['1080P'] },
+          set: { aspectRatios: ['16:9'], durationRange: { max: 10 } },
+        },
+      ],
+    })
+    expect(
+      run(plain, reselected(plain), published).model.release.publicInteraction
+        .paramSchema.rules
+    ).toEqual([
+      { when: { quality: ['1080P'] }, set: { aspectRatios: ['16:9'] } },
+    ])
+  })
+
   it('moves the default off a removed resolution and back when it returns', () => {
     const base = model({ qualities: ['1K', '2K'], ratios: [], quality: '2K' })
     const removed = run(

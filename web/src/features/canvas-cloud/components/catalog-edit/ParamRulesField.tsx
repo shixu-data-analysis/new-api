@@ -13,6 +13,7 @@ import { useTranslation } from 'react-i18next'
 import { Input } from '@/components/ui/input'
 
 import type { ParamRule } from '../../catalog-edit-logic'
+import { catalogVideoModeLabel } from '../catalog-plan-labels'
 import { EditField, ValuePills } from './EditFields'
 
 function toggled<T>(list: T[], value: T): T[] {
@@ -64,12 +65,9 @@ export function ParamRulesField(props: {
   while (rowIds.current.length < props.rules.length) {
     rowIds.current.push(crypto.randomUUID())
   }
-  const modeLabels: Record<string, string> = {
-    'text-to-video': t('Text to video'),
-    'image-to-video': t('Image to video'),
-    'first-last-frame': t('First and last frames'),
-    'image-reference': t('Full reference'),
-  }
+  const modeLabels = Object.fromEntries(
+    PARAM_RULE_MODES.map((mode) => [mode, catalogVideoModeLabel(t, mode)])
+  )
   const ratioLabels = { adaptive: t('Adaptive') }
   const ratioOptions = [...props.ratioChoices, 'adaptive']
   const durationOptions = (rule: ParamRule) =>

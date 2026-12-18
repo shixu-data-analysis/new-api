@@ -27,6 +27,17 @@ import {
 } from '../catalog-plan-review'
 import type { ModelCatalogDiagnostic } from '../generated/model-catalog-import'
 
+/** A video mode's name as the canvas tabs name it; any other text stays as it is (CATALOG-PARAM-RULES-001). */
+export function catalogVideoModeLabel(t: TFunction, mode: string): string {
+  const labels: Record<string, string> = {
+    'text-to-video': t('Text to video'),
+    'image-to-video': t('Image to video'),
+    'first-last-frame': t('First and last frames'),
+    'image-reference': t('Full reference'),
+  }
+  return labels[mode] ?? mode
+}
+
 export function catalogListText(t: TFunction, items: string[]): string {
   return items.join(t(', '))
 }

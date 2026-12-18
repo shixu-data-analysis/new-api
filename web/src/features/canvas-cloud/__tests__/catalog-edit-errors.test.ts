@@ -117,6 +117,20 @@ describe('catalog check messages an administrator can cause', () => {
     expect(catalogErrorField({ message })).toBe('paramSchema.rules')
   })
 
+  it("names a rule's mode as the canvas tabs do", () => {
+    const named = ((key: string, values?: { at?: string }) =>
+      key.replace('{{at}}', values?.at ?? '')) as unknown as TFunction
+    expect(
+      catalogEditErrorText(
+        {
+          message:
+            'Model a.publicInteraction.paramSchema.rules leave the durationRange for image-to-video / 720P with min above max',
+        },
+        named
+      )
+    ).toBe('For Image to video / 720P, the shortest length exceeds the longest')
+  })
+
   // CATALOG-MODEL-LIMITS-001: a contract limit on a value each model declares cannot be edited on the page.
   it.each([
     [

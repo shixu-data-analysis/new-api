@@ -8,7 +8,10 @@ License, or (at your option) any later version.
 */
 import type { TFunction } from 'i18next'
 
-import { catalogDiagnosticSentence } from '../catalog-plan-labels'
+import {
+  catalogDiagnosticSentence,
+  catalogVideoModeLabel,
+} from '../catalog-plan-labels'
 
 interface CatalogFailureBody {
   code?: string
@@ -115,7 +118,10 @@ function catalogDefinitionMessage(message: string, t: TFunction): string {
       /rules leave the durationRange for (\S+(?: \/ \S+)?) with min above max/,
       (match) =>
         t('For {{at}}, the shortest length exceeds the longest', {
-          at: match[1],
+          at: match[1]
+            .split(' / ')
+            .map((part) => catalogVideoModeLabel(t, part))
+            .join(' / '),
         }),
     ],
     [
