@@ -11565,6 +11565,23 @@
     "outputRetrievalDeadlineMs": "Thời gian chờ lấy kết quả tối đa (mili giây)",
     "Measured from task acceptance. When the upstream has returned a result that cannot be downloaded or stored yet, the task keeps trying until this time instead of the execution deadline. Empty uses 12 hours, or the execution deadline when that is longer.": "Tính từ lúc nhận tác vụ. Khi nhà cung cấp đã trả kết quả nhưng chưa tải hoặc lưu được, tác vụ sẽ thử lại đến thời điểm này thay vì thời gian xử lý tối đa. Để trống thì dùng 12 giờ, hoặc thời gian xử lý tối đa nếu dài hơn.",
     "Wait at least as long as the execution deadline": "Không được ngắn hơn thời gian xử lý tối đa",
-    "Enter HTTP statuses from 400 to 599, separated by commas": "Nhập mã trạng thái HTTP từ 400 đến 599, cách nhau bằng dấu phẩy"
+    "Enter HTTP statuses from 400 to 599, separated by commas": "Nhập mã trạng thái HTTP từ 400 đến 599, cách nhau bằng dấu phẩy",
+    "Fetch result again": "Lấy lại kết quả",
+    "Fetch again": "Lấy lại",
+    "Refetch records": "Lịch sử lấy lại",
+    "Result fetched and stored": "Đã lấy",
+    "Result not fetched": "Chưa lấy",
+    "Refetch requested. The executor fetches the result shortly.": "Đã gửi yêu cầu. Kết quả sẽ sớm được lấy.",
+    "Unable to request the refetch": "Gửi không thành công. Hãy thử lại.",
+    "The executor asks the API provider once for this result by its task ID. If the provider returns the file, it is stored and the customer can download it from the task records. The result stays failed and no points are deducted. If not, the reason is shown in the refetch records.": "Hệ thống hỏi nhà cung cấp API một lần về kết quả này theo ID tác vụ. Nếu nhà cung cấp trả về tệp, tệp được lưu và khách hàng có thể tải xuống trong lịch sử tác vụ. Kết quả vẫn ở trạng thái thất bại và không trừ điểm. Nếu không lấy được, lý do hiển thị trong lịch sử lấy lại.",
+    "Result {{position}} can no longer be fetched again. Choose a result.": "Không thể lấy lại kết quả {{position}} nữa. Hãy chọn kết quả khác.",
+    "No result of this task can be fetched again now.": "Hiện không có kết quả nào của tác vụ này có thể lấy lại.",
+    "{{count}} results of this task can be fetched again. Request one at a time.": "Có {{count}} kết quả có thể lấy lại, mỗi lần một kết quả.",
+    "Describe why the result is fetched again. Do not include secrets.": "Lý do lấy lại kết quả. Không nhập thông tin bí mật.",
+    "The API provider could not be asked": "Không truy vấn được nhà cung cấp API",
+    "The API provider has no result for this task now": "Nhà cung cấp API chưa có kết quả cho tác vụ này",
+    "The API provider reports that the task failed": "Nhà cung cấp API báo tác vụ thất bại",
+    "The API provider returned no file for this result": "Nhà cung cấp API không trả về tệp cho kết quả này",
+    "The query could not be made from the task's frozen settings or inputs, for example its input files expired": "Không thể tạo truy vấn từ cài đặt hoặc dữ liệu đầu vào của tác vụ, ví dụ tệp đầu vào đã hết hạn lưu trữ"
   }
 }

@@ -11565,6 +11565,23 @@
     "outputRetrievalDeadlineMs": "Maximum result retrieval wait (milliseconds)",
     "Measured from task acceptance. When the upstream has returned a result that cannot be downloaded or stored yet, the task keeps trying until this time instead of the execution deadline. Empty uses 12 hours, or the execution deadline when that is longer.": "Measured from task acceptance. When the upstream has returned a result that cannot be downloaded or stored yet, the task keeps trying until this time instead of the execution deadline. Empty uses 12 hours, or the execution deadline when that is longer.",
     "Wait at least as long as the execution deadline": "Must not be shorter than the maximum processing time",
-    "Enter HTTP statuses from 400 to 599, separated by commas": "Enter HTTP statuses from 400 to 599, separated by commas"
+    "Enter HTTP statuses from 400 to 599, separated by commas": "Enter HTTP statuses from 400 to 599, separated by commas",
+    "Fetch result again": "Fetch result again",
+    "Fetch again": "Fetch again",
+    "Refetch records": "Refetch records",
+    "Result fetched and stored": "Fetched",
+    "Result not fetched": "Not fetched",
+    "Refetch requested. The executor fetches the result shortly.": "Request sent. The result is fetched shortly.",
+    "Unable to request the refetch": "Request failed. Try again.",
+    "The executor asks the API provider once for this result by its task ID. If the provider returns the file, it is stored and the customer can download it from the task records. The result stays failed and no points are deducted. If not, the reason is shown in the refetch records.": "The system asks the API provider once for this result by its task ID. If the provider returns the file, it is stored and the customer can download it from Task records. The result stays failed and no points are deducted. If the fetch fails, the reason appears in Refetch records.",
+    "Result {{position}} can no longer be fetched again. Choose a result.": "Result {{position}} can no longer be fetched again. Choose another result.",
+    "No result of this task can be fetched again now.": "No result of this task can be fetched again now.",
+    "{{count}} results of this task can be fetched again. Request one at a time.": "{{count}} results can be fetched again, one at a time.",
+    "Describe why the result is fetched again. Do not include secrets.": "Why fetch the result again. Do not include secrets.",
+    "The API provider could not be asked": "Could not query the API provider",
+    "The API provider has no result for this task now": "The API provider has no result for this task yet",
+    "The API provider reports that the task failed": "The API provider reports the task failed",
+    "The API provider returned no file for this result": "The API provider returned no file for this result",
+    "The query could not be made from the task's frozen settings or inputs, for example its input files expired": "The query could not be made from the task's settings or inputs, for example its input files expired"
   }
 }

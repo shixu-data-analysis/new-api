@@ -745,6 +745,25 @@ export async function requestCanvasTaskManualResult(
   ).data
 }
 
+/** OUTPUT-DOWNLOAD-RETRY-001: asks the executor to fetch a released result again from the API provider, free of charge. */
+export async function requestCanvasTaskOutputRefetch(
+  taskId: string,
+  outputIndex: number,
+  input: { reason?: string },
+  requestKey = idempotencyKey('web-task-output-refetch')
+): Promise<CanvasAdminTaskRecordDetail> {
+  return (
+    await api.post<CanvasAdminTaskRecordDetail>(
+      `${webBase}/admin/tasks/${encodeURIComponent(taskId)}/outputs/${outputIndex}/refetch`,
+      { ...input, confirmed: true },
+      {
+        headers: { 'Idempotency-Key': requestKey },
+        skipErrorHandler: true,
+      }
+    )
+  ).data
+}
+
 export async function releaseCanvasTaskFrozenPoints(
   taskId: string,
   input: { upstreamFailureConfirmed: boolean; reason: string },

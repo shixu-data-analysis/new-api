@@ -48,6 +48,7 @@ import {
   tokenCategoryLabelKey,
 } from '../lib/token-rate-summary'
 import { formatExactRmbReference } from '../number-format'
+import { outputRefetchFailureReasons } from '../output-refetch'
 import { formatElapsed, taskElapsed } from '../task-elapsed'
 import { taskErrorCategoryLabels } from '../task-error-categories'
 import {
@@ -57,6 +58,8 @@ import {
 import { executionLabels } from '../task-status-labels'
 import { shownUpstreamTasks, upstreamTaskFailed } from '../task-upstream-tasks'
 import type {
+  CanvasAdminTaskManualResult,
+  CanvasAdminTaskOutputRefetch,
   CanvasAdminTaskPointRecord,
   CanvasAdminTaskRecordDetail,
   CanvasAdminTokenBilling,
@@ -76,6 +79,7 @@ import {
   ProviderCostRevocationDialog,
   ProviderCostSettlementDialog,
 } from './ProviderCostSettlementDialogs'
+import { RefetchResultDialog } from './RefetchResultDialog'
 import { TableRowPanel } from './TableRowPanel'
 import { JsonSnapshot, TaskCallHistory } from './TaskCallHistory'
 
@@ -111,6 +115,11 @@ const lotTypes: Record<string, string> = {
   PAID: 'Paid points',
   BONUS: 'Bonus points',
   GRACE_BONUS: 'Grace bonus points',
+}
+const outputRefetchStatuses: Record<string, string> = {
+  PENDING: 'Waiting for the executor',
+  APPLIED: 'Result fetched and stored',
+  FAILED: 'Result not fetched',
 }
 const manualResultStatuses: Record<string, string> = {
   PENDING: 'Waiting for the executor',
@@ -764,20 +773,86 @@ function TaskPointRecords({ taskId }: { taskId: string }) {
   )
 }
 
+/** Manual results and refetches an administrator asked for, each with how the executor ended it. */
+function ResultRequestRecords(props: {
+  records: Array<CanvasAdminTaskManualResult | CanvasAdminTaskOutputRefetch>
+  statuses: Record<string, string>
+  failureReasons: Record<string, string>
+  locale: string | undefined
+}) {
+  const { t } = useTranslation()
+  return (
+    <ul className='divide-y text-sm'>
+      {props.records.map((record) => (
+        <li key={record.id} className='space-y-1 py-3 first:pt-0'>
+          <div className='flex flex-wrap items-center justify-between gap-2'>
+            <span className='font-medium'>
+              {t('Result {{position}}', { position: record.outputIndex + 1 })}
+            </span>
+            <span
+              className={
+                record.status === 'FAILED'
+                  ? 'text-destructive'
+                  : 'text-muted-foreground'
+              }
+            >
+              {t(props.statuses[record.status] ?? 'Unknown')}
+            </span>
+          </div>
+          {record.status === 'FAILED' && record.failureReasonCode ? (
+            <p className='text-destructive'>
+              {t(
+                props.failureReasons[record.failureReasonCode] ??
+                  taskErrorCategoryLabels[record.failureReasonCode] ??
+                  'Unknown error category'
+              )}
+            </p>
+          ) : null}
+          {record.upstreamTaskId ? (
+            <p className='text-muted-foreground text-xs'>
+              {t('Upstream task ID')}{' '}
+              <span className='font-mono [overflow-wrap:anywhere]'>
+                {record.upstreamTaskId}
+              </span>
+            </p>
+          ) : null}
+          {'resultUrl' in record ? (
+            <p className='font-mono text-xs [overflow-wrap:anywhere]'>
+              {record.resultUrl}
+            </p>
+          ) : null}
+          {record.reason ? (
+            <p className='[overflow-wrap:anywhere]'>{record.reason}</p>
+          ) : null}
+          <p className='text-muted-foreground text-xs'>
+            {t('Submitted by {{name}} at {{time}}', {
+              name:
+                record.requestedBy.displayName ?? t('Unknown administrator'),
+              time: formatTime(props.locale, record.createdAt),
+            })}
+          </p>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
 export function AdminTaskRecordDetails({ taskId }: { taskId: string }) {
   const { t, i18n } = useTranslation()
   const [endTaskOpen, setEndTaskOpen] = useState(false)
   const [manualResultOpen, setManualResultOpen] = useState(false)
+  const [refetchOpen, setRefetchOpen] = useState(false)
   const locale = toIntlLocale(i18n.resolvedLanguage || i18n.language)
   const query = useQuery({
     queryKey: ['canvas-cloud', 'task-record', taskId],
     queryFn: ({ signal }) => getCanvasAdminTaskRecord(taskId, signal),
     retry: false,
-    // The executor applies a manual result after it is submitted; refresh until it is applied or not applied.
+    // The executor applies a manual result or a refetch after it is submitted; refresh until each one has ended.
     refetchInterval: (current) =>
-      current.state.data?.manualResults.some(
-        (manual) => manual.status === 'PENDING'
-      )
+      [
+        ...(current.state.data?.manualResults ?? []),
+        ...(current.state.data?.outputRefetches ?? []),
+      ].some((request) => request.status === 'PENDING')
         ? 5_000
         : false,
   })
@@ -803,6 +878,28 @@ export function AdminTaskRecordDetails({ taskId }: { taskId: string }) {
     tick()
     return () => window.clearInterval(timer)
   }, [releaseDeadlineAt])
+  // A record section opens when it first appears, also while the drawer stays open: after submitting a manual result
+  // or a refetch, the administrator watches it change from processing to its outcome. Sections open otherwise stay as
+  // the administrator left them.
+  const [openSections, setOpenSections] = useState<string[] | null>(null)
+  const [recordSections, setRecordSections] = useState<string[]>([])
+  if (query.data) {
+    const current = [
+      ...(query.data.manualResults.length > 0 ? ['manual-results'] : []),
+      ...(query.data.outputRefetches.length > 0 ? ['output-refetches'] : []),
+    ]
+    const added = current.filter((section) => !recordSections.includes(section))
+    if (openSections === null || added.length > 0) {
+      setRecordSections(current)
+      setOpenSections([
+        ...(openSections ??
+          (query.data.derivedExecutionStatus === 'SUCCEEDED'
+            ? []
+            : ['customer-view', 'execution-details'])),
+        ...added,
+      ])
+    }
+  }
   if (query.isPending) {
     return (
       <div className='space-y-4' role='status'>
@@ -1031,14 +1128,7 @@ export function AdminTaskRecordDetails({ taskId }: { taskId: string }) {
           </div>
         ) : null}
       </dl>
-      <Accordion
-        defaultValue={[
-          ...(task.derivedExecutionStatus === 'SUCCEEDED'
-            ? []
-            : ['customer-view', 'execution-details']),
-          ...(task.manualResults.length > 0 ? ['manual-results'] : []),
-        ]}
-      >
+      <Accordion value={openSections ?? []} onValueChange={setOpenSections}>
         {task.derivedExecutionStatus !== 'SUCCEEDED' ? (
           <AccordionItem value='customer-view'>
             <AccordionTrigger>{t('Customer sees')}</AccordionTrigger>
@@ -1187,63 +1277,25 @@ export function AdminTaskRecordDetails({ taskId }: { taskId: string }) {
           <AccordionItem value='manual-results'>
             <AccordionTrigger>{t('Manual result records')}</AccordionTrigger>
             <AccordionContent>
-              <ul className='divide-y text-sm'>
-                {task.manualResults.map((manual) => (
-                  <li key={manual.id} className='space-y-1 py-3 first:pt-0'>
-                    <div className='flex flex-wrap items-center justify-between gap-2'>
-                      <span className='font-medium'>
-                        {t('Result {{position}}', {
-                          position: manual.outputIndex + 1,
-                        })}
-                      </span>
-                      <span
-                        className={
-                          manual.status === 'FAILED'
-                            ? 'text-destructive'
-                            : 'text-muted-foreground'
-                        }
-                      >
-                        {t(manualResultStatuses[manual.status] ?? 'Unknown')}
-                      </span>
-                    </div>
-                    {manual.status === 'FAILED' && manual.failureReasonCode ? (
-                      <p className='text-destructive'>
-                        {t(
-                          manualResultFailureReasons[
-                            manual.failureReasonCode
-                          ] ??
-                            taskErrorCategoryLabels[manual.failureReasonCode] ??
-                            'Unknown error category'
-                        )}
-                      </p>
-                    ) : null}
-                    {manual.upstreamTaskId ? (
-                      <p className='text-muted-foreground text-xs'>
-                        {t('Upstream task ID')}{' '}
-                        <span className='font-mono [overflow-wrap:anywhere]'>
-                          {manual.upstreamTaskId}
-                        </span>
-                      </p>
-                    ) : null}
-                    <p className='font-mono text-xs [overflow-wrap:anywhere]'>
-                      {manual.resultUrl}
-                    </p>
-                    {manual.reason ? (
-                      <p className='[overflow-wrap:anywhere]'>
-                        {manual.reason}
-                      </p>
-                    ) : null}
-                    <p className='text-muted-foreground text-xs'>
-                      {t('Submitted by {{name}} at {{time}}', {
-                        name:
-                          manual.requestedBy.displayName ??
-                          t('Unknown administrator'),
-                        time: formatTime(locale, manual.createdAt),
-                      })}
-                    </p>
-                  </li>
-                ))}
-              </ul>
+              <ResultRequestRecords
+                records={task.manualResults}
+                statuses={manualResultStatuses}
+                failureReasons={manualResultFailureReasons}
+                locale={locale}
+              />
+            </AccordionContent>
+          </AccordionItem>
+        ) : null}
+        {task.outputRefetches.length > 0 ? (
+          <AccordionItem value='output-refetches'>
+            <AccordionTrigger>{t('Refetch records')}</AccordionTrigger>
+            <AccordionContent>
+              <ResultRequestRecords
+                records={task.outputRefetches}
+                statuses={outputRefetchStatuses}
+                failureReasons={outputRefetchFailureReasons}
+                locale={locale}
+              />
             </AccordionContent>
           </AccordionItem>
         ) : null}
@@ -1254,15 +1306,26 @@ export function AdminTaskRecordDetails({ taskId }: { taskId: string }) {
           </AccordionContent>
         </AccordionItem>
       </Accordion>
-      {endable.count > 0 ? (
-        <div className='bg-background/95 sticky bottom-0 flex justify-end border-t py-4 backdrop-blur'>
-          <Button
-            type='button'
-            variant='destructive'
-            onClick={() => setEndTaskOpen(true)}
-          >
-            {t('End task')}
-          </Button>
+      {endable.count > 0 || task.refetchTargets.length > 0 ? (
+        <div className='bg-background/95 sticky bottom-0 flex justify-end gap-2 border-t py-4 backdrop-blur'>
+          {task.refetchTargets.length > 0 ? (
+            <Button
+              type='button'
+              variant='outline'
+              onClick={() => setRefetchOpen(true)}
+            >
+              {t('Fetch result again')}
+            </Button>
+          ) : null}
+          {endable.count > 0 ? (
+            <Button
+              type='button'
+              variant='destructive'
+              onClick={() => setEndTaskOpen(true)}
+            >
+              {t('End task')}
+            </Button>
+          ) : null}
         </div>
       ) : null}
       <EndTaskDialog
@@ -1275,6 +1338,11 @@ export function AdminTaskRecordDetails({ taskId }: { taskId: string }) {
         task={task}
         open={manualResultOpen}
         onOpenChange={setManualResultOpen}
+      />
+      <RefetchResultDialog
+        task={task}
+        open={refetchOpen}
+        onOpenChange={setRefetchOpen}
       />
     </div>
   )

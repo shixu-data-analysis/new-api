@@ -11565,6 +11565,23 @@
     "outputRetrievalDeadlineMs": "結果取回最長等待時間（毫秒）",
     "Measured from task acceptance. When the upstream has returned a result that cannot be downloaded or stored yet, the task keeps trying until this time instead of the execution deadline. Empty uses 12 hours, or the execution deadline when that is longer.": "從受理開始計算。服務商已回傳結果、但暫時無法下載或儲存時，任務持續重試到這個時間，而不是最長處理時間。留空為 12 小時；最長處理時間更長時，等於最長處理時間。",
     "Wait at least as long as the execution deadline": "不能短於最長處理時間",
-    "Enter HTTP statuses from 400 to 599, separated by commas": "填寫 400 到 599 之間的 HTTP 狀態碼，用逗號分隔"
+    "Enter HTTP statuses from 400 to 599, separated by commas": "填寫 400 到 599 之間的 HTTP 狀態碼，用逗號分隔",
+    "Fetch result again": "重新取回結果",
+    "Fetch again": "重新取回",
+    "Refetch records": "重新取回紀錄",
+    "Result fetched and stored": "已取回",
+    "Result not fetched": "未取回",
+    "Refetch requested. The executor fetches the result shortly.": "已提交，稍後自動取回結果。",
+    "Unable to request the refetch": "提交失敗，請重試。",
+    "The executor asks the API provider once for this result by its task ID. If the provider returns the file, it is stored and the customer can download it from the task records. The result stays failed and no points are deducted. If not, the reason is shown in the refetch records.": "系統依服務商任務編號向服務商查詢一次該結果。服務商傳回檔案時，系統保存檔案，客戶可在任務紀錄中下載。該結果仍為失敗，不扣積分。取回失敗時，原因顯示在重新取回紀錄中。",
+    "Result {{position}} can no longer be fetched again. Choose a result.": "結果 {{position}} 已不能重新取回，請重新選擇結果。",
+    "No result of this task can be fetched again now.": "該任務目前沒有可重新取回的結果。",
+    "{{count}} results of this task can be fetched again. Request one at a time.": "有 {{count}} 個結果可以重新取回，一次取一個。",
+    "Describe why the result is fetched again. Do not include secrets.": "說明重新取回的原因，不要填寫金鑰。",
+    "The API provider could not be asked": "查詢服務商失敗",
+    "The API provider has no result for this task now": "服務商暫時沒有該任務的結果",
+    "The API provider reports that the task failed": "服務商回報該任務失敗",
+    "The API provider returned no file for this result": "服務商未傳回該結果的檔案",
+    "The query could not be made from the task's frozen settings or inputs, for example its input files expired": "無法依任務的設定或輸入組成查詢，例如輸入檔案已過保留期"
   }
 }

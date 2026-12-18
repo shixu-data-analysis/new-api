@@ -39,6 +39,7 @@ import {
   formatBusinessPercentFromRate,
   formatExactPointQuantity,
 } from './number-format'
+import { outputRefetchFailureReasons } from './output-refetch'
 import { connectionCheckReason } from './runtime-connection-check'
 import { billingLabels, executionLabels } from './task-status-labels'
 import type { CanvasAuditEventPage, CanvasAuditResolvedNames } from './types'
@@ -1218,6 +1219,16 @@ const SPECS: Record<string, ActionSpec> = {
       { key: 'resultOrigin', label: 'Result file site' },
     ],
   },
+  'task.execution.admin_output_refetch_requested': {
+    objectType: 'Customer',
+    objectName: customerName(),
+    idLabel: 'Task number',
+    fields: [
+      customerField,
+      reasonField,
+      { key: 'outputIndex', label: 'Output index', kind: 'positions' },
+    ],
+  },
   'task.provider_cost.settled': {
     objectType: 'Customer',
     objectName: customerName(),
@@ -1320,6 +1331,17 @@ const SPECS: Record<string, ActionSpec> = {
     fields: [{ key: 'outputIndex', label: 'Output index', kind: 'positions' }],
   },
   'executor.manual_result.failed': {
+    objectType: 'Task',
+    idLabel: 'Task number',
+    fields: [{ key: 'outputIndex', label: 'Output index', kind: 'positions' }],
+    reason: { label: 'Failure reason' },
+  },
+  'executor.output_refetch.applied': {
+    objectType: 'Task',
+    idLabel: 'Task number',
+    fields: [{ key: 'outputIndex', label: 'Output index', kind: 'positions' }],
+  },
+  'executor.output_refetch.failed': {
     objectType: 'Task',
     idLabel: 'Task number',
     fields: [{ key: 'outputIndex', label: 'Output index', kind: 'positions' }],
@@ -1482,6 +1504,9 @@ const ACTION_LABEL_KEYS: Record<string, string> = {
   'task.execution.admin_manual_result_requested': 'Enter a manual result',
   'executor.manual_result.applied': 'Manual result applied',
   'executor.manual_result.failed': 'Manual result not applied',
+  'task.execution.admin_output_refetch_requested': 'Fetch result again',
+  'executor.output_refetch.applied': 'Result fetched and stored',
+  'executor.output_refetch.failed': 'Result not fetched',
   'task.provider_cost.settled': 'Settle cost',
   'task.provider_cost.settlement_revoked': 'Revoke settlement',
   'agent.withdrawal.requested': 'Withdrawal request submitted',
@@ -1586,6 +1611,8 @@ const REASON_VALUE_KEYS: Record<string, string> = {
   PROVIDER_OUTPUT_UNSUPPORTED_MEDIA: 'Result is not usable media',
   PROVIDER_OUTPUT_INVALID: 'Result file invalid',
   OUTPUT_STORAGE_FAILED: 'Result storage failed',
+  // Why a refetch failed: a query reason, or an output retrieval reason above.
+  ...outputRefetchFailureReasons,
 }
 
 export function auditReasonRow(

@@ -11565,6 +11565,23 @@
     "outputRetrievalDeadlineMs": "Attente maximale de récupération du résultat (millisecondes)",
     "Measured from task acceptance. When the upstream has returned a result that cannot be downloaded or stored yet, the task keeps trying until this time instead of the execution deadline. Empty uses 12 hours, or the execution deadline when that is longer.": "Mesurée depuis l’acceptation de la tâche. Lorsque l’amont a renvoyé un résultat qui ne peut pas encore être téléchargé ou stocké, la tâche réessaie jusqu’à ce moment au lieu de la durée maximale de traitement. Vide, 12 heures s’appliquent, ou la durée maximale de traitement si elle est plus longue.",
     "Wait at least as long as the execution deadline": "Ne doit pas être inférieure à la durée maximale de traitement",
-    "Enter HTTP statuses from 400 to 599, separated by commas": "Saisissez des statuts HTTP de 400 à 599, séparés par des virgules"
+    "Enter HTTP statuses from 400 to 599, separated by commas": "Saisissez des statuts HTTP de 400 à 599, séparés par des virgules",
+    "Fetch result again": "Récupérer à nouveau le résultat",
+    "Fetch again": "Récupérer à nouveau",
+    "Refetch records": "Historique des récupérations",
+    "Result fetched and stored": "Récupéré",
+    "Result not fetched": "Non récupéré",
+    "Refetch requested. The executor fetches the result shortly.": "Demande envoyée. Le résultat sera récupéré sous peu.",
+    "Unable to request the refetch": "Échec de l'envoi. Réessayez.",
+    "The executor asks the API provider once for this result by its task ID. If the provider returns the file, it is stored and the customer can download it from the task records. The result stays failed and no points are deducted. If not, the reason is shown in the refetch records.": "Le système interroge une fois le fournisseur d’API pour ce résultat, avec l’identifiant de sa tâche. Si le fournisseur renvoie le fichier, il est enregistré et le client peut le télécharger depuis l’historique des tâches. Le résultat reste en échec et aucun point n’est débité. En cas d’échec, la raison s’affiche dans l’historique des récupérations.",
+    "Result {{position}} can no longer be fetched again. Choose a result.": "Le résultat {{position}} ne peut plus être récupéré. Choisissez un autre résultat.",
+    "No result of this task can be fetched again now.": "Aucun résultat de cette tâche ne peut être récupéré pour l’instant.",
+    "{{count}} results of this task can be fetched again. Request one at a time.": "{{count}} résultats peuvent être récupérés, un à la fois.",
+    "Describe why the result is fetched again. Do not include secrets.": "Raison de la récupération. N’incluez aucun secret.",
+    "The API provider could not be asked": "Échec de l’interrogation du fournisseur d’API",
+    "The API provider has no result for this task now": "Le fournisseur d’API n’a pas encore de résultat pour cette tâche",
+    "The API provider reports that the task failed": "Le fournisseur d’API signale l’échec de la tâche",
+    "The API provider returned no file for this result": "Le fournisseur d’API n’a renvoyé aucun fichier pour ce résultat",
+    "The query could not be made from the task's frozen settings or inputs, for example its input files expired": "Impossible de construire la requête à partir des paramètres ou des entrées de la tâche, par exemple fichiers d’entrée expirés"
   }
 }

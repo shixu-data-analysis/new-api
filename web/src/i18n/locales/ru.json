@@ -11565,6 +11565,23 @@
     "outputRetrievalDeadlineMs": "Максимальное ожидание получения результата (мс)",
     "Measured from task acceptance. When the upstream has returned a result that cannot be downloaded or stored yet, the task keeps trying until this time instead of the execution deadline. Empty uses 12 hours, or the execution deadline when that is longer.": "Отсчитывается от принятия задачи. Если поставщик уже вернул результат, но его пока не удаётся загрузить или сохранить, задача повторяет попытки до этого времени, а не до максимального времени обработки. Если пусто, действуют 12 часов или максимальное время обработки, если оно больше.",
     "Wait at least as long as the execution deadline": "Не может быть меньше максимального времени обработки",
-    "Enter HTTP statuses from 400 to 599, separated by commas": "Укажите HTTP-статусы от 400 до 599 через запятую"
+    "Enter HTTP statuses from 400 to 599, separated by commas": "Укажите HTTP-статусы от 400 до 599 через запятую",
+    "Fetch result again": "Получить результат повторно",
+    "Fetch again": "Получить повторно",
+    "Refetch records": "История повторных получений",
+    "Result fetched and stored": "Получен",
+    "Result not fetched": "Не получен",
+    "Refetch requested. The executor fetches the result shortly.": "Запрос отправлен. Результат скоро будет получен.",
+    "Unable to request the refetch": "Не удалось отправить. Попробуйте ещё раз.",
+    "The executor asks the API provider once for this result by its task ID. If the provider returns the file, it is stored and the customer can download it from the task records. The result stays failed and no points are deducted. If not, the reason is shown in the refetch records.": "Система один раз запрашивает этот результат у API-провайдера по идентификатору его задачи. Если провайдер вернёт файл, он будет сохранён, и клиент сможет скачать его в истории задач. Результат остаётся неуспешным, баллы не списываются. При неудаче причина отображается в истории повторных получений.",
+    "Result {{position}} can no longer be fetched again. Choose a result.": "Результат {{position}} больше нельзя получить повторно. Выберите другой результат.",
+    "No result of this task can be fetched again now.": "Сейчас нет результатов этой задачи, которые можно получить повторно.",
+    "{{count}} results of this task can be fetched again. Request one at a time.": "Можно получить повторно результатов: {{count}}, по одному.",
+    "Describe why the result is fetched again. Do not include secrets.": "Причина повторного получения. Не указывайте секреты.",
+    "The API provider could not be asked": "Не удалось выполнить запрос к API-провайдеру",
+    "The API provider has no result for this task now": "У API-провайдера пока нет результата этой задачи",
+    "The API provider reports that the task failed": "API-провайдер сообщает о сбое задачи",
+    "The API provider returned no file for this result": "API-провайдер не вернул файл для этого результата",
+    "The query could not be made from the task's frozen settings or inputs, for example its input files expired": "Не удалось составить запрос из настроек или входных данных задачи, например срок хранения входных файлов истёк"
   }
 }
