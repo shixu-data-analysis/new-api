@@ -389,6 +389,65 @@ describe('followSelections', () => {
     )
   })
 
+  it('gives a reselected resolution its published rules without changing the other resolutions', () => {
+    const video = (qualities: string[], rules: unknown[]) => {
+      const entry = model({ qualities, ratios: [] })
+      Object.assign(entry.release.publicInteraction.paramSchema, {
+        durationRange: { min: 5, max: 15, step: 1 },
+        rules,
+      })
+      return entry
+    }
+    const reselect = (
+      published: CatalogModelDefinition,
+      edited: CatalogModelDefinition
+    ) => {
+      const again = structuredClone(edited)
+      again.release.publicInteraction.paramSchema.qualities = ['720P', '1080P']
+      return run(edited, again, published).model.release.publicInteraction
+        .paramSchema.rules
+    }
+    // The admin changed 720P after taking 1080P out: 720P keeps the change.
+    const changed = reselect(
+      video(
+        ['720P', '1080P'],
+        [
+          {
+            when: { mode: ['text-to-video'] },
+            set: { aspectRatios: ['16:9'] },
+          },
+          {
+            when: { quality: ['720P', '1080P'] },
+            set: { durationRange: { max: 12 } },
+          },
+        ]
+      ),
+      video(
+        ['720P'],
+        [{ when: { quality: ['720P'] }, set: { durationRange: { max: 10 } } }]
+      )
+    )
+    expect(changed).toEqual([
+      { when: { quality: ['720P'] }, set: { durationRange: { max: 10 } } },
+      { when: { quality: ['1080P'] }, set: { durationRange: { max: 12 } } },
+    ])
+    // A rule of the same shape earlier would put 1080P before a mode rule that the published order puts after it.
+    const ordered = [
+      { when: { quality: ['720P'] }, set: { durationRange: { max: 10 } } },
+      {
+        when: { mode: ['image-to-video'] },
+        set: { durationRange: { max: 8 } },
+      },
+      { when: { quality: ['1080P'] }, set: { durationRange: { max: 10 } } },
+    ]
+    expect(
+      reselect(
+        video(['720P', '1080P'], ordered),
+        video(['720P'], ordered.slice(0, 2))
+      )
+    ).toEqual(ordered)
+  })
+
   it('moves the default off a removed resolution and back when it returns', () => {
     const base = model({ qualities: ['1K', '2K'], ratios: [], quality: '2K' })
     const removed = run(

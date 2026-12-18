@@ -10,6 +10,10 @@ import {
   CHOICE_ORDER_FIELDS,
   paramSchemaInChoiceOrder,
 } from '@pixmiao/model-catalog/display-rules'
+import {
+  effectiveParamSchema,
+  PARAM_RULE_MODES,
+} from '@pixmiao/model-catalog/request-validator'
 
 import type {
   CatalogCapability,
@@ -235,37 +239,67 @@ export function rulesWithoutLengths(
   return kept.length ? kept : undefined
 }
 
-// A resolution selected again gets back the published rules that named it: into the rule that still has the same
-// modes and changes, else as that rule again at its published place (design 7.6-6, CATALOG-PARAM-RULES-001).
+// What a resolution is offered under each mode by these rules on this schema.
+function resolutionChoices(
+  schema: Record<string, unknown>,
+  rules: ParamRule[],
+  quality: string
+) {
+  return JSON.stringify(
+    [undefined, ...PARAM_RULE_MODES].map((mode) =>
+      effectiveParamSchema({ ...schema, rules }, { mode, quality })
+    )
+  )
+}
+
+// A resolution selected again gets back the published rules that named it, for that resolution only, at their
+// published places; into a rule with the same modes and changes when that gives it the same choices. The other
+// resolutions keep what they offer (design 7.6-6, CATALOG-PARAM-RULES-001).
 function withPublishedResolutionRules(
+  schema: Record<string, unknown>,
   rules: ParamRule[],
   published: unknown,
   returned: string[],
   qualities: string[]
 ): ParamRule[] {
   if (!returned.length || !Array.isArray(published)) return rules
-  const next = [...rules]
+  let next = rules
   ;(published as ParamRule[]).forEach((rule, index) => {
     const back = (rule.when.quality ?? []).filter((quality) =>
       returned.includes(quality)
     )
     if (!back.length) return
-    const same = next.find(
+    const inserted = [...next]
+    inserted.splice(Math.min(index, next.length), 0, {
+      ...structuredClone(rule),
+      when: { ...structuredClone(rule.when), quality: back },
+    })
+    const same = next.findIndex(
       (current) =>
         current.when.quality &&
         JSON.stringify(current.when.mode) === JSON.stringify(rule.when.mode) &&
         JSON.stringify(current.set) === JSON.stringify(rule.set)
     )
-    if (same) {
-      const named = [...(same.when.quality ?? []), ...back]
-      same.when.quality = qualities.filter((quality) => named.includes(quality))
-      return
-    }
-    const restored = structuredClone(rule)
-    restored.when.quality = (rule.when.quality ?? []).filter((quality) =>
-      qualities.includes(quality)
-    )
-    next.splice(Math.min(index, next.length), 0, restored)
+    const merged = next.map((current, position) => {
+      if (position !== same) return current
+      const named = [...(current.when.quality ?? []), ...back]
+      return {
+        ...current,
+        when: {
+          ...current.when,
+          quality: qualities.filter((quality) => named.includes(quality)),
+        },
+      }
+    })
+    next =
+      same >= 0 &&
+      back.every(
+        (quality) =>
+          resolutionChoices(schema, merged, quality) ===
+          resolutionChoices(schema, inserted, quality)
+      )
+        ? merged
+        : inserted
   })
   return next
 }
@@ -328,6 +362,7 @@ export function followSelections(
     })
     const previousQualities = list(previous, 'qualities')
     const rules = withPublishedResolutionRules(
+      schema,
       kept,
       baseInteraction?.paramSchema.rules,
       qualities.filter((quality) => !previousQualities.includes(quality)),
