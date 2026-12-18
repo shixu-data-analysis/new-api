@@ -17,7 +17,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { toast } from 'sonner'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -189,12 +189,11 @@ describe('Canvas maintenance notice settings', () => {
     renderTab()
 
     expect(await screen.findByText('Under maintenance')).toBeInTheDocument()
-    // The start shows read-only, with the reason.
-    const start = screen.getByLabelText('Start time')
-    expect(start).toBeDisabled()
-    expect(start).toHaveAccessibleDescription(
-      'Maintenance is under way, so the start cannot change.'
-    )
+    // The start shows as text, with the reason.
+    expect(screen.queryByLabelText('Start time')).not.toBeInTheDocument()
+    expect(
+      screen.getByText('Maintenance is under way, so the start cannot change.')
+    ).toBeInTheDocument()
     type('End time', at(2))
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
 
@@ -202,6 +201,36 @@ describe('Canvas maintenance notice settings', () => {
       expect(mocks.set).toHaveBeenCalledWith(
         expect.objectContaining({ startsAt: at(-1), endsAt: at(2) })
       )
+    )
+  })
+
+  it('keeps the saved start once maintenance begins while the page is open', async () => {
+    vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] })
+    vi.setSystemTime(NOW)
+    const soon = { ...saved, startsAt: at(0.25), endsAt: at(2) }
+    mocks.get.mockResolvedValue(soon)
+    mocks.set.mockImplementation(async (input) => ({
+      ...soon,
+      ...input,
+      version: 4,
+    }))
+    renderTab()
+
+    expect(await screen.findByText('Notice showing')).toBeInTheDocument()
+    type('Start time', at(1))
+    type('Note (optional)', 'Longer')
+    act(() => {
+      vi.setSystemTime(NOW + 20 * 60_000)
+      vi.advanceTimersByTime(30_000)
+    })
+
+    expect(screen.getByText('Under maintenance')).toBeInTheDocument()
+    expect(screen.queryByLabelText('Start time')).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    // The mutation starts on a microtask; the interval timer is fake, so no waitFor polling.
+    await act(async () => {})
+    expect(mocks.set).toHaveBeenCalledWith(
+      expect.objectContaining({ startsAt: soon.startsAt, note: 'Longer' })
     )
   })
 

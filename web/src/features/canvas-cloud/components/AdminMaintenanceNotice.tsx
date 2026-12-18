@@ -57,12 +57,14 @@ export function AdminMaintenanceNotice() {
   const query = useQuery({
     queryKey: maintenanceNoticeQueryKeys.admin,
     queryFn: ({ signal }) => getCanvasAdminMaintenanceNotice(signal),
+    // A read that finds a newer version starts the form again, so only the page's 刷新 or a save reads it again.
+    refetchOnReconnect: false,
   })
 
   let content = <Skeleton className='h-96 max-w-xl' />
   if (query.data) {
-    // A saved version starts the form again from what Cloud holds. The query never refetches by itself, so a draft is
-    // replaced only by the administrator's own save or by the reload after a conflict.
+    // A newer version starts the form again from what Cloud holds: after the administrator's own save, the reload after
+    // a conflict, or the page's 刷新.
     content = (
       <MaintenanceNoticeForm
         key={query.data.version ?? 'none'}
@@ -122,19 +124,21 @@ function MaintenanceNoticeForm(props: {
     return () => window.clearInterval(timer)
   }, [])
 
-  const startIso = startsAt?.toISOString() ?? null
-  const endIso = endsAt?.toISOString() ?? null
   const phase = maintenanceNoticePhase(saved, now)
-  // A running maintenance keeps its start (Cloud refuses a move); only its end, the note or switching it off can change.
+  // A running maintenance keeps its start (Cloud refuses a move), also when it began while the page was open: the start
+  // is then the saved one, whatever the draft held. Only its end, the note or switching it off can change.
   const running = phase.phase === 'running'
+  const start = running ? toDate(saved.startsAt) : startsAt
+  const startIso = start?.toISOString() ?? null
+  const endIso = endsAt?.toISOString() ?? null
   const startChanged = !saved.enabled || startIso !== saved.startsAt
   const localErrors: Partial<Record<Field, string>> = {}
-  if (enabled && !startsAt) localErrors.startsAt = t('Choose the start time.')
-  else if (enabled && startChanged && startsAt && startsAt.getTime() <= now) {
+  if (enabled && !start) localErrors.startsAt = t('Choose the start time.')
+  else if (enabled && startChanged && start && start.getTime() <= now) {
     localErrors.startsAt = t('The start must be in the future.')
   }
   if (enabled && !endsAt) localErrors.endsAt = t('Choose the end time.')
-  else if (startsAt && endsAt && endsAt <= startsAt) {
+  else if (start && endsAt && endsAt <= start) {
     localErrors.endsAt = t('The end must be after the start.')
   } else if (enabled && endsAt && endsAt.getTime() <= now) {
     localErrors.endsAt = t('The end must be in the future.')
@@ -318,16 +322,12 @@ function MaintenanceNoticeForm(props: {
       <div className='space-y-1.5'>
         <div className='grid gap-3 sm:grid-cols-2'>
           <div className='space-y-1.5'>
-            <Label htmlFor={running ? `${id}-start` : undefined}>
-              {t('Start time')}
-            </Label>
-            {running && startsAt ? (
-              <Input
-                id={`${id}-start`}
-                disabled
-                value={formatCanvasDateTimeMinutes(startsAt.toISOString())}
-                aria-describedby={describedBy('startsAt', `${id}-start-help`)}
-              />
+            <Label>{t('Start time')}</Label>
+            {running && saved.startsAt ? (
+              // A fixed fact, so text; the reason shows beside it.
+              <p className='text-sm tabular-nums'>
+                {formatCanvasDateTimeMinutes(saved.startsAt)}
+              </p>
             ) : (
               <DateTimePicker
                 futureOnly
@@ -340,10 +340,7 @@ function MaintenanceNoticeForm(props: {
               />
             )}
             {running ? (
-              <p
-                id={`${id}-start-help`}
-                className='text-muted-foreground text-xs'
-              >
+              <p className='text-muted-foreground text-xs'>
                 {t('Maintenance is under way, so the start cannot change.')}
               </p>
             ) : null}

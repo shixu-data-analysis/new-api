@@ -11585,7 +11585,7 @@
     "Revert changes": "Annuler les modifications",
     "Change maintenance notice": "Modifier l’avis de maintenance",
     "Show ahead (hours)": "Afficher à l’avance (heures)",
-    "The maintenance notice changed meanwhile. It was reloaded; make your change again.": "L’annonce de maintenance a été modifiée entre-temps. Elle a été rechargée ; refaites votre modification.",
+    "The maintenance notice changed meanwhile. It was reloaded; make your change again.": "L’avis de maintenance a été modifié entre-temps. Il a été rechargé ; refaites votre modification.",
     "Maintenance is under way, so the start cannot change.": "La maintenance est en cours : l’heure de début ne peut plus changer."
   }
 }
