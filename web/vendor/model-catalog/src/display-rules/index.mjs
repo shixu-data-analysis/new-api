@@ -136,11 +136,13 @@ export function generationPanelRules(input) {
   const video = input?.capability === "video.generate";
   const image = input?.capability === "image.generate";
   const backgroundModes = stringList(schema.backgroundModes);
+  const aspectRatios = stringList(schema.aspectRatios);
   const durations = video ? durationOptions(schema) : { values: [], discrete: false };
   const tool = toolOperation(limits);
   return {
-    aspectRatios: stringList(schema.aspectRatios),
-    defaultAspectRatio: typeof defaults.aspectRatio === "string" ? defaults.aspectRatio : undefined,
+    aspectRatios,
+    // A rule may leave the configured default out of this mode's or quality's ratios (CATALOG-PARAM-RULES-001).
+    defaultAspectRatio: typeof defaults.aspectRatio === "string" && (!aspectRatios.length || aspectRatios.includes(defaults.aspectRatio)) ? defaults.aspectRatio : undefined,
     qualities: stringList(schema.qualities),
     defaultQuality: typeof defaults.quality === "string" ? defaults.quality : undefined,
     apiQualities: image ? stringList(schema.apiQualities) : [],
@@ -166,12 +168,6 @@ export function generationPanelRules(input) {
     defaultPrompt: input?.capability === "audio.generate" && typeof schema.defaultPrompt === "string" ? schema.defaultPrompt : undefined,
     // A dub's one option, an enum, lists its target languages; each chosen language is a run of its own (SEED-AUDIO-002).
     dubLanguages: tool?.name === "dub" && input?.capability === "video.generate" ? modelOptionsFromSchema(schema).find((option) => option.type === "enum") : undefined,
-    videoModes: video && !tool ? {
-      textToVideo: videoModeSupported("text-to-video", limits),
-      imageToVideo: videoModeSupported("image-to-video", limits),
-      firstLastFrame: videoModeSupported("first-last-frame", limits),
-      fullReference: videoModeSupported("image-reference", limits),
-    } : null,
     regionEdit: image && Boolean(object(limits.imageOperations)["region-edit"]),
   };
 }

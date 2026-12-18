@@ -58,6 +58,24 @@ describe('Catalog rules by mode or resolution', () => {
     ])
   })
 
+  it('shows a rule value the model no longer offers, so it can be taken out', () => {
+    const changed = field([
+      {
+        when: { mode: ['image-to-video'] },
+        set: { aspectRatios: ['1:1'], durations: [10] },
+      },
+    ])
+    const rule = screen.getByRole('group', { name: 'Rule 1' })
+    fireEvent.click(within(rule).getByRole('button', { name: '1:1' }))
+    expect(changed).toHaveBeenLastCalledWith([
+      { when: { mode: ['image-to-video'] }, set: { durations: [10] } },
+    ])
+    fireEvent.click(within(rule).getByRole('button', { name: '10 s' }))
+    expect(changed).toHaveBeenLastCalledWith([
+      { when: { mode: ['image-to-video'] }, set: { aspectRatios: ['1:1'] } },
+    ])
+  })
+
   it('keeps the aspect ratios of the rules when lengths change shape', () => {
     expect(
       rulesWithoutLengths([

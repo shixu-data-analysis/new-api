@@ -21,6 +21,11 @@ function toggled<T>(list: T[], value: T): T[] {
     : [...list, value]
 }
 
+// A rule keeps showing a value the model's own choices no longer list, so it can still be seen and taken out.
+function withRuleValues<T>(choices: T[], values: T[] | undefined): T[] {
+  return [...new Set([...choices, ...(values ?? [])])]
+}
+
 // An empty list or range means "no change", so it leaves the rule instead of being written as an empty value.
 function withPart<T extends object, K extends keyof T>(
   target: T,
@@ -67,6 +72,10 @@ export function ParamRulesField(props: {
   }
   const ratioLabels = { adaptive: t('Adaptive') }
   const ratioOptions = [...props.ratioChoices, 'adaptive']
+  const durationOptions = (rule: ParamRule) =>
+    withRuleValues(props.durationChoices, rule.set.durations).sort(
+      (left, right) => left - right
+    )
   const write = (next: ParamRule[]) =>
     props.onChange(next.length ? next : undefined)
   const update = (index: number, change: (rule: ParamRule) => ParamRule) =>
@@ -146,7 +155,7 @@ export function ParamRulesField(props: {
               ) : null}
               <ValuePills
                 label={t('Aspect ratios offered')}
-                options={ratioOptions}
+                options={withRuleValues(ratioOptions, rule.set.aspectRatios)}
                 labels={ratioLabels}
                 selected={rule.set.aspectRatios ?? []}
                 onToggle={(value) =>
@@ -160,12 +169,12 @@ export function ParamRulesField(props: {
                   }))
                 }
               />
-              {props.durationChoices.length ? (
+              {durationOptions(rule).length ? (
                 <ValuePills
                   label={t('Lengths offered')}
-                  options={props.durationChoices.map(String)}
+                  options={durationOptions(rule).map(String)}
                   labels={Object.fromEntries(
-                    props.durationChoices.map((value) => [
+                    durationOptions(rule).map((value) => [
                       String(value),
                       t('{{seconds}} s', { seconds: value }),
                     ])
@@ -186,7 +195,7 @@ export function ParamRulesField(props: {
                   }
                 />
               ) : null}
-              {props.range ? (
+              {props.range || rule.set.durationRange ? (
                 <div className='flex flex-wrap items-center gap-2'>
                   {(['min', 'max', 'step'] as const).map((part) => (
                     <Input

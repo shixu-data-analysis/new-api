@@ -37,7 +37,6 @@ export type GenerationPanelRules = {
   defaultPrompt?: string;
   /** A dub model's target languages: its one option, an enum. */
   dubLanguages?: Extract<ModelOption, { type: "enum" }>;
-  videoModes: { textToVideo: boolean; imageToVideo: boolean; firstLastFrame: boolean; fullReference: boolean } | null;
   regionEdit: boolean;
 };
 export declare function compareQualities(left: string, right: string): number;

@@ -10,10 +10,10 @@
   "files": {
     "index.mjs": "4e29f5e4dea8aceb38eac0fd813d6f3bf149371e44c74cbd49cd41d0f380b5c6",
     "package.json": "039af1b25e188e8d1e88d6bf3e319928f1a81d6ad3ee0de99334461cfca76290",
-    "src/display-rules/index.d.ts": "a7d37fa5a4b314c7a897485b3307af3e7574023e0c87d36b1180d409733c052d",
-    "src/display-rules/index.mjs": "81e3578c1e0bcf2b819300242ac4d2c8ed3cd48ed7982c836817ec73214c4851",
+    "src/display-rules/index.d.ts": "bcd426d9d23100c3cea322d9bf4026983f71b97f1fa99627f631b232fc01f8ad",
+    "src/display-rules/index.mjs": "316f0f50fb827ffafae9630347bde71bd2e9bd772dde2072362dfe5a6e29c306",
     "src/request-validator/catalog-definitions.d.ts": "003b2707b36658533d5b86ebdbd375aa0f8b7afe49183c5a314538af85fd916c",
-    "src/request-validator/catalog-definitions.mjs": "e3154e7155b17185051965763cc9c88a41ff88804f820ccf9f2c35e6f2055b25",
+    "src/request-validator/catalog-definitions.mjs": "80e90cf5da31406e9b0566144b994b00a1d03656938b8ca82b752aef8dedea0e",
     "src/request-validator/index.d.ts": "a09dd98570e87273d208f41edf545c7a4db6df10affb2ef0f67d407550b7bbe4",
     "src/request-validator/index.mjs": "53c6fa43fb914843518fdb4d53b86d086965be9aee4f0470dae5442e4417ecca",
     "test-vectors.mjs": "aba3e22a13f7daf1e80a17806fa741d6c340cacd3a7cdbb0d5e7abce46653d09",
