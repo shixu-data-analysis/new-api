@@ -23,13 +23,15 @@ import { Tabs, TabsContent } from '@/components/ui/tabs'
 
 import { AdminAnnouncements } from './AdminAnnouncements'
 import { AdminConventionVersions } from './AdminConventionVersions'
+import { AdminMaintenanceNotice } from './AdminMaintenanceNotice'
 import { AdminModelNews } from './AdminModelNews'
 import {
   CanvasManagementTabsList,
   CanvasManagementTabsTrigger,
 } from './CanvasManagementTabs'
 
-// 运营 › 系统公告: announcements, the community convention (COMMUNITY-CONVENTION-001) and the model news (MODEL-NEWS-001).
+// 运营 › 系统公告: announcements, the community convention (COMMUNITY-CONVENTION-001), the model news (MODEL-NEWS-001) and
+// the maintenance notice (MAINTENANCE-NOTICE-001).
 // Only the open tab puts its actions in the title row.
 export function SystemAnnouncementsPage(props: {
   titleActionSlot?: HTMLElement | null
@@ -48,6 +50,9 @@ export function SystemAnnouncementsPage(props: {
         <CanvasManagementTabsTrigger value='model-news'>
           {t('Model news')}
         </CanvasManagementTabsTrigger>
+        <CanvasManagementTabsTrigger value='maintenance'>
+          {t('Maintenance notice')}
+        </CanvasManagementTabsTrigger>
       </CanvasManagementTabsList>
       <TabsContent value='announcements'>
         <AdminAnnouncements
@@ -63,6 +68,10 @@ export function SystemAnnouncementsPage(props: {
       </TabsContent>
       <TabsContent value='model-news'>
         <AdminModelNews />
+      </TabsContent>
+      {/* Kept mounted so switching tabs keeps an unsaved draft. */}
+      <TabsContent value='maintenance' keepMounted>
+        <AdminMaintenanceNotice />
       </TabsContent>
     </Tabs>
   )

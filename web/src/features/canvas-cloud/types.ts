@@ -772,6 +772,22 @@ export interface CanvasRechargePurchaseNoticeSettingsInput {
   contact: { label: string; value: string } | null
 }
 
+/** 维护预告 (MAINTENANCE-NOTICE-001) as an administrator edits it; times are ISO instants, null before they are set. */
+export interface CanvasMaintenanceNoticeSettings {
+  enabled: boolean
+  startsAt: string | null
+  endsAt: string | null
+  leadHours: number
+  note: string
+  version: number | null
+  effectiveAt: string | null
+}
+
+export type CanvasMaintenanceNoticeSettingsInput = Omit<
+  CanvasMaintenanceNoticeSettings,
+  'version' | 'effectiveAt'
+>
+
 export interface CanvasRechargeCodeRedemptionResult {
   rechargeCodeId: string
   orderNumber: string

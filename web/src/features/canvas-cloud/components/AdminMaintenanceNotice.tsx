@@ -1,0 +1,392 @@
+/*
+Copyright (C) 2023-2026 QuantumNous
+
+This program is free software: you can redistribute it and/or modify
+it under the terms of the GNU Affero General Public License as
+published by the Free Software Foundation, either version 3 of the
+License, or (at your option) any later version.
+
+This program is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+GNU Affero General Public License for more details.
+
+You should have received a copy of the GNU Affero General Public License
+along with this program. If not, see <https://www.gnu.org/licenses/>.
+
+For commercial licensing, please contact support@quantumnous.com
+*/
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useEffect, useId, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { toast } from 'sonner'
+
+import { DateTimePicker } from '@/components/datetime-picker'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
+import { Skeleton } from '@/components/ui/skeleton'
+import { Switch } from '@/components/ui/switch'
+import { toIntlLocale } from '@/i18n/languages'
+
+import {
+  getCanvasAdminMaintenanceNotice,
+  maintenanceNoticeQueryKeys,
+  setCanvasAdminMaintenanceNotice,
+} from '../api'
+import { formatCanvasDateTimeMinutes } from '../formatters'
+import { maintenanceNoticePhase } from '../lib/maintenance-notice-phase'
+import { utcOffsetLabel } from '../lib/time-of-day'
+import type { CanvasMaintenanceNoticeSettings } from '../types'
+
+// The same values and limits as Cloud's maintenance-notice schema; Cloud still decides.
+const LEAD_HOURS = [1, 6, 12, 24, 48, 72]
+const NOTE_MAX = 60
+type Field = 'startsAt' | 'endsAt' | 'leadHours' | 'note'
+
+const fieldOf = (error: unknown): string | undefined =>
+  (error as { response?: { data?: { details?: { field?: string } } } }).response
+    ?.data?.details?.field
+
+/** 运营 › 系统公告 › 维护预告 (MAINTENANCE-NOTICE-001): one planned window the Desktop counts down to. */
+export function AdminMaintenanceNotice() {
+  const { t } = useTranslation()
+  const query = useQuery({
+    queryKey: maintenanceNoticeQueryKeys.admin,
+    queryFn: ({ signal }) => getCanvasAdminMaintenanceNotice(signal),
+  })
+
+  let content = <Skeleton className='h-96 max-w-xl' />
+  if (query.data) {
+    // A saved version starts the form again from what Cloud holds; a refetch of the same version keeps the draft.
+    content = (
+      <MaintenanceNoticeForm
+        key={query.data.version ?? 'none'}
+        settings={query.data}
+      />
+    )
+  } else if (query.isError) {
+    content = (
+      <div className='flex max-w-xl items-center justify-between gap-3 rounded-lg border p-4'>
+        <span className='text-sm'>
+          {t('Unable to load the maintenance notice. Please try again.')}
+        </span>
+        <Button
+          type='button'
+          variant='outline'
+          size='sm'
+          onClick={() => void query.refetch()}
+        >
+          {t('Retry')}
+        </Button>
+      </div>
+    )
+  }
+
+  return (
+    <div className='space-y-3'>
+      <p className='text-muted-foreground text-sm'>
+        {t(
+          'Desktop shows the maintenance time and a countdown in its tab bar; once maintenance starts it shows the expected recovery time.'
+        )}
+      </p>
+      {content}
+    </div>
+  )
+}
+
+function MaintenanceNoticeForm(props: {
+  settings: CanvasMaintenanceNoticeSettings
+}) {
+  const { t, i18n } = useTranslation()
+  const queryClient = useQueryClient()
+  const id = useId()
+  const saved = props.settings
+  const toDate = (value: string | null) => (value ? new Date(value) : undefined)
+  const [enabled, setEnabled] = useState(saved.enabled)
+  const [startsAt, setStartsAt] = useState(toDate(saved.startsAt))
+  const [endsAt, setEndsAt] = useState(toDate(saved.endsAt))
+  const [leadHours, setLeadHours] = useState(saved.leadHours)
+  const [note, setNote] = useState(saved.note)
+  const [tried, setTried] = useState(false)
+  const [serverError, setServerError] = useState<Field | null>(null)
+  const [now, setNow] = useState(() => Date.now())
+
+  // The status counts down while the page is open.
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 30_000)
+    return () => window.clearInterval(timer)
+  }, [])
+
+  const startIso = startsAt?.toISOString() ?? null
+  const endIso = endsAt?.toISOString() ?? null
+  const startChanged = !saved.enabled || startIso !== saved.startsAt
+  const errors: Partial<Record<Field, string>> = {}
+  if (enabled && !startsAt) errors.startsAt = t('Choose the start time.')
+  else if (enabled && startChanged && startsAt && startsAt.getTime() <= now) {
+    errors.startsAt = t('The start must be in the future.')
+  }
+  if (enabled && !endsAt) errors.endsAt = t('Choose the end time.')
+  else if (startsAt && endsAt && endsAt <= startsAt) {
+    errors.endsAt = t('The end must be after the start.')
+  } else if (enabled && endsAt && endsAt.getTime() <= now) {
+    errors.endsAt = t('The end must be in the future.')
+  }
+  if (serverError && !errors[serverError]) {
+    errors[serverError] = t(
+      'Cloud did not accept this value. Check it and save again.'
+    )
+  }
+  const isDirty =
+    enabled !== saved.enabled ||
+    startIso !== saved.startsAt ||
+    endIso !== saved.endsAt ||
+    leadHours !== saved.leadHours ||
+    note.trim() !== saved.note
+  const errorOf = (field: Field) =>
+    tried || field === serverError ? errors[field] : undefined
+
+  const save = useMutation({
+    mutationFn: () =>
+      setCanvasAdminMaintenanceNotice({
+        enabled,
+        startsAt: startIso,
+        endsAt: endIso,
+        leadHours,
+        note: note.trim(),
+      }),
+    onSuccess: (result) => {
+      queryClient.setQueryData(maintenanceNoticeQueryKeys.admin, result)
+      toast.success(t('Settings saved'))
+    },
+    onError: (error) => {
+      const field = fieldOf(error)
+      if (
+        field === 'startsAt' ||
+        field === 'endsAt' ||
+        field === 'leadHours' ||
+        field === 'note'
+      ) {
+        setServerError(field)
+        return
+      }
+      toast.error(t('Unable to save the settings. Please try again.'))
+    },
+  })
+  const busy = save.isPending
+
+  const submit = () => {
+    setTried(true)
+    setServerError(null)
+    if (Object.keys(errors).some((field) => field !== serverError)) return
+    save.mutate()
+  }
+  const revert = () => {
+    setEnabled(saved.enabled)
+    setStartsAt(toDate(saved.startsAt))
+    setEndsAt(toDate(saved.endsAt))
+    setLeadHours(saved.leadHours)
+    setNote(saved.note)
+    setTried(false)
+    setServerError(null)
+  }
+
+  const locale = toIntlLocale(i18n.resolvedLanguage ?? i18n.language)
+  const hours = new Intl.NumberFormat(locale, {
+    style: 'unit',
+    unit: 'hour',
+    unitDisplay: 'long',
+  })
+  const until = (value: string) => {
+    const minutes = Math.max(1, Math.ceil((Date.parse(value) - now) / 60_000))
+    return minutes < 60
+      ? t('{{count}} minutes', { count: minutes })
+      : t('{{hours}} hr {{minutes}} min', {
+          hours: Math.floor(minutes / 60),
+          minutes: minutes % 60,
+        })
+  }
+  const status = (() => {
+    const current = maintenanceNoticePhase(saved, now)
+    switch (current.phase) {
+      case 'scheduled':
+        return {
+          label: t('Maintenance scheduled'),
+          variant: 'secondary' as const,
+          detail: t('Shows in Desktop from {{time}}.', {
+            time: formatCanvasDateTimeMinutes(current.showsFrom),
+          }),
+        }
+      case 'showing':
+        return {
+          label: t('Notice showing'),
+          variant: 'warning' as const,
+          detail: t('Shown in Desktop · starts in {{duration}}', {
+            duration: until(current.startsAt),
+          }),
+        }
+      case 'running':
+        return {
+          label: t('Under maintenance'),
+          variant: 'warning' as const,
+          detail: t('Expected to end at {{time}}', {
+            time: formatCanvasDateTimeMinutes(current.endsAt),
+          }),
+        }
+      case 'ended':
+        return {
+          label: t('Ended'),
+          variant: 'outline' as const,
+          detail: t('Ended; Desktop no longer shows it.'),
+        }
+      default:
+        return {
+          label: t('Not shown'),
+          variant: 'outline' as const,
+          detail: t('Desktop shows no maintenance notice.'),
+        }
+    }
+  })()
+
+  const errorText = (field: Field) => {
+    const message = errorOf(field)
+    if (!message) return null
+    return (
+      <p
+        id={`${id}-${field}-error`}
+        role='alert'
+        className='text-destructive text-xs'
+      >
+        {message}
+      </p>
+    )
+  }
+
+  return (
+    <form
+      noValidate
+      className='max-w-xl space-y-5 rounded-lg border p-5'
+      onSubmit={(event) => {
+        event.preventDefault()
+        submit()
+      }}
+    >
+      <div className='flex flex-wrap items-center justify-between gap-3'>
+        <div className='flex min-w-0 items-center gap-2'>
+          <Badge variant={status.variant}>{status.label}</Badge>
+          <span className='text-muted-foreground text-sm tabular-nums'>
+            {status.detail}
+          </span>
+        </div>
+        <div className='flex items-center gap-2'>
+          <Label htmlFor={`${id}-enabled`}>{t('Show notice')}</Label>
+          <Switch
+            id={`${id}-enabled`}
+            checked={enabled}
+            disabled={busy}
+            onCheckedChange={setEnabled}
+          />
+        </div>
+      </div>
+
+      <div className='space-y-1.5'>
+        <div className='grid gap-3 sm:grid-cols-2'>
+          <div className='space-y-1.5'>
+            <Label>{t('Start time')}</Label>
+            <DateTimePicker
+              futureOnly
+              placeholder={t('Start time')}
+              value={startsAt}
+              onChange={(value) => {
+                setStartsAt(value)
+                if (serverError === 'startsAt') setServerError(null)
+              }}
+            />
+            {errorText('startsAt')}
+          </div>
+          <div className='space-y-1.5'>
+            <Label>{t('End time')}</Label>
+            <DateTimePicker
+              futureOnly
+              placeholder={t('End time')}
+              value={endsAt}
+              onChange={(value) => {
+                setEndsAt(value)
+                if (serverError === 'endsAt') setServerError(null)
+              }}
+            />
+            {errorText('endsAt')}
+          </div>
+        </div>
+        <p className='text-muted-foreground text-xs'>
+          {t(
+            'Enter in this computer’s time ({{offset}}); each customer sees it in their own time.',
+            {
+              offset: utcOffsetLabel(
+                Intl.DateTimeFormat().resolvedOptions().timeZone
+              ),
+            }
+          )}
+        </p>
+      </div>
+
+      <div className='space-y-1.5'>
+        <Label htmlFor={`${id}-lead`}>{t('Show ahead')}</Label>
+        <NativeSelect
+          id={`${id}-lead`}
+          className='w-full sm:w-48'
+          value={String(leadHours)}
+          aria-describedby={`${id}-lead-help`}
+          onChange={(event) => setLeadHours(Number(event.target.value))}
+        >
+          {LEAD_HOURS.map((value) => (
+            <NativeSelectOption key={value} value={String(value)}>
+              {hours.format(value)}
+            </NativeSelectOption>
+          ))}
+        </NativeSelect>
+        <p id={`${id}-lead-help`} className='text-muted-foreground text-xs'>
+          {t('How long before the start it appears in the Desktop tab bar.')}
+        </p>
+        {errorText('leadHours')}
+      </div>
+
+      <div className='space-y-1.5'>
+        <div className='flex items-center justify-between gap-2'>
+          <Label htmlFor={`${id}-note`}>{t('Note (optional)')}</Label>
+          <span className='text-muted-foreground text-xs tabular-nums'>
+            {note.length} / {NOTE_MAX}
+          </span>
+        </div>
+        <Input
+          id={`${id}-note`}
+          value={note}
+          maxLength={NOTE_MAX}
+          aria-invalid={Boolean(errorOf('note'))}
+          aria-describedby={`${id}-note-help`}
+          onChange={(event) => setNote(event.target.value)}
+        />
+        <p id={`${id}-note-help`} className='text-muted-foreground text-xs'>
+          {t('Shown in the maintenance notice customers open.')}
+        </p>
+        {errorText('note')}
+      </div>
+
+      <div className='flex justify-end gap-2'>
+        <Button
+          type='button'
+          variant='outline'
+          disabled={busy || !isDirty}
+          onClick={revert}
+        >
+          {t('Revert changes')}
+        </Button>
+        <Button type='submit' disabled={busy || !isDirty}>
+          {t('Save')}
+        </Button>
+      </div>
+    </form>
+  )
+}

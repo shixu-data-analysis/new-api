@@ -89,6 +89,8 @@ import type {
   CanvasRechargePurchaseNotice,
   CanvasRechargePurchaseNoticeSettings,
   CanvasRechargePurchaseNoticeSettingsInput,
+  CanvasMaintenanceNoticeSettings,
+  CanvasMaintenanceNoticeSettingsInput,
   CanvasCustomerTask,
   CanvasTaskAssetDownload,
   CanvasPage,
@@ -404,6 +406,37 @@ export async function setCanvasAdminRechargePurchaseNotice(
       { skipErrorHandler: true }
     )
   ).data
+}
+
+export const maintenanceNoticeQueryKeys = {
+  admin: ['canvas-cloud', 'admin', 'maintenance-notice'] as const,
+}
+
+/** 运营 › 系统公告 › 维护预告 (MAINTENANCE-NOTICE-001). */
+export async function getCanvasAdminMaintenanceNotice(
+  signal?: AbortSignal
+): Promise<CanvasMaintenanceNoticeSettings> {
+  return (
+    await api.get<CanvasMaintenanceNoticeSettings>(
+      `${webBase}/admin/maintenance-notice`,
+      { signal }
+    )
+  ).data
+}
+
+export async function setCanvasAdminMaintenanceNotice(
+  input: CanvasMaintenanceNoticeSettingsInput
+): Promise<CanvasMaintenanceNoticeSettings> {
+  return (
+    // The tab names the refused field itself.
+    (
+      await api.put<CanvasMaintenanceNoticeSettings>(
+        `${webBase}/admin/maintenance-notice`,
+        input,
+        { skipErrorHandler: true }
+      )
+    ).data
+  )
 }
 
 export async function getCanvasAdminWorkspace(): Promise<CanvasAdminWorkspace> {

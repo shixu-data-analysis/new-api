@@ -570,6 +570,32 @@ const SPECS: Record<string, ActionSpec> = {
       { key: 'version', label: 'Version', kind: 'number' },
     ],
   },
+  // MAINTENANCE-NOTICE-001: the note is editorial and not recorded.
+  'maintenance.notice.updated': {
+    objectType: 'Maintenance notice',
+    fields: [
+      {
+        key: 'enabled',
+        previous: 'previousEnabled',
+        label: 'Status',
+        kind: 'enum',
+      },
+      {
+        key: 'startsAt',
+        previous: 'previousStartsAt',
+        label: 'Start time',
+        kind: 'time',
+      },
+      {
+        key: 'endsAt',
+        previous: 'previousEndsAt',
+        label: 'End time',
+        kind: 'time',
+      },
+      { key: 'leadHours', label: 'Show ahead (hours)', kind: 'number' },
+      { key: 'version', label: 'Version', kind: 'number' },
+    ],
+  },
   'email.points_expiry_reminder.updated': {
     objectType: 'Points expiry reminder',
     fields: [
@@ -1457,6 +1483,7 @@ const ACTION_LABEL_KEYS: Record<string, string> = {
   'customer.email.sent': 'Send email',
   'email.points_expiry_reminder.updated': 'Change points expiry reminder',
   'recharge.purchase_notice.updated': 'Change purchase notice',
+  'maintenance.notice.updated': 'Change maintenance notice',
   'model.tag.assignments.updated': 'Associate models',
   'pricing.provider_rate.risk_decided': 'Record risk decision',
   'points.activity.stopped': 'Stop activity',
