@@ -11584,6 +11584,8 @@
     "Shown in the maintenance notice customers open.": "顧客が開くメンテナンス予告に表示されます。",
     "Revert changes": "変更を取り消す",
     "Change maintenance notice": "メンテナンス予告を変更",
-    "Show ahead (hours)": "事前表示（時間）"
+    "Show ahead (hours)": "事前表示（時間）",
+    "The maintenance notice changed meanwhile. It was reloaded; make your change again.": "メンテナンス予告は他の人が変更したため再読み込みしました。もう一度変更してください。",
+    "Maintenance is under way, so the start cannot change.": "メンテナンス中のため、開始時刻は変更できません。"
   }
 }

@@ -11584,6 +11584,8 @@
     "Shown in the maintenance notice customers open.": "Hiển thị trong thông báo bảo trì khách hàng mở ra.",
     "Revert changes": "Hoàn tác thay đổi",
     "Change maintenance notice": "Thay đổi thông báo bảo trì",
-    "Show ahead (hours)": "Hiển thị trước (giờ)"
+    "Show ahead (hours)": "Hiển thị trước (giờ)",
+    "The maintenance notice changed meanwhile. It was reloaded; make your change again.": "Thông báo bảo trì đã bị người khác thay đổi. Đã tải lại; hãy thay đổi lại.",
+    "Maintenance is under way, so the start cannot change.": "Bảo trì đang diễn ra nên không thể đổi thời gian bắt đầu."
   }
 }

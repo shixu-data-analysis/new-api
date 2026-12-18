@@ -783,10 +783,11 @@ export interface CanvasMaintenanceNoticeSettings {
   effectiveAt: string | null
 }
 
+/** A save names the version it edits (null before the first one); Cloud refuses it when someone else saved meanwhile. */
 export type CanvasMaintenanceNoticeSettingsInput = Omit<
   CanvasMaintenanceNoticeSettings,
   'version' | 'effectiveAt'
->
+> & { expectedVersion: number | null }
 
 export interface CanvasRechargeCodeRedemptionResult {
   rechargeCodeId: string

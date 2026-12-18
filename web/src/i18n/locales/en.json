@@ -11584,6 +11584,8 @@
     "Shown in the maintenance notice customers open.": "Shown in the maintenance notice customers open.",
     "Revert changes": "Revert changes",
     "Change maintenance notice": "Change maintenance notice",
-    "Show ahead (hours)": "Show ahead (hours)"
+    "Show ahead (hours)": "Show ahead (hours)",
+    "The maintenance notice changed meanwhile. It was reloaded; make your change again.": "The maintenance notice changed meanwhile. It was reloaded; make your change again.",
+    "Maintenance is under way, so the start cannot change.": "Maintenance is under way, so the start cannot change."
   }
 }

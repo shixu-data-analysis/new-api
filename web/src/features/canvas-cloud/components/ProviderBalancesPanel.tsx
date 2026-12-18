@@ -61,6 +61,7 @@ import {
   SheetTitle,
 } from '@/components/ui/sheet'
 import { Textarea } from '@/components/ui/textarea'
+import { getServerErrorField } from '@/lib/server-error-message'
 
 import { getCanvasBusinessTerm } from '../business-terms'
 import {
@@ -90,11 +91,6 @@ import {
 const ALL = '__all__'
 const amountPattern = /^(0|[1-9]\d{0,15})(?:\.\d{1,4})?$/u
 const NOTE_LIMIT = 1_000
-
-function fieldOf(error: unknown): string | undefined {
-  return (error as { response?: { data?: { details?: { field?: string } } } })
-    .response?.data?.details?.field
-}
 
 function isNegative(value: string | null) {
   return value !== null && value.startsWith('-') && Number(value) !== 0
@@ -162,7 +158,7 @@ function ThresholdDialog(props: {
       props.onClose()
     },
     onError: (error) => {
-      if (fieldOf(error) === 'thresholdRmb') {
+      if (getServerErrorField(error) === 'thresholdRmb') {
         setTried(true)
         return
       }
@@ -344,7 +340,7 @@ function AddRecordDialog(props: {
       props.onClose()
     },
     onError: (error) => {
-      const field = fieldOf(error)
+      const field = getServerErrorField(error)
       if (field) {
         setServerField(field)
         return
@@ -532,7 +528,7 @@ function WebsiteDialog(props: {
       props.onClose()
     },
     onError: (error) => {
-      if (fieldOf(error) === 'websiteUrl') {
+      if (getServerErrorField(error) === 'websiteUrl') {
         setTried(true)
         return
       }

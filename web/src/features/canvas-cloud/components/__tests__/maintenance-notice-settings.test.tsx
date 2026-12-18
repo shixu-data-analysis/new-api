@@ -18,6 +18,7 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { toast } from 'sonner'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import en from '@/i18n/locales/en.json'
@@ -42,6 +43,11 @@ vi.mock('../../api', () => ({
   },
 }))
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
+vi.mock('@/features/system-settings/components/form-navigation-guard', () => ({
+  FormNavigationGuard: (props: { when: boolean }) => (
+    <div data-testid='navigation-guard' data-active={String(props.when)} />
+  ),
+}))
 // The calendar popover is covered by its own component; here a plain input sets the moment.
 vi.mock('@/components/datetime-picker', () => ({
   DateTimePicker: (props: {
@@ -124,14 +130,24 @@ describe('Canvas maintenance notice settings', () => {
     expect(await screen.findByText('Notice showing')).toBeInTheDocument()
     expect(screen.getByRole('switch', { name: 'Show notice' })).toBeChecked()
     expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled()
+    expect(screen.getByTestId('navigation-guard')).toHaveAttribute(
+      'data-active',
+      'false'
+    )
     fireEvent.change(screen.getByLabelText('Show ahead'), {
       target: { value: '6' },
     })
     type('Note (optional)', '  Database and storage upgrade  ')
+    // Leaving the page with the draft asks first.
+    expect(screen.getByTestId('navigation-guard')).toHaveAttribute(
+      'data-active',
+      'true'
+    )
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
 
     await waitFor(() =>
       expect(mocks.set).toHaveBeenCalledWith({
+        expectedVersion: 3,
         enabled: true,
         startsAt: saved.startsAt,
         endsAt: saved.endsAt,
@@ -173,6 +189,12 @@ describe('Canvas maintenance notice settings', () => {
     renderTab()
 
     expect(await screen.findByText('Under maintenance')).toBeInTheDocument()
+    // The start shows read-only, with the reason.
+    const start = screen.getByLabelText('Start time')
+    expect(start).toBeDisabled()
+    expect(start).toHaveAccessibleDescription(
+      'Maintenance is under way, so the start cannot change.'
+    )
     type('End time', at(2))
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
 
@@ -218,6 +240,51 @@ describe('Canvas maintenance notice settings', () => {
     ).toBeInTheDocument()
   })
 
+  it('links a refused note to its field', async () => {
+    mocks.get.mockResolvedValue(saved)
+    mocks.set.mockRejectedValue({
+      response: {
+        status: 422,
+        data: { code: 'VALIDATION_FAILED', details: { field: 'note' } },
+      },
+    })
+    renderTab()
+
+    await screen.findByLabelText('Note (optional)')
+    type('Note (optional)', 'Changed')
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    const note = screen.getByLabelText('Note (optional)')
+    await waitFor(() => expect(note).toHaveAttribute('aria-invalid', 'true'))
+    expect(note).toHaveAccessibleDescription(
+      'Shown in the maintenance notice customers open. Cloud did not accept this value. Check it and save again.'
+    )
+  })
+
+  it('reloads after someone else saved meanwhile instead of overwriting it', async () => {
+    const theirs = { ...saved, endsAt: at(6), version: 4 }
+    mocks.get.mockResolvedValueOnce(saved).mockResolvedValue(theirs)
+    mocks.set.mockRejectedValue({
+      response: { status: 409, data: { code: 'MAINTENANCE_NOTICE_CONFLICT' } },
+    })
+    renderTab()
+
+    await screen.findByLabelText('Note (optional)')
+    type('Note (optional)', 'Mine')
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    await waitFor(() => expect(mocks.get).toHaveBeenCalledTimes(2))
+    expect(toast.error).toHaveBeenCalledWith(
+      'The maintenance notice changed meanwhile. It was reloaded; make your change again.'
+    )
+    await waitFor(() =>
+      expect(screen.getByLabelText('Note (optional)')).toHaveValue(
+        'Database upgrade'
+      )
+    )
+    expect(screen.getByLabelText('End time')).toHaveValue(at(6))
+  })
+
   it('reverts the draft to the saved settings', async () => {
     mocks.get.mockResolvedValue(saved)
     renderTab()
@@ -245,6 +312,8 @@ describe('Canvas maintenance notice localization', () => {
       'Under maintenance',
       'Change maintenance notice',
       'Show ahead (hours)',
+      'The maintenance notice changed meanwhile. It was reloaded; make your change again.',
+      'Maintenance is under way, so the start cannot change.',
       'Enter in this computer’s time ({{offset}}); each customer sees it in their own time.',
     ]
     for (const locale of [zh, zhTW, fr, ru, ja, viLocale]) {

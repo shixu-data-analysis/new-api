@@ -47,7 +47,10 @@ import {
 } from '@/components/ui/card'
 import { Switch } from '@/components/ui/switch'
 import { toIntlLocale } from '@/i18n/languages'
-import { getServerErrorCode } from '@/lib/server-error-message'
+import {
+  getServerErrorCode,
+  getServerErrorField,
+} from '@/lib/server-error-message'
 
 import {
   getCanvasAdminNotificationSettings,
@@ -83,10 +86,6 @@ type OpenDialog =
       | { kind: 'delete'; address: CanvasNotificationAddress }
     ))
   | null
-
-const fieldOf = (error: unknown): string | undefined =>
-  (error as { response?: { data?: { details?: { field?: string } } } }).response
-    ?.data?.details?.field
 
 // The page's language codes (zhCN, zhTW) are not Intl tags, so they go through toIntlLocale.
 const dateTime = (value: string, language: string) =>
@@ -145,7 +144,7 @@ export function NotificationSettings() {
         : t('Unable to save the notification settings. Please try again.')
       // Only the address dialog shows an error in place; a switch or a deletion has nowhere to, so it toasts.
       if (dialog?.kind === 'address') {
-        const field = rejected ? fieldOf(error) : undefined
+        const field = rejected ? getServerErrorField(error) : undefined
         setErrors({ [field ?? 'form']: message })
         return
       }

@@ -11584,6 +11584,8 @@
     "Shown in the maintenance notice customers open.": "显示在客户点开的维护预告弹窗里。",
     "Revert changes": "取消修改",
     "Change maintenance notice": "修改维护预告",
-    "Show ahead (hours)": "提前显示（小时）"
+    "Show ahead (hours)": "提前显示（小时）",
+    "The maintenance notice changed meanwhile. It was reloaded; make your change again.": "维护预告已被他人修改，已重新读取，请重新修改。",
+    "Maintenance is under way, so the start cannot change.": "维护已开始，开始时间不能修改。"
   }
 }

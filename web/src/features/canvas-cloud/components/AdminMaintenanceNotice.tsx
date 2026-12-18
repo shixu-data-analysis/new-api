@@ -29,7 +29,12 @@ import { Label } from '@/components/ui/label'
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Switch } from '@/components/ui/switch'
+import { FormNavigationGuard } from '@/features/system-settings/components/form-navigation-guard'
 import { toIntlLocale } from '@/i18n/languages'
+import {
+  getServerErrorCode,
+  getServerErrorField,
+} from '@/lib/server-error-message'
 
 import {
   getCanvasAdminMaintenanceNotice,
@@ -46,10 +51,6 @@ const LEAD_HOURS = [1, 6, 12, 24, 48, 72]
 const NOTE_MAX = 60
 type Field = 'startsAt' | 'endsAt' | 'leadHours' | 'note'
 
-const fieldOf = (error: unknown): string | undefined =>
-  (error as { response?: { data?: { details?: { field?: string } } } }).response
-    ?.data?.details?.field
-
 /** 运营 › 系统公告 › 维护预告 (MAINTENANCE-NOTICE-001): one planned window the Desktop counts down to. */
 export function AdminMaintenanceNotice() {
   const { t } = useTranslation()
@@ -60,7 +61,8 @@ export function AdminMaintenanceNotice() {
 
   let content = <Skeleton className='h-96 max-w-xl' />
   if (query.data) {
-    // A saved version starts the form again from what Cloud holds; a refetch of the same version keeps the draft.
+    // A saved version starts the form again from what Cloud holds. The query never refetches by itself, so a draft is
+    // replaced only by the administrator's own save or by the reload after a conflict.
     content = (
       <MaintenanceNoticeForm
         key={query.data.version ?? 'none'}
@@ -122,23 +124,31 @@ function MaintenanceNoticeForm(props: {
 
   const startIso = startsAt?.toISOString() ?? null
   const endIso = endsAt?.toISOString() ?? null
+  const phase = maintenanceNoticePhase(saved, now)
+  // A running maintenance keeps its start (Cloud refuses a move); only its end, the note or switching it off can change.
+  const running = phase.phase === 'running'
   const startChanged = !saved.enabled || startIso !== saved.startsAt
-  const errors: Partial<Record<Field, string>> = {}
-  if (enabled && !startsAt) errors.startsAt = t('Choose the start time.')
+  const localErrors: Partial<Record<Field, string>> = {}
+  if (enabled && !startsAt) localErrors.startsAt = t('Choose the start time.')
   else if (enabled && startChanged && startsAt && startsAt.getTime() <= now) {
-    errors.startsAt = t('The start must be in the future.')
+    localErrors.startsAt = t('The start must be in the future.')
   }
-  if (enabled && !endsAt) errors.endsAt = t('Choose the end time.')
+  if (enabled && !endsAt) localErrors.endsAt = t('Choose the end time.')
   else if (startsAt && endsAt && endsAt <= startsAt) {
-    errors.endsAt = t('The end must be after the start.')
+    localErrors.endsAt = t('The end must be after the start.')
   } else if (enabled && endsAt && endsAt.getTime() <= now) {
-    errors.endsAt = t('The end must be in the future.')
+    localErrors.endsAt = t('The end must be in the future.')
   }
-  if (serverError && !errors[serverError]) {
-    errors[serverError] = t(
-      'Cloud did not accept this value. Check it and save again.'
-    )
-  }
+  // Cloud's refusal shows until the field changes; a local error on the same field says more.
+  const errors =
+    serverError && !localErrors[serverError]
+      ? {
+          ...localErrors,
+          [serverError]: t(
+            'Cloud did not accept this value. Check it and save again.'
+          ),
+        }
+      : localErrors
   const isDirty =
     enabled !== saved.enabled ||
     startIso !== saved.startsAt ||
@@ -151,6 +161,7 @@ function MaintenanceNoticeForm(props: {
   const save = useMutation({
     mutationFn: () =>
       setCanvasAdminMaintenanceNotice({
+        expectedVersion: saved.version,
         enabled,
         startsAt: startIso,
         endsAt: endIso,
@@ -162,7 +173,18 @@ function MaintenanceNoticeForm(props: {
       toast.success(t('Settings saved'))
     },
     onError: (error) => {
-      const field = fieldOf(error)
+      if (getServerErrorCode(error) === 'MAINTENANCE_NOTICE_CONFLICT') {
+        void queryClient.invalidateQueries({
+          queryKey: maintenanceNoticeQueryKeys.admin,
+        })
+        toast.error(
+          t(
+            'The maintenance notice changed meanwhile. It was reloaded; make your change again.'
+          )
+        )
+        return
+      }
+      const field = getServerErrorField(error)
       if (
         field === 'startsAt' ||
         field === 'endsAt' ||
@@ -180,7 +202,7 @@ function MaintenanceNoticeForm(props: {
   const submit = () => {
     setTried(true)
     setServerError(null)
-    if (Object.keys(errors).some((field) => field !== serverError)) return
+    if (Object.keys(localErrors).length) return
     save.mutate()
   }
   const revert = () => {
@@ -209,14 +231,13 @@ function MaintenanceNoticeForm(props: {
         })
   }
   const status = (() => {
-    const current = maintenanceNoticePhase(saved, now)
-    switch (current.phase) {
+    switch (phase.phase) {
       case 'scheduled':
         return {
           label: t('Maintenance scheduled'),
           variant: 'secondary' as const,
           detail: t('Shows in Desktop from {{time}}.', {
-            time: formatCanvasDateTimeMinutes(current.showsFrom),
+            time: formatCanvasDateTimeMinutes(phase.showsFrom),
           }),
         }
       case 'showing':
@@ -224,7 +245,7 @@ function MaintenanceNoticeForm(props: {
           label: t('Notice showing'),
           variant: 'warning' as const,
           detail: t('Shown in Desktop · starts in {{duration}}', {
-            duration: until(current.startsAt),
+            duration: until(phase.startsAt),
           }),
         }
       case 'running':
@@ -232,7 +253,7 @@ function MaintenanceNoticeForm(props: {
           label: t('Under maintenance'),
           variant: 'warning' as const,
           detail: t('Expected to end at {{time}}', {
-            time: formatCanvasDateTimeMinutes(current.endsAt),
+            time: formatCanvasDateTimeMinutes(phase.endsAt),
           }),
         }
       case 'ended':
@@ -250,6 +271,8 @@ function MaintenanceNoticeForm(props: {
     }
   })()
 
+  const describedBy = (field: Field, help: string) =>
+    errorOf(field) ? `${help} ${id}-${field}-error` : help
   const errorText = (field: Field) => {
     const message = errorOf(field)
     if (!message) return null
@@ -273,6 +296,7 @@ function MaintenanceNoticeForm(props: {
         submit()
       }}
     >
+      <FormNavigationGuard when={isDirty} />
       <div className='flex flex-wrap items-center justify-between gap-3'>
         <div className='flex min-w-0 items-center gap-2'>
           <Badge variant={status.variant}>{status.label}</Badge>
@@ -294,16 +318,35 @@ function MaintenanceNoticeForm(props: {
       <div className='space-y-1.5'>
         <div className='grid gap-3 sm:grid-cols-2'>
           <div className='space-y-1.5'>
-            <Label>{t('Start time')}</Label>
-            <DateTimePicker
-              futureOnly
-              placeholder={t('Start time')}
-              value={startsAt}
-              onChange={(value) => {
-                setStartsAt(value)
-                if (serverError === 'startsAt') setServerError(null)
-              }}
-            />
+            <Label htmlFor={running ? `${id}-start` : undefined}>
+              {t('Start time')}
+            </Label>
+            {running && startsAt ? (
+              <Input
+                id={`${id}-start`}
+                disabled
+                value={formatCanvasDateTimeMinutes(startsAt.toISOString())}
+                aria-describedby={describedBy('startsAt', `${id}-start-help`)}
+              />
+            ) : (
+              <DateTimePicker
+                futureOnly
+                placeholder={t('Start time')}
+                value={startsAt}
+                onChange={(value) => {
+                  setStartsAt(value)
+                  if (serverError === 'startsAt') setServerError(null)
+                }}
+              />
+            )}
+            {running ? (
+              <p
+                id={`${id}-start-help`}
+                className='text-muted-foreground text-xs'
+              >
+                {t('Maintenance is under way, so the start cannot change.')}
+              </p>
+            ) : null}
             {errorText('startsAt')}
           </div>
           <div className='space-y-1.5'>
@@ -338,7 +381,8 @@ function MaintenanceNoticeForm(props: {
           id={`${id}-lead`}
           className='w-full sm:w-48'
           value={String(leadHours)}
-          aria-describedby={`${id}-lead-help`}
+          aria-invalid={Boolean(errorOf('leadHours'))}
+          aria-describedby={describedBy('leadHours', `${id}-lead-help`)}
           onChange={(event) => setLeadHours(Number(event.target.value))}
         >
           {LEAD_HOURS.map((value) => (
@@ -365,7 +409,7 @@ function MaintenanceNoticeForm(props: {
           value={note}
           maxLength={NOTE_MAX}
           aria-invalid={Boolean(errorOf('note'))}
-          aria-describedby={`${id}-note-help`}
+          aria-describedby={describedBy('note', `${id}-note-help`)}
           onChange={(event) => setNote(event.target.value)}
         />
         <p id={`${id}-note-help`} className='text-muted-foreground text-xs'>

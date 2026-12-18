@@ -11584,6 +11584,8 @@
     "Shown in the maintenance notice customers open.": "Показывается в уведомлении о техработах, которое открывают клиенты.",
     "Revert changes": "Отменить изменения",
     "Change maintenance notice": "Изменить уведомление о техработах",
-    "Show ahead (hours)": "Показывать заранее (часы)"
+    "Show ahead (hours)": "Показывать заранее (часы)",
+    "The maintenance notice changed meanwhile. It was reloaded; make your change again.": "Уведомление о техработах изменили в это время. Оно перезагружено; внесите изменение снова.",
+    "Maintenance is under way, so the start cannot change.": "Техработы уже идут, поэтому время начала изменить нельзя."
   }
 }
