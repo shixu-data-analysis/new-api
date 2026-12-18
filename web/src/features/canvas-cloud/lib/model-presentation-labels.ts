@@ -21,6 +21,7 @@ export const MODEL_ICON_LABEL_KEYS: Record<ModelIconKey, string> = {
   vidu: 'Vidu',
   magi: 'MAGI',
   kling: 'Kling',
+  muse: 'Muse',
   image: 'Generic image icon',
   video: 'Generic video icon',
   chat: 'Generic chat icon',
