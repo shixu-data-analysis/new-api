@@ -11612,6 +11612,12 @@
     "Add a rule": "Добавить правило",
     "Rule {{n}} must name a mode or a resolution": "В правиле {{n}} нужно выбрать режим или разрешение",
     "Rule {{n}} must change the aspect ratios or the length": "Правило {{n}} должно менять соотношения сторон или длительность",
-    "For {{at}}, the shortest length exceeds the longest": "Для {{at}} минимальная длительность больше максимальной"
+    "For {{at}}, the shortest length exceeds the longest": "Для {{at}} минимальная длительность больше максимальной",
+    "Average run time": "Среднее время выполнения",
+    "Successes": "Успешно",
+    "No results": "Нет результатов",
+    "{{start}} – now": "{{start}} – сейчас",
+    "Failures caused by the request, such as content review rejections, are not counted": "Сбои по вине запроса, например отказ модерации контента, не учитываются",
+    "Success rate in the last 24 hours {{rate}}, average run time {{time}}": "Доля успешных за последние 24 часа {{rate}}, среднее время выполнения {{time}}"
   }
 }

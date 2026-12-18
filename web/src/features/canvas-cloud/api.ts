@@ -31,6 +31,7 @@ import type {
   CanvasAuditEventQuery,
   CanvasAdminTestingModel,
   CanvasAdminModelTag,
+  CanvasCatalogMetrics,
   CanvasCatalogSnapshot,
   CanvasAdminRechargeCodePage,
   CanvasAdminRechargeCodeBatchItems,
@@ -351,6 +352,15 @@ export async function getCanvasTaskAssetBlob(
 export async function getCanvasCatalogSnapshot(): Promise<CanvasCatalogSnapshot> {
   return (
     await api.get<CanvasCatalogSnapshot>('/canvas-api/v1/catalog/snapshot')
+  ).data
+}
+
+/** The model center's success rates; a failure only leaves the cards without them, so it raises no error notice. */
+export async function getCanvasCatalogMetrics(): Promise<CanvasCatalogMetrics> {
+  return (
+    await api.get<CanvasCatalogMetrics>('/canvas-api/v1/catalog/metrics', {
+      skipErrorHandler: true,
+    })
   ).data
 }
 

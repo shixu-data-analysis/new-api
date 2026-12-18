@@ -11612,6 +11612,12 @@
     "Add a rule": "Add a rule",
     "Rule {{n}} must name a mode or a resolution": "Rule {{n}} must name a mode or a resolution",
     "Rule {{n}} must change the aspect ratios or the length": "Rule {{n}} must change the aspect ratios or the length",
-    "For {{at}}, the shortest length exceeds the longest": "For {{at}}, the shortest length exceeds the longest"
+    "For {{at}}, the shortest length exceeds the longest": "For {{at}}, the shortest length exceeds the longest",
+    "Average run time": "Average run time",
+    "Successes": "Successes",
+    "No results": "No results",
+    "{{start}} – now": "{{start}} – now",
+    "Failures caused by the request, such as content review rejections, are not counted": "Failures caused by the request, such as content review rejections, are not counted",
+    "Success rate in the last 24 hours {{rate}}, average run time {{time}}": "Success rate in the last 24 hours {{rate}}, average run time {{time}}"
   }
 }

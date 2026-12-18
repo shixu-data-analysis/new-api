@@ -53,6 +53,8 @@ export function ModelCatalogCard(props: {
   /** False while the administrator hides model icons; the header then has no icon column. */
   showIcon: boolean
   children: ReactNode
+  /** Under the description, such as the model center's last 24 hours. */
+  footer?: ReactNode
 }) {
   const { t } = useTranslation()
   return (
@@ -90,6 +92,7 @@ export function ModelCatalogCard(props: {
             {props.description}
           </p>
         )}
+        {props.footer}
       </CardContent>
     </Card>
   )

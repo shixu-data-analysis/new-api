@@ -1023,6 +1023,22 @@ export interface CanvasCatalogSnapshot {
   iconVisibility: CanvasClientIconVisibility
 }
 
+/**
+ * Cloud `GET /v1/catalog/metrics`: each visible model's last 24 hours (MODEL-CARD-HEALTH-001). Customer-caused failures,
+ * pending results and successes released after the timeout count on neither side; `hours[i]` is [from + i h, from + (i + 1) h).
+ */
+export interface CanvasCatalogMetrics {
+  asOf: string
+  from: string
+  to: string
+  items: Array<{
+    modelKey: string
+    successRatePercent: number | null
+    averageDurationSeconds: number | null
+    hours: Array<{ succeeded: number; failed: number }>
+  }>
+}
+
 export interface CanvasAdminModelTag extends CanvasModelTag {
   modelCount: number
   modelKeys: string[]

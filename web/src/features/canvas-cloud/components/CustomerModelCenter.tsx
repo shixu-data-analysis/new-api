@@ -24,18 +24,29 @@ import {
   orderCapabilities,
   orderCategories,
 } from '../lib/model-categories'
-import type { CanvasCatalogCategories, CanvasCatalogModel } from '../types'
+import type {
+  CanvasCatalogCategories,
+  CanvasCatalogMetrics,
+  CanvasCatalogModel,
+} from '../types'
 import { ModelCardPrices } from './ModelCardPrices'
 import { ModelCatalogCard } from './ModelCatalogCard'
 import { ModelFilterBar, UNTAGGED_TAG_ID } from './ModelFilterBar'
+import { ModelHealth } from './ModelHealth'
 import { useMinuteNow } from './time-of-day-text'
 
 export function CustomerModelCenter(props: {
   models: CanvasCatalogModel[]
   categories: CanvasCatalogCategories
   showModelIcons: boolean
+  /** Undefined while the metrics load or when they failed; the cards then show dashes (MODEL-CARD-HEALTH-001). */
+  metrics?: CanvasCatalogMetrics
 }) {
   const { t } = useTranslation()
+  const metricsByKey = useMemo(
+    () => new Map(props.metrics?.items.map((item) => [item.modelKey, item])),
+    [props.metrics]
+  )
   // '' opens the first type in client order; null follows the category the type opens on.
   const [capability, setCapability] = useState('')
   const [tagId, setTagId] = useState<string | null>(null)
@@ -155,6 +166,12 @@ export function CustomerModelCenter(props: {
                 typeof model.catalog.description === 'string'
                   ? model.catalog.description
                   : undefined
+              }
+              footer={
+                <ModelHealth
+                  metrics={metricsByKey.get(model.modelKey)}
+                  from={props.metrics?.from}
+                />
               }
             >
               <ModelCardPrices

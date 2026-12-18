@@ -11612,6 +11612,12 @@
     "Add a rule": "ルールを追加",
     "Rule {{n}} must name a mode or a resolution": "ルール {{n}} には対象のモードまたは解像度が必要です",
     "Rule {{n}} must change the aspect ratios or the length": "ルール {{n}} ではアスペクト比または時間を変更してください",
-    "For {{at}}, the shortest length exceeds the longest": "{{at}} では最短時間が最長時間を超えています"
+    "For {{at}}, the shortest length exceeds the longest": "{{at}} では最短時間が最長時間を超えています",
+    "Average run time": "平均実行時間",
+    "Successes": "成功",
+    "No results": "結果なし",
+    "{{start}} – now": "{{start}} から現在",
+    "Failures caused by the request, such as content review rejections, are not counted": "コンテンツ審査の不承認など、ユーザー側の原因による失敗は含めません",
+    "Success rate in the last 24 hours {{rate}}, average run time {{time}}": "直近24時間の成功率 {{rate}}、平均実行時間 {{time}}"
   }
 }

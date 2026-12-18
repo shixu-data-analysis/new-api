@@ -11612,6 +11612,12 @@
     "Add a rule": "新增規則",
     "Rule {{n}} must name a mode or a resolution": "規則 {{n}} 需要選擇適用的模式或清晰度",
     "Rule {{n}} must change the aspect ratios or the length": "規則 {{n}} 需要改變比例或時長",
-    "For {{at}}, the shortest length exceeds the longest": "{{at}} 的最短時長超過了最長時長"
+    "For {{at}}, the shortest length exceeds the longest": "{{at}} 的最短時長超過了最長時長",
+    "Average run time": "平均執行時間",
+    "Successes": "成功",
+    "No results": "無結果",
+    "{{start}} – now": "{{start}} 至今",
+    "Failures caused by the request, such as content review rejections, are not counted": "內容審核未通過等使用者原因的失敗不計入",
+    "Success rate in the last 24 hours {{rate}}, average run time {{time}}": "近 24 小時成功率 {{rate}}，平均執行時間 {{time}}"
   }
 }

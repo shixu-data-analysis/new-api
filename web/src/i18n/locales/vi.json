@@ -11612,6 +11612,12 @@
     "Add a rule": "Thêm quy tắc",
     "Rule {{n}} must name a mode or a resolution": "Quy tắc {{n}} cần chọn chế độ hoặc độ phân giải",
     "Rule {{n}} must change the aspect ratios or the length": "Quy tắc {{n}} cần thay đổi tỷ lệ hoặc thời lượng",
-    "For {{at}}, the shortest length exceeds the longest": "Với {{at}}, thời lượng ngắn nhất vượt quá dài nhất"
+    "For {{at}}, the shortest length exceeds the longest": "Với {{at}}, thời lượng ngắn nhất vượt quá dài nhất",
+    "Average run time": "Thời gian chạy trung bình",
+    "Successes": "Thành công",
+    "No results": "Không có kết quả",
+    "{{start}} – now": "{{start}} – hiện tại",
+    "Failures caused by the request, such as content review rejections, are not counted": "Không tính các lỗi do yêu cầu gây ra, chẳng hạn bị từ chối kiểm duyệt nội dung",
+    "Success rate in the last 24 hours {{rate}}, average run time {{time}}": "Tỷ lệ thành công trong 24 giờ qua {{rate}}, thời gian chạy trung bình {{time}}"
   }
 }
