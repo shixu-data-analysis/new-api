@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "generated": true,
   "sourceRepository": "pixmiao/pixmiao-catalog",
-  "sourceCommit": "WORKTREE",
+  "sourceCommit": "3bceb9c3786d41fe4b1baf51abb92b03e1eab4f2",
   "validatorVersion": "1.30.0",
   "vectorsSha256": "75affc0400b6f7b1fd4e447e46ba8e524c311edf870af818beeb563da98923e9",
   "generatorSha256": "e9d8cd8c823f074880a9b1e36f963b4b8738a301deecdb8654c2de2ca0aadfb4",
