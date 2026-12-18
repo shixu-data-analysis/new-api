@@ -30,6 +30,7 @@ import {
   sharedTimeOfDaySchedule,
   timeOfDayNowState,
 } from '../lib/time-of-day-display'
+import { pricingSpecName } from '../pricing-scope-label'
 import type {
   CanvasBillingUnit,
   CanvasInputSurcharge,
@@ -85,6 +86,7 @@ export function ModelCardPrices(props: {
     props.capability === 'image.generate'
       ? oneTokenPrice(props.prices)
       : props.prices
+  const { t } = useTranslation()
   const showSchedule = props.showSchedule ?? true
   const shared = showSchedule ? sharedTimeOfDaySchedule(prices) : null
   const surcharge = sharedSurcharge(prices)
@@ -93,7 +95,10 @@ export function ModelCardPrices(props: {
       {prices.map((price) => {
         const ownSurcharge =
           !surcharge && price.inputSurcharge ? (
-            <SurchargeBlocks price={price} spec={specName(price)} />
+            <SurchargeBlocks
+              price={price}
+              spec={pricingSpecName(price.parameters, t)}
+            />
           ) : null
         if (price.inputSurcharge?.video?.basis === 'OUTPUT_QUALITY') {
           return (
@@ -141,9 +146,6 @@ export function ModelCardPrices(props: {
     </>
   )
 }
-
-const specName = (price: ModelCardPrice) =>
-  Object.values(price.parameters).join(' · ')
 
 // The tier and image items of a surcharge, which every spec of a model prices alike.
 const sharedSurchargeItems = (surcharge: CanvasInputSurcharge | undefined) => ({
@@ -206,7 +208,7 @@ function ReferenceVideoSpecBlock(props: { price: ModelCardPrice }) {
   return (
     <div className='bg-muted grid gap-1 rounded-lg border px-3 py-2'>
       <span className='text-muted-foreground text-xs'>
-        {specName(price) || t('Default')}
+        {pricingSpecName(price.parameters, t) || t('Default')}
       </span>
       <SurchargeLine
         name={t('Generated video')}

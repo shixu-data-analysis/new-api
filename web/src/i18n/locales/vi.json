@@ -11612,6 +11612,10 @@
     "Add a rule": "Thêm quy tắc",
     "Rule {{n}} must name a mode or a resolution": "Quy tắc {{n}} cần chọn chế độ hoặc độ phân giải",
     "Rule {{n}} must change the aspect ratios or the length": "Quy tắc {{n}} cần thay đổi tỷ lệ hoặc thời lượng",
-    "For {{at}}, the shortest length exceeds the longest": "Với {{at}}, thời lượng ngắn nhất vượt quá dài nhất"
+    "For {{at}}, the shortest length exceeds the longest": "Với {{at}}, thời lượng ngắn nhất vượt quá dài nhất",
+    "With reference video": "Có video tham chiếu",
+    "Without reference video": "Tiêu chuẩn",
+    "Held seconds": "Số giây tạm giữ",
+    "Only for a model whose API service decides the length and bills the seconds it made: the hold covers this many seconds, and the task settles by the seconds billed. Leave it empty otherwise.": "Chỉ dành cho mô hình mà nhà cung cấp API quyết định độ dài và tính phí theo số giây tạo ra: tạm giữ theo số giây này, sau đó quyết toán theo số giây được tính phí. Các mô hình khác để trống."
   }
 }

@@ -32,7 +32,7 @@ import {
   tokenRateKeyName,
   tokenRateKeyOrder,
 } from '../lib/token-rate-summary'
-import { videoTotalPricing } from '../pricing-scope-label'
+import { pricingSpecName, videoTotalPricing } from '../pricing-scope-label'
 import type {
   CanvasBillingUnit,
   CanvasCatalogModelBadge,
@@ -113,7 +113,7 @@ export function ModelPriceRow(props: {
   categories?: CanvasTokenCategory[]
 }) {
   const { t } = useTranslation()
-  const name = Object.values(props.parameters).join(' · ')
+  const name = pricingSpecName(props.parameters, t)
   if (props.billingUnit === 'MILLION_TOKENS' && props.tokenRates) {
     const rates = props.tokenRates
     const listed = props.categories ?? []

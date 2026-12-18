@@ -11612,6 +11612,10 @@
     "Add a rule": "ルールを追加",
     "Rule {{n}} must name a mode or a resolution": "ルール {{n}} には対象のモードまたは解像度が必要です",
     "Rule {{n}} must change the aspect ratios or the length": "ルール {{n}} ではアスペクト比または時間を変更してください",
-    "For {{at}}, the shortest length exceeds the longest": "{{at}} では最短時間が最長時間を超えています"
+    "For {{at}}, the shortest length exceeds the longest": "{{at}} では最短時間が最長時間を超えています",
+    "With reference video": "参照動画あり",
+    "Without reference video": "通常",
+    "Held seconds": "仮押さえ秒数",
+    "Only for a model whose API service decides the length and bills the seconds it made: the hold covers this many seconds, and the task settles by the seconds billed. Leave it empty otherwise.": "API サービス事業者が長さを決め、生成した秒数で課金するモデル専用です。この秒数分を仮押さえし、完了後に課金秒数で精算します。それ以外のモデルでは空欄にします。"
   }
 }

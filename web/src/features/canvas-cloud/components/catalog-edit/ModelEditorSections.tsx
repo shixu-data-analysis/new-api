@@ -925,6 +925,25 @@ export function ModelParametersSection(props: SectionProps) {
           </>
         ),
       })
+    } else if (cap === 'audio.generate') {
+      // A model whose upstream decides the length holds these seconds and settles by the seconds billed (SEED-AUDIO-003).
+      rows.push({
+        key: 'heldSeconds',
+        name: t('Length'),
+        sentTo: '',
+        body: (
+          <NumberField
+            label={t('Held seconds')}
+            help={t(
+              'Only for a model whose API service decides the length and bills the seconds it made: the hold covers this many seconds, and the task settles by the seconds billed. Leave it empty otherwise.'
+            )}
+            value={schema.heldSeconds}
+            error={errorAt('paramSchema', 'heldSeconds')}
+            was={was(['paramSchema', 'heldSeconds'])}
+            onChange={(next) => set(['paramSchema', 'heldSeconds'], next)}
+          />
+        ),
+      })
     }
   }
   if (

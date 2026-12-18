@@ -1,5 +1,5 @@
 /** Catalog definition rules shared by the repository check and Cloud. */
-import { collapsePromptWhitespaceIssue, rewriteFramePromptReferencesIssue, MAX_INPUT_TIERS, CONVERSATION_PROTOCOLS, conversationProtocolOf, defaultParamsIssues, ADAPTIVE_ASPECT_RATIO, PARAM_RULE_MODES, PARAM_RULE_SET_FIELDS, paramSchemaVariants, offeredAspectRatios, credentialHeaderName, declaresDuration, idempotencyHeaderIssue, imageTokenEstimateIssue, isAspectRatio, isPromptReferenceFormat, profileStatesIssue, responsePathSegments, RESPONSE_PATHS_MAX, videoTokenEstimateIssue, VIDEO_ESTIMATE_METHODS, IMAGE_OUTPUT_ESTIMATE_METHODS, IMAGE_REFERENCE_ESTIMATE_METHODS, PROMPT_TOKENIZERS, REQUEST_VALIDATOR_DURATION_FIELDS, REQUEST_VALIDATOR_MEDIA_CONSTRAINT_FIELDS, REQUEST_VALIDATOR_OPTION_FIELDS, REQUEST_VALIDATOR_OPTION_TYPES, REQUEST_VALIDATOR_OPTION_VALUE_FIELDS, REQUEST_VALIDATOR_PARAM_SCHEMA_FIELDS, REQUEST_VALIDATOR_REFERENCE_LIMIT_FIELDS, TOKEN_USAGE_CATEGORIES, videoQualityShortEdge, toolOperation, TOOL_OPERATIONS, promptIssues, modelTakesMedia, OPTION_LABEL_MAX_LENGTH, TEXT_OPTION_MAX_LENGTH, optionLabelAccepts, textOptionAccepts, textOptionMaxLengthAccepts, numberOptionAccepts, numberOptionRangeIssue, audioSlotsIssue, audioSlotsOf, mappedMediaRole, HINT_MAX_LENGTH, hintAccepts, MEDIA_FORMATS, canonicalMediaFormat } from "./index.mjs";
+import { collapsePromptWhitespaceIssue, rewriteFramePromptReferencesIssue, MAX_INPUT_TIERS, CONVERSATION_PROTOCOLS, conversationProtocolOf, defaultParamsIssues, ADAPTIVE_ASPECT_RATIO, PARAM_RULE_MODES, PARAM_RULE_SET_FIELDS, paramSchemaVariants, offeredAspectRatios, credentialHeaderName, declaresDuration, idempotencyHeaderIssue, imageTokenEstimateIssue, isAspectRatio, isPromptReferenceFormat, profileStatesIssue, responsePathSegments, RESPONSE_PATHS_MAX, videoTokenEstimateIssue, VIDEO_ESTIMATE_METHODS, IMAGE_OUTPUT_ESTIMATE_METHODS, IMAGE_REFERENCE_ESTIMATE_METHODS, PROMPT_TOKENIZERS, REQUEST_VALIDATOR_DURATION_FIELDS, REQUEST_VALIDATOR_MEDIA_CONSTRAINT_FIELDS, REQUEST_VALIDATOR_OPTION_FIELDS, REQUEST_VALIDATOR_OPTION_TYPES, REQUEST_VALIDATOR_OPTION_VALUE_FIELDS, REQUEST_VALIDATOR_PARAM_SCHEMA_FIELDS, REQUEST_VALIDATOR_REFERENCE_LIMIT_FIELDS, TOKEN_USAGE_CATEGORIES, videoQualityShortEdge, toolOperation, TOOL_OPERATIONS, heldSeconds, pricedByReferenceVideo, promptIssues, modelTakesMedia, OPTION_LABEL_MAX_LENGTH, TEXT_OPTION_MAX_LENGTH, optionLabelAccepts, textOptionAccepts, textOptionMaxLengthAccepts, numberOptionAccepts, numberOptionRangeIssue, audioSlotsIssue, audioSlotsOf, mappedMediaRole, HINT_MAX_LENGTH, hintAccepts, MEDIA_FORMATS, canonicalMediaFormat } from "./index.mjs";
 
 const ID = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
 const PROFILE_ID = /^[a-z0-9]+(?:[.-][a-z0-9]+)*$/;
@@ -334,8 +334,9 @@ const IMAGE_TOKEN_USAGE_CATEGORIES = TOKEN_USAGE_CATEGORIES.filter((category) =>
 const IMAGE_TOKEN_PARAM_SCHEMA_FIELDS = ["tokenUsageCategories", "usageEstimate"];
 const VIDEO_TOKEN_PARAM_SCHEMA_FIELDS = ["tokenUsageCategories", "usageEstimate"];
 // What the canvas calls an audio model's prompt, such as 要朗读的台词 or 音乐描述 (AUDIO-EMOTION-001), and the prompt it
-// fills in for the customer to change, such as a separation's 分轨要求 (SEED-AUDIO-002); display only.
-const AUDIO_PARAM_SCHEMA_FIELDS = ["promptLabel", "defaultPrompt"];
+// fills in for the customer to change, such as a separation's 分轨要求 (SEED-AUDIO-002); display only. heldSeconds: the
+// seconds a model whose upstream decides the length holds before it settles by the billed seconds (SEED-AUDIO-003).
+const AUDIO_PARAM_SCHEMA_FIELDS = ["promptLabel", "defaultPrompt", "heldSeconds"];
 // The usage formats Cloud reads; Token-billed models need their Profile to declare one.
 const USAGE_PROTOCOLS = ["OPENAI_CHAT", "OPENAI_RESPONSES", "OPENAI_IMAGES", "ANTHROPIC", "GEMINI", "ARK_VIDEO_TASK"];
 
@@ -466,6 +467,7 @@ function validateParamSchema(raw, location, capability) {
   exactKeys(schema, [...REQUEST_VALIDATOR_PARAM_SCHEMA_FIELDS, ...capabilityParamSchemaFields(capability)], location);
   if (schema.promptLabel !== undefined && !optionLabelAccepts(schema.promptLabel)) fail(`${location}.promptLabel must be a non-empty string of at most ${OPTION_LABEL_MAX_LENGTH} characters`);
   if (schema.defaultPrompt !== undefined && (typeof schema.defaultPrompt !== "string" || !schema.defaultPrompt.trim())) fail(`${location}.defaultPrompt must be a non-empty string`);
+  if (schema.heldSeconds !== undefined) positiveNumber(schema.heldSeconds, `${location}.heldSeconds`, true);
   if (text) validateTextParamSchema(schema, location);
   if ((image || video) && (schema.tokenUsageCategories !== undefined || schema.usageEstimate !== undefined)) {
     if (schema.tokenUsageCategories === undefined || schema.usageEstimate === undefined) fail(`${location} must declare tokenUsageCategories and usageEstimate together`);
@@ -778,6 +780,25 @@ function validateToolModel(productKey, capability, interaction, tool, profile) {
     if (source[field] !== undefined) fail(`${location}; it must not set mediaConstraints.${tool.sourceKind}.${field}, since durationRange limits the source's length`);
   }
   if (limits.maxTotalAudioVideoDurationMs !== undefined) fail(`${location}; it must not set referenceLimits.maxTotalAudioVideoDurationMs, since durationRange limits the source's length`);
+}
+
+// A generation model whose upstream decides the length and bills the seconds it made holds heldSeconds at the Quote and
+// settles by the seconds its Profile reads (SEED-AUDIO-003): it names no length, makes one result a request, and its
+// Profile reads the billed seconds. A Profile that reads them serves only models settled by them: a separation or this.
+function validateBilledSecondsSettlement(productKey, interaction, tool, profile) {
+  const held = heldSeconds(interaction.paramSchema) !== undefined;
+  const reads = Array.isArray(profile.advanced?.response?.billedSecondsPaths) && profile.advanced.response.billedSecondsPaths.length > 0;
+  if (!held) {
+    if (reads && tool?.name !== "separate") fail(`Model ${productKey} uses Profile ${profile.id}, which reads billed seconds, so it must declare paramSchema.heldSeconds`);
+    return;
+  }
+  const location = `Model ${productKey} declares paramSchema.heldSeconds`;
+  if (tool) fail(`${location} but is a toolbar model (${tool.sourceKind}Operations.${tool.name}), which holds its source's seconds`);
+  if (declaresDuration(interaction.paramSchema)) fail(`${location} but offers a length; it holds seconds only when the upstream decides the length`);
+  if (interaction.paramSchema.maxBatchSize !== 1) fail(`${location}; paramSchema.maxBatchSize must be 1, since each request settles by the seconds of its one result`);
+  if (!reads) fail(`${location} but Profile ${profile.id} declares no advanced.response.billedSecondsPaths`);
+  // Cloud prices it by whether a request carries a reference video (pricedByReferenceVideo), not by quality.
+  if (pricedByReferenceVideo(interaction) && interaction.paramSchema.qualities !== undefined) fail(`${location} and takes a video, so it is priced by reference video and must not declare qualities`);
 }
 
 const SOURCE_LENGTH_MEDIA_FIELDS = ["minDurationMs", "maxDurationMs", "maxTotalDurationMs", "totalDurationWithinOutput", "maxTotalDurationWithOutputMs"];
@@ -1534,6 +1555,7 @@ export function validateCatalogDefinitions(read, options = {}) {
     if (paramSchema.defaultPrompt !== undefined && tool?.name !== "separate") fail(`Model ${productKey} sets paramSchema.defaultPrompt, which only a separation (audioOperations.separate) uses`);
     const defaultPromptIssue = promptIssues(referenceLimits, paramSchema.defaultPrompt)[0];
     if (defaultPromptIssue) fail(`Model ${productKey} paramSchema.defaultPrompt is refused by its own prompt limits: ${defaultPromptIssue.code}`);
+    validateBilledSecondsSettlement(productKey, interaction, tool, channel.profile);
     if (paramSchema.usageEstimate !== undefined) validateTokenBilledModel(productKey, value.capability, interaction, channel.profile);
     // A text model takes images only when it says so, with how many and what one counts, so every image can be held.
     if (value.capability === "chat.generate" && (referenceLimits.supportsImageReference === true) !== (paramSchema.imageInputTokens !== undefined)) fail(`Model ${productKey} must declare supportsImageReference: true and imageInputTokens together`);

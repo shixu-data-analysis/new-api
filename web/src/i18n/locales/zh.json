@@ -11612,6 +11612,10 @@
     "Add a rule": "添加规则",
     "Rule {{n}} must name a mode or a resolution": "规则 {{n}} 需要选择适用的模式或清晰度",
     "Rule {{n}} must change the aspect ratios or the length": "规则 {{n}} 需要改变比例或时长",
-    "For {{at}}, the shortest length exceeds the longest": "{{at}} 的最短时长超过了最长时长"
+    "For {{at}}, the shortest length exceeds the longest": "{{at}} 的最短时长超过了最长时长",
+    "With reference video": "含参考视频",
+    "Without reference video": "普通",
+    "Held seconds": "预扣秒数",
+    "Only for a model whose API service decides the length and bills the seconds it made: the hold covers this many seconds, and the task settles by the seconds billed. Leave it empty otherwise.": "仅用于时长由 API 服务商决定、按实际生成秒数收费的模型：先按这里的秒数预扣，完成后按服务商计费秒数结算。其他模型留空。"
   }
 }

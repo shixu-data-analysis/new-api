@@ -11612,6 +11612,10 @@
     "Add a rule": "Добавить правило",
     "Rule {{n}} must name a mode or a resolution": "В правиле {{n}} нужно выбрать режим или разрешение",
     "Rule {{n}} must change the aspect ratios or the length": "Правило {{n}} должно менять соотношения сторон или длительность",
-    "For {{at}}, the shortest length exceeds the longest": "Для {{at}} минимальная длительность больше максимальной"
+    "For {{at}}, the shortest length exceeds the longest": "Для {{at}} минимальная длительность больше максимальной",
+    "With reference video": "С референсным видео",
+    "Without reference video": "Обычный",
+    "Held seconds": "Резерв, секунд",
+    "Only for a model whose API service decides the length and bills the seconds it made: the hold covers this many seconds, and the task settles by the seconds billed. Leave it empty otherwise.": "Только для модели, у которой длительность определяет поставщик API и оплачиваются созданные секунды: резерв покрывает это число секунд, а расчёт идёт по оплаченным секундам. Для других моделей оставьте пустым."
   }
 }

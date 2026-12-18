@@ -11612,6 +11612,10 @@
     "Add a rule": "Ajouter une règle",
     "Rule {{n}} must name a mode or a resolution": "La règle {{n}} doit nommer un mode ou une résolution",
     "Rule {{n}} must change the aspect ratios or the length": "La règle {{n}} doit modifier les formats d'image ou la durée",
-    "For {{at}}, the shortest length exceeds the longest": "Pour {{at}}, la durée la plus courte dépasse la plus longue"
+    "For {{at}}, the shortest length exceeds the longest": "Pour {{at}}, la durée la plus courte dépasse la plus longue",
+    "With reference video": "Avec vidéo de référence",
+    "Without reference video": "Standard",
+    "Held seconds": "Secondes retenues",
+    "Only for a model whose API service decides the length and bills the seconds it made: the hold covers this many seconds, and the task settles by the seconds billed. Leave it empty otherwise.": "Uniquement pour un modèle dont le fournisseur d'API décide la durée et facture les secondes produites : la retenue couvre ce nombre de secondes, puis la tâche est réglée selon les secondes facturées. Sinon, laissez vide."
   }
 }

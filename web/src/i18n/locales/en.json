@@ -11612,6 +11612,10 @@
     "Add a rule": "Add a rule",
     "Rule {{n}} must name a mode or a resolution": "Rule {{n}} must name a mode or a resolution",
     "Rule {{n}} must change the aspect ratios or the length": "Rule {{n}} must change the aspect ratios or the length",
-    "For {{at}}, the shortest length exceeds the longest": "For {{at}}, the shortest length exceeds the longest"
+    "For {{at}}, the shortest length exceeds the longest": "For {{at}}, the shortest length exceeds the longest",
+    "With reference video": "With reference video",
+    "Without reference video": "Without reference video",
+    "Held seconds": "Held seconds",
+    "Only for a model whose API service decides the length and bills the seconds it made: the hold covers this many seconds, and the task settles by the seconds billed. Leave it empty otherwise.": "Only for a model whose API service decides the length and bills the seconds it made: the hold covers this many seconds, and the task settles by the seconds billed. Leave it empty otherwise."
   }
 }
