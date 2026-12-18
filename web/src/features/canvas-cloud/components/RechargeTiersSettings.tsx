@@ -38,6 +38,7 @@ import {
   setCanvasAdminRechargeTiers,
 } from '../api'
 import type {
+  CanvasRechargeTier,
   CanvasRechargeTierKind,
   CanvasRechargeTiersSettings,
   CanvasRechargeTiersSettingsInput,
@@ -64,6 +65,16 @@ interface TierRow {
   kind: CanvasRechargeTierKind
   purchaseUrl: string
 }
+
+/** A tier as it is saved: only 在线购买 keeps its link. */
+const savedTier = (
+  amountYuan: number,
+  kind: CanvasRechargeTierKind,
+  purchaseUrl: string
+): CanvasRechargeTier =>
+  kind === 'PURCHASE'
+    ? { amountYuan, kind, purchaseUrl }
+    : { amountYuan, kind, purchaseUrl: null }
 
 const httpsLink = (value: string) => {
   if (!URL.canParse(value)) return false
@@ -146,11 +157,9 @@ function RechargeTiersDialog(props: {
   const label = contactLabel.trim()
   const value = contactValue.trim()
   const input: CanvasRechargeTiersSettingsInput = {
-    tiers: rows.map((row) => ({
-      amountYuan: Number(row.amount.trim()),
-      kind: row.kind,
-      purchaseUrl: row.kind === 'PURCHASE' ? row.purchaseUrl.trim() : null,
-    })),
+    tiers: rows.map((row) =>
+      savedTier(Number(row.amount.trim()), row.kind, row.purchaseUrl.trim())
+    ),
     serviceFeePercent: fee.trim(),
     contact: label || value ? { label, value } : null,
   }
@@ -173,7 +182,7 @@ function RechargeTiersDialog(props: {
       errors[`tier-${row.key}-amount`] = t('Each amount can be offered once.')
     }
     seen.add(tier.amountYuan)
-    if (tier.kind === 'PURCHASE' && !httpsLink(tier.purchaseUrl ?? '')) {
+    if (tier.kind === 'PURCHASE' && !httpsLink(tier.purchaseUrl)) {
       errors[`tier-${row.key}-url`] = t(
         'A link must be a full https:// address.'
       )
@@ -198,11 +207,9 @@ function RechargeTiersDialog(props: {
   const isDirty =
     JSON.stringify(input) !==
     JSON.stringify({
-      tiers: saved.tiers.map((tier) => ({
-        amountYuan: tier.amountYuan,
-        kind: tier.kind,
-        purchaseUrl: tier.purchaseUrl,
-      })),
+      tiers: saved.tiers.map((tier) =>
+        savedTier(tier.amountYuan, tier.kind, tier.purchaseUrl ?? '')
+      ),
       serviceFeePercent: saved.serviceFeePercent,
       contact: saved.contact
         ? { label: saved.contact.label, value: saved.contact.value }

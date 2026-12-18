@@ -83,7 +83,7 @@ export function RechargeTierGrid(props: { offer: CanvasRechargeTiers }) {
                   </p>
                 )}
               </div>
-              {tier.kind === 'PURCHASE' && tier.purchaseUrl ? (
+              {tier.kind === 'PURCHASE' ? (
                 <a
                   className={cn(
                     buttonVariants({ variant: 'outline', size: 'sm' }),

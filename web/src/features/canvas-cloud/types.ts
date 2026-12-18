@@ -753,15 +753,12 @@ export interface CanvasRechargeContact {
   kind: 'link' | 'text'
 }
 
-/** 在线购买 opens its purchase link; 联系客服 shows the contact. */
-export type CanvasRechargeTierKind = 'PURCHASE' | 'CONTACT'
+/** 在线购买 opens its https purchase link; 联系客服 has no link and shows the contact. */
+export type CanvasRechargeTier =
+  | { amountYuan: number; kind: 'PURCHASE'; purchaseUrl: string }
+  | { amountYuan: number; kind: 'CONTACT'; purchaseUrl: null }
 
-export interface CanvasRechargeTier {
-  amountYuan: number
-  kind: CanvasRechargeTierKind
-  /** The https link of a 在线购买 tier; null for 联系客服. */
-  purchaseUrl: string | null
-}
+export type CanvasRechargeTierKind = CanvasRechargeTier['kind']
 
 /** What the customer sees above the recharge code field; no tiers means the single purchase link is shown. */
 export interface CanvasRechargeTiers {
