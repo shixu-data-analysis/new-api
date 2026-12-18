@@ -41,9 +41,9 @@ const queryKeys = {
   tiers: ['canvas-cloud', 'recharge-tiers'],
 }
 
-const renderCard = () => {
+const renderCard = (retry: number | false = false) => {
   const queryClient = new QueryClient({
-    defaultOptions: { queries: { retry: false } },
+    defaultOptions: { queries: { retry } },
   })
   render(
     <QueryClientProvider client={queryClient}>
@@ -145,9 +145,11 @@ describe('Canvas customer recharge card', () => {
     vi.mocked(getCanvasRechargeTiers).mockRejectedValue(
       new Error('Cloud unavailable')
     )
-    const { stateOf } = renderCard()
+    // Production retries failed reads; the tiers read must fall back at its first failure all the same.
+    const { stateOf } = renderCard(3)
 
     await waitFor(() => expect(stateOf('tiers')).toBe('error'))
+    expect(getCanvasRechargeTiers).toHaveBeenCalledOnce()
     expect(
       await screen.findByRole('link', { name: entryName })
     ).toHaveAttribute('href', shop)

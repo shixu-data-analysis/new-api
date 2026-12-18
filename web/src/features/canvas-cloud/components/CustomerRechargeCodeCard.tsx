@@ -43,10 +43,11 @@ interface CustomerRechargeCodeCardProps {
 export function CustomerRechargeCodeCard(props: CustomerRechargeCodeCardProps) {
   // The tiers come from Cloud and the single link from New API. Until tiers are configured, or when they fail to load,
   // the single link stays, so customers can always buy. Nothing shows while the tiers load, so the link never flashes
-  // before the tiers replace it.
+  // before the tiers replace it. A failed read is not retried: retries would hide every way to buy for seconds.
   const tiers = useQuery({
     queryKey: rechargeTiersQueryKeys.customer,
     queryFn: getCanvasRechargeTiers,
+    retry: false,
     meta: { handlesOwnErrors: true },
   })
   const purchaseLink = useQuery({
