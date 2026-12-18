@@ -37,7 +37,7 @@ export interface ChannelExecutionConfig {
   streamIdleTimeoutMs: number
   pollIntervalMs: number
   deadlineMs: number
-  /** Only when the group set it: the deadline of a task whose returned result waits for a retrieval retry; else deadlineMs. */
+  /** The deadline of a task whose returned result waits for a retrieval retry. A group that sets none uses 12 hours, or deadlineMs when longer. */
   outputRetrievalDeadlineMs?: number
   unknownReleaseMs: number
   /** The upstream's processing time kept before the deadline: no submission starts later than deadline − this. */
