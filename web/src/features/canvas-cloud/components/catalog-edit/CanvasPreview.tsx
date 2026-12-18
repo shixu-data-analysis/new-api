@@ -66,8 +66,11 @@ export function CanvasPreview(props: {
   const modes = modeChoices.filter(
     ([value]) => video && videoModeSupported(value, limits)
   )
+  // As a new canvas node starts (defaultVideoModeForModel): full reference when offered, else the first mode.
   const mode =
-    modes.find(([value]) => value === picks.mode)?.[0] ?? modes.at(-1)?.[0]
+    modes.find(([value]) => value === picks.mode)?.[0] ??
+    modes.find(([value]) => value === 'image-reference')?.[0] ??
+    modes[0]?.[0]
   const rules = generationPanelRules({
     capability: model.capability,
     paramSchema: interaction.paramSchema,

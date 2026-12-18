@@ -376,6 +376,17 @@ describe('followSelections', () => {
       { when: { quality: ['720P'] }, set: { durationRange: { max: 10 } } },
       { when: { mode: ['text-to-video'] }, set: { aspectRatios: ['16:9'] } },
     ])
+    // Selected again, the resolution gets its published rules back, in their places.
+    const base = withRules(['720P', '1080P'])
+    const reselected = structuredClone(removed)
+    reselected.release.publicInteraction.paramSchema.qualities = [
+      '720P',
+      '1080P',
+    ]
+    const back = run(removed, reselected, base).model
+    expect(back.release.publicInteraction.paramSchema.rules).toEqual(
+      base.release.publicInteraction.paramSchema.rules
+    )
   })
 
   it('moves the default off a removed resolution and back when it returns', () => {

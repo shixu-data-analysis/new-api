@@ -56,7 +56,7 @@ describe('Canvas preview duration', () => {
     expect(slider()).toHaveAttribute('max', '12')
   })
 
-  it('offers the aspect ratios of the mode shown', () => {
+  it('opens on the mode a new canvas node starts in, and offers the aspect ratios of the mode shown', () => {
     const modes = model(['720P'])
     const interaction = modes.release.publicInteraction
     interaction.paramSchema = {
@@ -74,11 +74,11 @@ describe('Canvas preview duration', () => {
       supportsImageToVideo: true,
     }
     render(<CanvasPreview model={modes} sent={sent} />)
-    expect(screen.getByRole('button', { name: 'Adaptive' })).toBeVisible()
-    expect(screen.queryByRole('button', { name: '9:16' })).toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: 'Text to video' }))
     expect(screen.getByRole('button', { name: '9:16' })).toBeVisible()
     expect(screen.queryByRole('button', { name: 'Adaptive' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Image to video' }))
+    expect(screen.getByRole('button', { name: 'Adaptive' })).toBeVisible()
+    expect(screen.queryByRole('button', { name: '9:16' })).toBeNull()
   })
 
   it('lights the nearest fixed choice when the default is not one of them', () => {

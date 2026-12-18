@@ -235,6 +235,41 @@ export function rulesWithoutLengths(
   return kept.length ? kept : undefined
 }
 
+// A resolution selected again gets back the published rules that named it: into the rule that still has the same
+// modes and changes, else as that rule again at its published place (design 7.6-6, CATALOG-PARAM-RULES-001).
+function withPublishedResolutionRules(
+  rules: ParamRule[],
+  published: unknown,
+  returned: string[],
+  qualities: string[]
+): ParamRule[] {
+  if (!returned.length || !Array.isArray(published)) return rules
+  const next = [...rules]
+  ;(published as ParamRule[]).forEach((rule, index) => {
+    const back = (rule.when.quality ?? []).filter((quality) =>
+      returned.includes(quality)
+    )
+    if (!back.length) return
+    const same = next.find(
+      (current) =>
+        current.when.quality &&
+        JSON.stringify(current.when.mode) === JSON.stringify(rule.when.mode) &&
+        JSON.stringify(current.set) === JSON.stringify(rule.set)
+    )
+    if (same) {
+      const named = [...(same.when.quality ?? []), ...back]
+      same.when.quality = qualities.filter((quality) => named.includes(quality))
+      return
+    }
+    const restored = structuredClone(rule)
+    restored.when.quality = (rule.when.quality ?? []).filter((quality) =>
+      qualities.includes(quality)
+    )
+    next.splice(Math.min(index, next.length), 0, restored)
+  })
+  return next
+}
+
 /**
  * What follows the chosen aspect ratios and resolutions (design 7.6-6). A value selected again gets its published
  * content back.
@@ -284,17 +319,22 @@ export function followSelections(
   if (qualitiesChanged) {
     // A rule keeps only the resolutions the model still offers; one left with none can no longer apply, so it goes
     // (CATALOG-PARAM-RULES-001).
-    if (Array.isArray(schema.rules)) {
-      const rules = (schema.rules as ParamRule[]).filter((rule) => {
-        if (!rule.when.quality) return true
-        rule.when.quality = rule.when.quality.filter((quality) =>
-          qualities.includes(quality)
-        )
-        return rule.when.quality.length > 0
-      })
-      if (rules.length) schema.rules = rules
-      else delete schema.rules
-    }
+    const kept = ((schema.rules ?? []) as ParamRule[]).filter((rule) => {
+      if (!rule.when.quality) return true
+      rule.when.quality = rule.when.quality.filter((quality) =>
+        qualities.includes(quality)
+      )
+      return rule.when.quality.length > 0
+    })
+    const previousQualities = list(previous, 'qualities')
+    const rules = withPublishedResolutionRules(
+      kept,
+      baseInteraction?.paramSchema.rules,
+      qualities.filter((quality) => !previousQualities.includes(quality)),
+      qualities
+    )
+    if (rules.length) schema.rules = rules
+    else delete schema.rules
     const baseDefault = baseInteraction?.defaultParams.quality as
       | string
       | undefined
