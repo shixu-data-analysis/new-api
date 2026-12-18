@@ -20,8 +20,8 @@ import { useQuery } from '@tanstack/react-query'
 
 import {
   getCanvasRechargePurchaseLink,
-  getCanvasRechargePurchaseNotice,
-  rechargePurchaseNoticeQueryKeys,
+  getCanvasRechargeTiers,
+  rechargeTiersQueryKeys,
 } from '../api'
 import type {
   CanvasCustomerPointSummary,
@@ -41,29 +41,30 @@ interface CustomerRechargeCodeCardProps {
 }
 
 export function CustomerRechargeCodeCard(props: CustomerRechargeCodeCardProps) {
-  // The link comes from New API and the notice from Cloud. The entry carries the shop address only once the notice is
-  // known (null included), so neither a click while it loads nor a notice that failed to load opens the shop unasked.
-  // Either read failing only hides the entry; the customer stays on the page.
+  // The tiers come from Cloud and the single link from New API. Until tiers are configured, or when they fail to load,
+  // the single link stays, so customers can always buy. Nothing shows while the tiers load, so the link never flashes
+  // before the tiers replace it.
+  const tiers = useQuery({
+    queryKey: rechargeTiersQueryKeys.customer,
+    queryFn: getCanvasRechargeTiers,
+    meta: { handlesOwnErrors: true },
+  })
   const purchaseLink = useQuery({
     queryKey: ['canvas-cloud', 'recharge-purchase-link'],
     queryFn: getCanvasRechargePurchaseLink,
     meta: { handlesOwnErrors: true },
   })
-  const purchaseNotice = useQuery({
-    queryKey: rechargePurchaseNoticeQueryKeys.customer,
-    queryFn: getCanvasRechargePurchaseNotice,
-    meta: { handlesOwnErrors: true },
-  })
+  const offer = tiers.data?.tiers.length ? tiers.data : null
 
   return (
     <RechargeCodeCard
       code={props.code}
       onCodeChange={props.onCodeChange}
       onRedeem={props.onRedeem}
+      tiers={offer}
       purchaseUrl={
-        purchaseNotice.data === undefined ? null : (purchaseLink.data ?? null)
+        tiers.isPending || offer ? null : (purchaseLink.data ?? null)
       }
-      purchaseNotice={purchaseNotice.data ?? null}
       redeeming={props.redeeming}
       error={props.error}
       summary={props.summary}

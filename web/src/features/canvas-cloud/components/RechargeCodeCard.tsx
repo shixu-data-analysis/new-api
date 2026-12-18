@@ -17,7 +17,6 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { AlarmClock, CircleCheck, Clock, ExternalLink } from 'lucide-react'
-import { useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 
 import { Button } from '@/components/ui/button'
@@ -36,17 +35,18 @@ import { formatCanvasDateTimeMinutes } from '../formatters'
 import type {
   CanvasCustomerPointSummary,
   CanvasRechargeCodeRedemptionResult,
-  CanvasRechargePurchaseNotice,
+  CanvasRechargeTiers,
 } from '../types'
-import { RechargePurchaseNoticeDialog } from './RechargePurchaseNoticeDialog'
+import { RechargeTierGrid } from './RechargeTierGrid'
 
 interface RechargeCodeCardProps {
   code: string
   onCodeChange: (value: string) => void
   onRedeem: () => void
+  /** 充值档位 shown above the field; null shows the single purchase link instead. */
+  tiers: CanvasRechargeTiers | null
+  /** The single 购买充值码 link, shown only without tiers; null hides it. */
   purchaseUrl: string | null
-  /** 购买提示 shown before the shop opens; null opens the shop at once. */
-  purchaseNotice: CanvasRechargePurchaseNotice | null
   redeeming: boolean
   error?: string | null
   summary?: CanvasCustomerPointSummary
@@ -79,7 +79,6 @@ export function RechargeCodeCard(props: RechargeCodeCardProps) {
   const { t, i18n } = useTranslation()
   const externalPurchase =
     props.purchaseUrl !== null && !props.purchaseUrl.startsWith('/')
-  const [purchaseNoticeOpen, setPurchaseNoticeOpen] = useState(false)
   const formatPoints = (value: string) =>
     new Intl.NumberFormat(toIntlLocale(i18n.language)).format(BigInt(value))
   const expiringSoonPoints = props.summary?.expiringSoonPoints ?? '0'
@@ -97,9 +96,14 @@ export function RechargeCodeCard(props: RechargeCodeCardProps) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>{t('Redeem recharge code')}</CardTitle>
+        {/* One title whether or not tiers are configured, so it does not change once they load. */}
+        <CardTitle>{t('Recharge')}</CardTitle>
         <CardDescription>
-          {t('Points are issued only after a valid code is redeemed.')}
+          {props.tiers
+            ? t(
+                'Choose an amount to get a recharge code. Points are credited after redemption.'
+              )
+            : t('Points are issued only after a valid code is redeemed.')}
         </CardDescription>
       </CardHeader>
       <CardContent className='space-y-4'>
@@ -128,22 +132,13 @@ export function RechargeCodeCard(props: RechargeCodeCardProps) {
             </button>
           </p>
         ) : null}
-        <div>
+        {props.tiers ? <RechargeTierGrid offer={props.tiers} /> : null}
+        <div className={props.tiers ? 'border-t pt-4' : undefined}>
           <div className='mb-2 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1'>
-            <Label htmlFor='canvas-recharge-code'>{t('Recharge code')}</Label>
-            {/* With a purchase notice the entry carries no address, so a middle click, "open in new tab" or a drag cannot skip the notice. */}
-            {props.purchaseUrl && props.purchaseNotice ? (
-              <button
-                type='button'
-                className={purchaseEntryClass}
-                aria-haspopup='dialog'
-                onClick={() => setPurchaseNoticeOpen(true)}
-              >
-                <span>{t('No recharge code? Purchase one')}</span>
-                <ExternalLink className='size-3.5' aria-hidden='true' />
-              </button>
-            ) : null}
-            {props.purchaseUrl && !props.purchaseNotice ? (
+            <Label htmlFor='canvas-recharge-code'>
+              {props.tiers ? t('Have a recharge code') : t('Recharge code')}
+            </Label>
+            {props.purchaseUrl ? (
               <a
                 className={purchaseEntryClass}
                 href={props.purchaseUrl}
@@ -242,15 +237,6 @@ export function RechargeCodeCard(props: RechargeCodeCardProps) {
           )}
         </div>
       </CardContent>
-      {props.purchaseUrl && props.purchaseNotice ? (
-        <RechargePurchaseNoticeDialog
-          notice={props.purchaseNotice}
-          purchaseUrl={props.purchaseUrl}
-          externalPurchase={externalPurchase}
-          open={purchaseNoticeOpen}
-          onOpenChange={setPurchaseNoticeOpen}
-        />
-      ) : null}
     </Card>
   )
 }

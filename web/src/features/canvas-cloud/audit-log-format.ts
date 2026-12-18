@@ -571,6 +571,31 @@ const SPECS: Record<string, ActionSpec> = {
       { key: 'version', label: 'Version', kind: 'number' },
     ],
   },
+  // RECHARGE-TIERS-001: links and the contact value are not recorded; earlier 购买提示 rows keep the entry above.
+  'recharge.tiers.updated': {
+    objectType: 'Recharge tiers',
+    fields: [
+      {
+        key: 'amounts',
+        previous: 'previousAmounts',
+        label: 'Amounts (CNY)',
+        kind: 'list',
+      },
+      {
+        key: 'serviceFeePercent',
+        previous: 'previousServiceFeePercent',
+        label: 'Online purchase service fee (%)',
+        kind: 'text',
+      },
+      {
+        key: 'contactKind',
+        previous: 'previousContactKind',
+        label: 'Contact type',
+        kind: 'enum',
+      },
+      { key: 'version', label: 'Version', kind: 'number' },
+    ],
+  },
   // MAINTENANCE-NOTICE-001: the note is editorial and not recorded.
   'maintenance.notice.updated': {
     objectType: 'Maintenance notice',
@@ -1505,6 +1530,7 @@ const ACTION_LABEL_KEYS: Record<string, string> = {
   'customer.email.sent': 'Send email',
   'email.points_expiry_reminder.updated': 'Change points expiry reminder',
   'recharge.purchase_notice.updated': 'Change purchase notice',
+  'recharge.tiers.updated': 'Change recharge tiers',
   'maintenance.notice.updated': 'Change maintenance notice',
   'model.tag.assignments.updated': 'Associate models',
   'pricing.provider_rate.risk_decided': 'Record risk decision',

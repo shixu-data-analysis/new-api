@@ -86,9 +86,9 @@ import type {
   CanvasCustomerPointSummary,
   CanvasCustomerRechargeRedemption,
   CanvasRechargeCodeRedemptionResult,
-  CanvasRechargePurchaseNotice,
-  CanvasRechargePurchaseNoticeSettings,
-  CanvasRechargePurchaseNoticeSettingsInput,
+  CanvasRechargeTiers,
+  CanvasRechargeTiersSettings,
+  CanvasRechargeTiersSettingsInput,
   CanvasMaintenanceNoticeSettings,
   CanvasMaintenanceNoticeSettingsInput,
   CanvasCustomerTask,
@@ -367,41 +367,40 @@ export async function getCanvasRechargePurchaseLink(): Promise<string | null> {
   )
 }
 
-/** 购买提示 to show before the recharge code shop opens; null opens the shop at once. */
-export async function getCanvasRechargePurchaseNotice(): Promise<CanvasRechargePurchaseNotice | null> {
+/** 充值档位 above the recharge code field; Cloud computes the points. */
+export async function getCanvasRechargeTiers(): Promise<CanvasRechargeTiers> {
   return (
-    // A notice that fails to load hides the purchase entry; the customer gets no raw error for it.
+    // Tiers that fail to load fall back to the single purchase link; the customer gets no raw error for them.
     (
-      await api.get<{ notice: CanvasRechargePurchaseNotice | null }>(
-        '/canvas-api/v1/recharge-purchase-notice',
-        { skipErrorHandler: true }
-      )
-    ).data.notice
+      await api.get<CanvasRechargeTiers>('/canvas-api/v1/recharge-tiers', {
+        skipErrorHandler: true,
+      })
+    ).data
   )
 }
 
-export const rechargePurchaseNoticeQueryKeys = {
-  customer: ['canvas-cloud', 'recharge-purchase-notice'] as const,
+export const rechargeTiersQueryKeys = {
+  customer: ['canvas-cloud', 'recharge-tiers'] as const,
 }
 
-export async function getCanvasAdminRechargePurchaseNotice(): Promise<CanvasRechargePurchaseNoticeSettings> {
+export async function getCanvasAdminRechargeTiers(): Promise<CanvasRechargeTiersSettings> {
   return (
     // The settings button says itself that loading failed.
     (
-      await api.get<CanvasRechargePurchaseNoticeSettings>(
-        `${webBase}/admin/recharge-purchase-notice`,
+      await api.get<CanvasRechargeTiersSettings>(
+        `${webBase}/admin/recharge-tiers`,
         { skipErrorHandler: true }
       )
     ).data
   )
 }
 
-export async function setCanvasAdminRechargePurchaseNotice(
-  input: CanvasRechargePurchaseNoticeSettingsInput
-): Promise<CanvasRechargePurchaseNoticeSettings> {
+export async function setCanvasAdminRechargeTiers(
+  input: CanvasRechargeTiersSettingsInput
+): Promise<CanvasRechargeTiersSettings> {
   return (
-    await api.put<CanvasRechargePurchaseNoticeSettings>(
-      `${webBase}/admin/recharge-purchase-notice`,
+    await api.put<CanvasRechargeTiersSettings>(
+      `${webBase}/admin/recharge-tiers`,
       input,
       { skipErrorHandler: true }
     )

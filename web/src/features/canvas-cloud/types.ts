@@ -745,30 +745,48 @@ export interface CanvasCustomerPointSummary {
   expiringSoonPoints: string
 }
 
-/** 购买提示: shown before the recharge code shop opens, written in the admin in one language and shown as written. */
-export interface CanvasRechargePurchaseContact {
+/** 充值档位 (RECHARGE-TIERS-001): the customer contact, written in the admin in one language and shown as written. */
+export interface CanvasRechargeContact {
   label: string
   value: string
   /** Decided by Cloud: link opens the https address, text is shown to copy. */
   kind: 'link' | 'text'
 }
 
-export interface CanvasRechargePurchaseNotice {
-  title: string
-  body: string
-  contact: CanvasRechargePurchaseContact | null
+/** 在线购买 opens its purchase link; 联系客服 shows the contact. */
+export type CanvasRechargeTierKind = 'PURCHASE' | 'CONTACT'
+
+export interface CanvasRechargeTier {
+  amountYuan: number
+  kind: CanvasRechargeTierKind
+  /** The https link of a 在线购买 tier; null for 联系客服. */
+  purchaseUrl: string | null
 }
 
-export interface CanvasRechargePurchaseNoticeSettings extends CanvasRechargePurchaseNotice {
-  enabled: boolean
+/** What the customer sees above the recharge code field; no tiers means the single purchase link is shown. */
+export interface CanvasRechargeTiers {
+  tiers: Array<
+    CanvasRechargeTier & {
+      /** Paid points the tier's code carries; null until an issuance rate is published. */
+      points: string | null
+    }
+  >
+  /** A percent such as "3" or "2.5"; "0" shows no fee. */
+  serviceFeePercent: string
+  contact: CanvasRechargeContact | null
+}
+
+export interface CanvasRechargeTiersSettings {
+  tiers: CanvasRechargeTier[]
+  serviceFeePercent: string
+  contact: CanvasRechargeContact | null
   version: number | null
   effectiveAt: string | null
 }
 
-export interface CanvasRechargePurchaseNoticeSettingsInput {
-  enabled: boolean
-  title: string
-  body: string
+export interface CanvasRechargeTiersSettingsInput {
+  tiers: CanvasRechargeTier[]
+  serviceFeePercent: string
   contact: { label: string; value: string } | null
 }
 
