@@ -955,6 +955,7 @@ describe('SUPPORT-CHAT-001 客服设置', () => {
     messageAlerts: { followUpMinutes: 10, reminderMinutes: 30 },
     failureAlerts: { threshold: 3, windowHours: 24 },
     quickReplies: { conversation: ['收到'], failureNotice: [] },
+    workingHours: { start: '13:30', end: '24:00' },
     version: 2,
     effectiveAt: '2026-11-16T03:00:00.000Z',
   }
@@ -1015,6 +1016,7 @@ describe('SUPPORT-CHAT-001 客服设置', () => {
         messageAlerts: { followUpMinutes: 10, reminderMinutes: 30 },
         failureAlerts: { threshold: 3, windowHours: 24 },
         quickReplies: { conversation: ['收到'], failureNotice: [] },
+        workingHours: { start: '13:30', end: '24:00' },
       })
     )
     await waitFor(() => expect(onClose).toHaveBeenCalled())
@@ -1076,6 +1078,7 @@ describe('SUPPORT-CHAT-001 客服设置', () => {
         messageAlerts: { followUpMinutes: 10, reminderMinutes: 30 },
         failureAlerts: { threshold: 5, windowHours: 6 },
         quickReplies: { conversation: [], failureNotice: ['已修复，可以再试'] },
+        workingHours: { start: '13:30', end: '24:00' },
       })
     )
   })
@@ -1087,6 +1090,7 @@ describe('NOTIFICATIONS-001 客服设置 › 提醒时间', () => {
     messageAlerts: { followUpMinutes: 10, reminderMinutes: 30 },
     failureAlerts: { threshold: 3, windowHours: 24 },
     quickReplies: { conversation: [], failureNotice: [] },
+    workingHours: { start: '13:30', end: '24:00' },
     version: 2,
     effectiveAt: '2026-11-16T03:00:00.000Z',
   }
@@ -1144,6 +1148,7 @@ describe('NOTIFICATIONS-001 客服设置 › 提醒时间', () => {
         messageAlerts: { followUpMinutes: 60, reminderMinutes: 240 },
         failureAlerts: { threshold: 3, windowHours: 24 },
         quickReplies: { conversation: [], failureNotice: [] },
+        workingHours: { start: '13:30', end: '24:00' },
       })
     )
   })
@@ -1163,6 +1168,49 @@ describe('NOTIFICATIONS-001 客服设置 › 提醒时间', () => {
       expect(apiMocks.setCanvasAdminSupportSettings).toHaveBeenCalledWith(
         expect.objectContaining({
           messageAlerts: { followUpMinutes: 1, reminderMinutes: 5 },
+        })
+      )
+    )
+  })
+
+  it('checks the working hours, shows their tab on a failed save and saves them', async () => {
+    render(wrap(<SupportSettingsDialog settings={saved} onClose={vi.fn()} />))
+    fireEvent.click(screen.getByRole('tab', { name: 'Working hours' }))
+    const start = () => screen.getByRole('textbox', { name: 'Opening time' })
+    const end = () => screen.getByRole('textbox', { name: 'Closing time' })
+    expect(
+      [start(), end()].map((input) => (input as HTMLInputElement).value)
+    ).toEqual(['13:30', '24:00'])
+    fireEvent.change(start(), { target: { value: '20:00' } })
+    fireEvent.change(end(), { target: { value: '02:00' } })
+    fireEvent.click(screen.getByRole('tab', { name: 'Alerts' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    const alert = await screen.findByRole('alert')
+    expect(alert).toHaveTextContent(
+      'Enter times from 00:00 to 24:00, the start before the end'
+    )
+    expect(start()).toHaveAttribute('aria-invalid', 'true')
+    expect(end()).toHaveAccessibleDescription(
+      'Enter times from 00:00 to 24:00, the start before the end'
+    )
+    expect(apiMocks.setCanvasAdminSupportSettings).not.toHaveBeenCalled()
+    for (const [from, to] of [
+      ['9:00', '18:00'],
+      ['13:30', '24:30'],
+      ['24:00', '24:00'],
+    ]) {
+      fireEvent.change(start(), { target: { value: from } })
+      fireEvent.change(end(), { target: { value: to } })
+      expect(screen.getByRole('alert')).toBeInTheDocument()
+    }
+    fireEvent.change(start(), { target: { value: '09:00' } })
+    fireEvent.change(end(), { target: { value: '18:00' } })
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await waitFor(() =>
+      expect(apiMocks.setCanvasAdminSupportSettings).toHaveBeenCalledWith(
+        expect.objectContaining({
+          workingHours: { start: '09:00', end: '18:00' },
         })
       )
     )

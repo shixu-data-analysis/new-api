@@ -125,6 +125,17 @@ describe('operation log value names', () => {
     })
   })
 
+  it('shows the changed support working hours as stored', () => {
+    expect(
+      rows(
+        event('support.settings.updated', {
+          previousWorkingHours: '13:30–24:00',
+          workingHours: '09:00–18:00',
+        })
+      )
+    ).toMatchObject({ 工作时间: '13:30–24:00 → 09:00–18:00' })
+  })
+
   it('names a deleted storage by its name, with its environment and version', () => {
     const retired = event('runtime.task_media.retired', {
       environment: 'UAT',

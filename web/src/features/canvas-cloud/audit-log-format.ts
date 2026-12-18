@@ -658,6 +658,11 @@ const SPECS: Record<string, ActionSpec> = {
         label: 'Quick replies',
         kind: 'number',
       },
+      {
+        key: 'workingHours',
+        previous: 'previousWorkingHours',
+        label: 'Working hours',
+      },
     ],
   },
   'notification.settings.updated': {

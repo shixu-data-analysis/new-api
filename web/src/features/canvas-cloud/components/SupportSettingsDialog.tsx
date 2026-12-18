@@ -44,17 +44,22 @@ import { NotificationSendTo } from './NotificationSendTo'
 import { SupportQuickRepliesField } from './SupportQuickRepliesField'
 
 const RETENTION_DAYS: CanvasSupportRetentionDays[] = [3, 7, 15, 30]
-type SettingsTab = 'alerts' | 'replies' | 'retention'
+type SettingsTab = 'alerts' | 'replies' | 'retention' | 'hours'
 const THRESHOLD_RANGE = { min: 2, max: 20 }
 const WINDOW_HOURS_RANGE = { min: 1, max: 168 }
 const FOLLOW_UP_MINUTES_RANGE = { min: 1, max: 60 }
 const REMINDER_MINUTES_RANGE = { min: 5, max: 240 }
 
+// HH:mm from 00:00 to 24:00, as Cloud accepts it; such strings compare in time order.
+const CLOCK_TIME = /^(?:(?:[01]\d|2[0-3]):[0-5]\d|24:00)$/
 const inRange = (value: string, range: { min: number; max: number }) =>
   /^\d+$/.test(value) &&
   Number(value) >= range.min &&
   Number(value) <= range.max
-/** 客服设置: message retention, alert times, failure alerts and quick replies; where the alerts go is set in 运行管理 › 通知. */
+/**
+ * 客服设置: message retention, alert times, failure alerts, quick replies and the working hours the client chat shows;
+ * where the alerts go is set in 运行管理 › 通知.
+ */
 export function SupportSettingsDialog(props: {
   settings: CanvasSupportSettings
   onClose: () => void
@@ -80,6 +85,8 @@ export function SupportSettingsDialog(props: {
   const [quickReplies, setQuickReplies] = useState<CanvasSupportQuickReplies>(
     props.settings.quickReplies
   )
+  const [hoursStart, setHoursStart] = useState(props.settings.workingHours.start)
+  const [hoursEnd, setHoursEnd] = useState(props.settings.workingHours.end)
   const [tab, setTab] = useState<SettingsTab>('alerts')
   const [tried, setTried] = useState(false)
   const shorter = retentionDays < props.settings.retentionDays
@@ -100,13 +107,22 @@ export function SupportSettingsDialog(props: {
             maxHours: WINDOW_HOURS_RANGE.max,
           }
         )
+  const hoursError =
+    CLOCK_TIME.test(hoursStart) &&
+    CLOCK_TIME.test(hoursEnd) &&
+    hoursStart < hoursEnd
+      ? null
+      : t('Enter times from 00:00 to 24:00, the start before the end')
   const dirty =
     retentionDays !== props.settings.retentionDays ||
     followUpMinutes !== String(props.settings.messageAlerts.followUpMinutes) ||
     reminderMinutes !== String(props.settings.messageAlerts.reminderMinutes) ||
     threshold !== String(props.settings.failureAlerts.threshold) ||
     windowHours !== String(props.settings.failureAlerts.windowHours) ||
-    JSON.stringify(quickReplies) !== JSON.stringify(props.settings.quickReplies)
+    JSON.stringify(quickReplies) !==
+      JSON.stringify(props.settings.quickReplies) ||
+    hoursStart !== props.settings.workingHours.start ||
+    hoursEnd !== props.settings.workingHours.end
 
   const save = useMutation({
     mutationFn: () =>
@@ -121,6 +137,7 @@ export function SupportSettingsDialog(props: {
           windowHours: Number(windowHours),
         },
         quickReplies,
+        workingHours: { start: hoursStart, end: hoursEnd },
       }),
     onSuccess: (result) => {
       queryClient.setQueryData(supportQueryKeys.settings, result)
@@ -132,11 +149,15 @@ export function SupportSettingsDialog(props: {
   })
   const busy = save.isPending
 
-  // Errors on submit are all in 提醒; the dialog shows that tab so they can be seen.
+  // A failed submit shows the first tab holding an error, so it can be seen.
   const submit = () => {
     setTried(true)
     if (followUpError || reminderError || failureRangeError) {
       setTab('alerts')
+      return
+    }
+    if (hoursError) {
+      setTab('hours')
       return
     }
     save.mutate()
@@ -175,6 +196,7 @@ export function SupportSettingsDialog(props: {
             <TabsTrigger value='retention'>
               {t('Message retention')}
             </TabsTrigger>
+            <TabsTrigger value='hours'>{t('Working hours')}</TabsTrigger>
           </TabsList>
         </div>
         <div className='min-h-80 flex-1 overflow-y-auto px-6 py-4'>
@@ -361,6 +383,53 @@ export function SupportSettingsDialog(props: {
                 )}
               </p>
             ) : null}
+          </TabsContent>
+
+          <TabsContent value='hours' className='space-y-2'>
+            <p id={`${id}-hours`} className='text-sm font-medium'>
+              {t('Every day (Beijing time)')}
+            </p>
+            <div
+              role='group'
+              aria-labelledby={`${id}-hours`}
+              className='flex flex-wrap items-center gap-2 text-sm'
+            >
+              <Input
+                className='w-20 text-center tabular-nums'
+                aria-label={t('Opening time')}
+                aria-invalid={tried && Boolean(hoursError)}
+                aria-describedby={
+                  tried && hoursError ? `${id}-hours-error` : undefined
+                }
+                value={hoursStart}
+                onChange={(event) => setHoursStart(event.target.value.trim())}
+              />
+              <span>{t('to')}</span>
+              <Input
+                className='w-20 text-center tabular-nums'
+                aria-label={t('Closing time')}
+                aria-invalid={tried && Boolean(hoursError)}
+                aria-describedby={
+                  tried && hoursError ? `${id}-hours-error` : undefined
+                }
+                value={hoursEnd}
+                onChange={(event) => setHoursEnd(event.target.value.trim())}
+              />
+            </div>
+            {tried && hoursError ? (
+              <p
+                id={`${id}-hours-error`}
+                role='alert'
+                className='text-destructive text-xs'
+              >
+                {hoursError}
+              </p>
+            ) : null}
+            <p className='text-muted-foreground text-xs'>
+              {t(
+                'Shown under the title of the client chat. Outside these hours, customers see when support replies.'
+              )}
+            </p>
           </TabsContent>
         </div>
       </Tabs>

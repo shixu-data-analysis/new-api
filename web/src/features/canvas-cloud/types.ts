@@ -2602,11 +2602,21 @@ export interface CanvasSupportQuickReplies {
   failureNotice: string[]
 }
 
+/**
+ * The same hours every day in Beijing time, HH:mm; `end` is after `start` and at most 24:00, so a range never crosses
+ * midnight. The client chat shows them under its title.
+ */
+export interface CanvasSupportWorkingHours {
+  start: string
+  end: string
+}
+
 export interface CanvasSupportSettings {
   retentionDays: CanvasSupportRetentionDays
   messageAlerts: CanvasSupportMessageAlertSettings
   failureAlerts: CanvasSupportFailureAlertSettings
   quickReplies: CanvasSupportQuickReplies
+  workingHours: CanvasSupportWorkingHours
   version: number | null
   effectiveAt: string | null
 }
@@ -2616,6 +2626,7 @@ export interface CanvasSupportSettingsInput {
   messageAlerts: CanvasSupportMessageAlertSettings
   failureAlerts: CanvasSupportFailureAlertSettings
   quickReplies: CanvasSupportQuickReplies
+  workingHours: CanvasSupportWorkingHours
 }
 
 // NOTIFICATIONS-001: 运行管理 › 通知, where operations notices go.
