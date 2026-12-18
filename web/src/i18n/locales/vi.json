@@ -11557,6 +11557,11 @@
     "Open {{label}}": "Mở {{label}}",
     "Contact type": "Loại liên hệ",
     "Link": "Liên kết",
-    "Number or text": "Số hoặc văn bản"
+    "Number or text": "Số hoặc văn bản",
+    "defaultDownloadRetryStatusCodes": "Mã trạng thái tải xuống thử lại mặc định",
+    "downloadRetryStatusCodes": "Mã trạng thái tải xuống thử lại",
+    "A result download that times out, loses its connection or answers with one of these statuses is tried again until the execution deadline; other statuses fail after five tries. Used when an API Key group sets none; empty retries only timeouts and lost connections.": "Khi tải kết quả bị hết thời gian chờ, mất kết nối hoặc nhận một trong các mã trạng thái này, hệ thống sẽ thử lại đến thời gian xử lý tối đa; các mã khác thất bại sau năm lần thử. Dùng khi nhóm API Key không đặt; để trống thì chỉ thử lại khi hết thời gian chờ và mất kết nối.",
+    "A result download that times out, loses its connection or answers with one of these statuses is tried again until the execution deadline; other statuses fail after five tries. Empty follows the global default.": "Khi tải kết quả bị hết thời gian chờ, mất kết nối hoặc nhận một trong các mã trạng thái này, hệ thống sẽ thử lại đến thời gian xử lý tối đa; các mã khác thất bại sau năm lần thử. Để trống thì theo mặc định chung.",
+    "Enter HTTP statuses from 400 to 599, separated by commas": "Nhập mã trạng thái HTTP từ 400 đến 599, cách nhau bằng dấu phẩy"
   }
 }

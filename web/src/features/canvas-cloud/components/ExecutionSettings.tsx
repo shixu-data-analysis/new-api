@@ -85,6 +85,11 @@ import {
 } from '../execution-types'
 import { formatCanvasDateTime } from '../formatters'
 import {
+  formatStatusCodes,
+  parseStatusCodes,
+  statusCodesTextSchema,
+} from '../lib/download-retry-status-codes'
+import {
   newApiCodeTableMatch,
   newApiErrorGroupDescriptionKey,
   newApiErrorGroupNameKey,
@@ -104,11 +109,12 @@ import { ExecutorDrain } from './ExecutorDrain'
 import { ModelIdentityTooltip } from './ModelIdentityTooltip'
 import { PricingActionConfirmation } from './PricingActionConfirmation'
 
-// Cloud's defaults of an API Key group, shown in the form by "Restore defaults"; the poll interval and the submit reserve
-// are left empty, so they follow their defaults (the reserve of a synchronous upstream is its request timeout).
+// Cloud's defaults of an API Key group, shown in the form by "Restore defaults"; the poll interval, the submit reserve and
+// the download retry status codes are left empty, so they follow their defaults (the reserve of a synchronous upstream is
+// its request timeout).
 const credentialGroupDefaults: Omit<
   ChannelExecutionConfig,
-  'pollIntervalMs' | 'submitReserveMs'
+  'pollIntervalMs' | 'submitReserveMs' | 'downloadRetryStatusCodes'
 > = {
   requestTimeoutMs: 120_000,
   streamIdleTimeoutMs: 300_000,
@@ -137,6 +143,7 @@ const globalSchema = z
     queryReservedConcurrency: integer(0, 10_000),
     userOutputLimit: integer(1, 10_000),
     defaultPollIntervalMs: integer(1_000, 3_600_000),
+    defaultDownloadRetryStatusCodes: statusCodesTextSchema,
   })
   .refine(
     (value) => value.queryReservedConcurrency <= value.instanceConcurrency,
@@ -154,6 +161,8 @@ const channelSchema = z
     submitReserveMs: integer(0, 86_400_000).optional(),
     requestConcurrency: integer(1, 10_000),
     asyncInFlightLimit: integer(1, 100_000),
+    // Empty: the group follows the global default and the field is not saved.
+    downloadRetryStatusCodes: statusCodesTextSchema.optional(),
   })
   // As Cloud checks: a reserve as long as the deadline would leave no moment to submit.
   .refine(
@@ -835,6 +844,9 @@ export function ExecutionSettings(
               globalDefaultPollIntervalMs={
                 group.data.global.effective.defaultPollIntervalMs
               }
+              globalDefaultDownloadRetryStatusCodes={
+                group.data.global.effective.defaultDownloadRetryStatusCodes
+              }
               models={group.data.models}
               version={group.data.group.version}
               providerName={props.providerName ?? group.data.providerId}
@@ -955,9 +967,19 @@ function GlobalSection(props: {
   const { t, i18n } = useTranslation()
   const durationLocale = toIntlLocale(i18n.resolvedLanguage || i18n.language)
   const onDirtyChange = props.onDirtyChange
+  // The status codes are edited as text and published as a list.
+  const formValues = useMemo<GlobalForm>(
+    () => ({
+      ...props.data,
+      defaultDownloadRetryStatusCodes: formatStatusCodes(
+        props.data.defaultDownloadRetryStatusCodes
+      ),
+    }),
+    [props.data]
+  )
   const form = useForm<GlobalForm>({
     resolver: zodResolver(globalSchema),
-    values: props.data,
+    values: formValues,
   })
   useEffect(() => {
     onDirtyChange(form.formState.isDirty)
@@ -973,7 +995,13 @@ function GlobalSection(props: {
         value: String(value),
       })),
       confirmLabel: t('Publish'),
-      run: () => props.onPublish(values),
+      run: () =>
+        props.onPublish({
+          ...values,
+          defaultDownloadRetryStatusCodes: parseStatusCodes(
+            values.defaultDownloadRetryStatusCodes
+          ),
+        }),
     })
   )
   return (
@@ -1046,6 +1074,22 @@ function GlobalSection(props: {
                   form.watch('defaultPollIntervalMs'),
                   t,
                   durationLocale
+                )}
+              />
+              <TextField
+                id='default-download-retry-status-codes'
+                label={t('defaultDownloadRetryStatusCodes')}
+                registration={form.register('defaultDownloadRetryStatusCodes')}
+                error={
+                  form.formState.errors.defaultDownloadRetryStatusCodes?.message
+                    ? t(
+                        form.formState.errors.defaultDownloadRetryStatusCodes
+                          .message
+                      )
+                    : undefined
+                }
+                help={t(
+                  'A result download that times out, loses its connection or answers with one of these statuses is tried again until the execution deadline; other statuses fail after five tries. Used when an API Key group sets none; empty retries only timeouts and lost connections.'
                 )}
               />
             </div>
@@ -1287,6 +1331,7 @@ function CredentialGroupSection(props: {
   data: ChannelExecutionConfig
   configured: Partial<ChannelExecutionConfig>
   globalDefaultPollIntervalMs: number
+  globalDefaultDownloadRetryStatusCodes: number[]
   models: PollIntervalModel[]
   version: number | null
   providerName: string
@@ -1299,11 +1344,21 @@ function CredentialGroupSection(props: {
   const { t, i18n } = useTranslation()
   const durationLocale = toIntlLocale(i18n.resolvedLanguage || i18n.language)
   const onDirtyChange = props.onDirtyChange
-  // The poll interval shows what this group configured; empty follows the global default.
+  // The poll interval, the submit reserve and the download retry status codes show what this group configured; empty
+  // follows the default. The status codes are edited as text and published as a list.
+  const configuredStatusCodes =
+    props.configured.downloadRetryStatusCodes === undefined
+      ? undefined
+      : formatStatusCodes(props.configured.downloadRetryStatusCodes)
   const initial: ChannelForm = {
     ...props.data,
     pollIntervalMs: props.configured.pollIntervalMs,
     submitReserveMs: props.configured.submitReserveMs,
+    downloadRetryStatusCodes: configuredStatusCodes,
+  }
+  const configured: Partial<ChannelForm> = {
+    ...props.configured,
+    downloadRetryStatusCodes: configuredStatusCodes,
   }
   const form = useForm<ChannelForm>({
     resolver: zodResolver(channelSchema),
@@ -1314,13 +1369,15 @@ function CredentialGroupSection(props: {
   useEffect(() => setRestored(false), [props.version])
   const followsDefault = (name: keyof ChannelForm, value: unknown) =>
     restored &&
-    (name === 'pollIntervalMs' || name === 'submitReserveMs'
+    (name === 'pollIntervalMs' ||
+    name === 'submitReserveMs' ||
+    name === 'downloadRetryStatusCodes'
       ? value === undefined
       : value === credentialGroupDefaults[name])
   useEffect(() => {
     onDirtyChange(form.formState.isDirty)
   }, [form.formState.isDirty, onDirtyChange])
-  const shown = (value: number | undefined) =>
+  const shown = (value: number | string | undefined) =>
     value === undefined ? t('Default') : String(value)
   const review = form.handleSubmit((values) =>
     props.onReview({
@@ -1341,10 +1398,10 @@ function CredentialGroupSection(props: {
         ...Object.entries(values).flatMap(([label, value]) => {
           const name = label as keyof ChannelForm
           // After a restore the dialog compares what the group stores; otherwise the form values, as before.
-          const before = restored ? props.configured[name] : initial[name]
+          const before = restored ? configured[name] : initial[name]
           const after = followsDefault(name, value)
             ? undefined
-            : (value as number | undefined)
+            : (value as number | string | undefined)
           if (after === before) return []
           return [
             { label: t(label), value: `${shown(before)} → ${shown(after)}` },
@@ -1355,11 +1412,17 @@ function CredentialGroupSection(props: {
       run: () =>
         props.onPublish(
           Object.fromEntries(
-            Object.entries(values).filter(
-              ([name, value]) =>
-                value !== undefined &&
-                !followsDefault(name as keyof ChannelForm, value)
-            )
+            Object.entries(values)
+              .filter(
+                ([name, value]) =>
+                  value !== undefined &&
+                  !followsDefault(name as keyof ChannelForm, value)
+              )
+              .map(([name, value]) =>
+                name === 'downloadRetryStatusCodes'
+                  ? [name, parseStatusCodes(String(value))]
+                  : [name, value]
+              )
           )
         ),
     })
@@ -1424,8 +1487,37 @@ function CredentialGroupSection(props: {
             'submitReserveMs',
             'requestConcurrency',
             'asyncInFlightLimit',
+            'downloadRetryStatusCodes',
           ] as const
         ).map((name) => {
+          if (name === 'downloadRetryStatusCodes') {
+            return (
+              <TextField
+                key={name}
+                id={`credential-group-${name}`}
+                label={t(name)}
+                registration={form.register(name, {
+                  setValueAs: (value: unknown) =>
+                    typeof value === 'string' && value.trim() !== ''
+                      ? value
+                      : undefined,
+                })}
+                placeholder={t('Default {{value}}', {
+                  value: formatStatusCodes(
+                    props.globalDefaultDownloadRetryStatusCodes
+                  ),
+                })}
+                error={
+                  form.formState.errors[name]?.message
+                    ? t(form.formState.errors[name]?.message ?? '')
+                    : undefined
+                }
+                help={t(
+                  'A result download that times out, loses its connection or answers with one of these statuses is tried again until the execution deadline; other statuses fail after five tries. Empty follows the global default.'
+                )}
+              />
+            )
+          }
           if (name === 'submitReserveMs') {
             return (
               <NumberField
@@ -1624,7 +1716,11 @@ function CredentialGroupSection(props: {
                 shouldValidate: true,
               })
             }
-            for (const name of ['pollIntervalMs', 'submitReserveMs'] as const) {
+            for (const name of [
+              'pollIntervalMs',
+              'submitReserveMs',
+              'downloadRetryStatusCodes',
+            ] as const) {
               form.setValue(name, undefined, {
                 shouldDirty: true,
                 shouldValidate: true,
@@ -4578,6 +4674,8 @@ function TextField(props: {
   onChange?: (value: string) => void
   onBlur?: () => void
   error?: string
+  help?: string
+  placeholder?: string
 }) {
   return (
     <div className='space-y-1'>
@@ -4585,6 +4683,8 @@ function TextField(props: {
       <Input
         id={props.id}
         disabled={props.disabled}
+        aria-describedby={props.help ? `${props.id}-help` : undefined}
+        placeholder={props.placeholder}
         {...props.registration}
         {...(props.value === undefined
           ? {}
@@ -4594,6 +4694,11 @@ function TextField(props: {
                 props.onChange?.(event.target.value),
             })}
       />
+      {props.help && (
+        <p id={`${props.id}-help`} className='text-muted-foreground text-xs'>
+          {props.help}
+        </p>
+      )}
       {props.error && fieldError(props.error)}
     </div>
   )

@@ -156,6 +156,7 @@ beforeEach(async () => {
         queryReservedConcurrency: 4,
         userOutputLimit: 12,
         defaultPollIntervalMs: 20000,
+        defaultDownloadRetryStatusCodes: [429, 500, 502, 503, 504],
       },
       inherited: [],
     },
@@ -289,6 +290,7 @@ beforeEach(async () => {
         queryReservedConcurrency: 4,
         userOutputLimit: 12,
         defaultPollIntervalMs: 20000,
+        defaultDownloadRetryStatusCodes: [429, 500, 502, 503, 504],
       },
       inherited: [],
     },
@@ -308,6 +310,7 @@ beforeEach(async () => {
         submitReserveMs: 600000,
         requestConcurrency: 16,
         asyncInFlightLimit: 30,
+        downloadRetryStatusCodes: [429, 500, 502, 503, 504],
       },
       inherited: [],
     },
@@ -878,6 +881,7 @@ describe('execution settings', () => {
           queryReservedConcurrency: 4,
           userOutputLimit: 12,
           defaultPollIntervalMs: 20000,
+          defaultDownloadRetryStatusCodes: [429, 500, 502, 503, 504],
         },
       })
     )
@@ -2737,6 +2741,65 @@ describe('execution settings', () => {
         mocks.publishCanvasExecutionPolicy.mock.calls[0]?.[0].config
       ).toMatchObject({ defaultPollIntervalMs: 45000 })
     )
+  })
+
+  it('publishes the global download retry status codes as an ascending list', async () => {
+    mount()
+    const field = await screen.findByLabelText(
+      'Default download retry status codes'
+    )
+    expect(field).toHaveValue('429, 500, 502, 503, 504')
+    fireEvent.change(field, { target: { value: '503，502, 429' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Review publication' }))
+    fireEvent.click(
+      within(await screen.findByRole('alertdialog')).getByRole('button', {
+        name: 'Publish',
+      })
+    )
+    await waitFor(() =>
+      expect(
+        mocks.publishCanvasExecutionPolicy.mock.calls[0]?.[0].config
+      ).toMatchObject({ defaultDownloadRetryStatusCodes: [429, 502, 503] })
+    )
+  })
+
+  it('publishes the download retry status codes of an API Key group and shows the global default while empty', async () => {
+    mount({ view: 'credentialGroup', credentialGroupId })
+    const field = await screen.findByLabelText('Download retry status codes')
+    expect(field).toHaveValue('')
+    expect(field).toHaveAttribute(
+      'placeholder',
+      'Default 429, 500, 502, 503, 504'
+    )
+    fireEvent.change(field, { target: { value: '503' } })
+    fireEvent.click(
+      screen.getAllByRole('button', { name: 'Review publication' })[0]
+    )
+    const dialog = await screen.findByRole('alertdialog')
+    expect(dialog).toHaveTextContent('Default → 503')
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Publish' }))
+    await waitFor(() =>
+      expect(
+        mocks.publishCanvasExecutionPolicy.mock.calls[0]?.[0].config
+          .downloadRetryStatusCodes
+      ).toEqual([503])
+    )
+  })
+
+  it('refuses download retry status codes outside 400 to 599 beside the field', async () => {
+    mount({ view: 'credentialGroup', credentialGroupId })
+    const field = await screen.findByLabelText('Download retry status codes')
+    fireEvent.change(field, { target: { value: '502, 302' } })
+    fireEvent.click(
+      screen.getAllByRole('button', { name: 'Review publication' })[0]
+    )
+    expect(
+      await screen.findByText(
+        'Enter HTTP statuses from 400 to 599, separated by commas'
+      )
+    ).toBeInTheDocument()
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+    expect(mocks.publishCanvasExecutionPolicy).not.toHaveBeenCalled()
   })
 
   it('lists the tasks waiting after a platform error and links them in task records', async () => {

@@ -11557,6 +11557,11 @@
     "Open {{label}}": "{{label}}を開く",
     "Contact type": "連絡先の種類",
     "Link": "リンク",
-    "Number or text": "番号またはテキスト"
+    "Number or text": "番号またはテキスト",
+    "defaultDownloadRetryStatusCodes": "ダウンロードを再試行し続けるステータスコード（既定）",
+    "downloadRetryStatusCodes": "ダウンロードを再試行し続けるステータスコード",
+    "A result download that times out, loses its connection or answers with one of these statuses is tried again until the execution deadline; other statuses fail after five tries. Used when an API Key group sets none; empty retries only timeouts and lost connections.": "結果のダウンロードがタイムアウト、接続切断、またはこれらのステータスで失敗した場合は、最長処理時間まで再試行を続けます。その他のステータスは 5 回で失敗します。API Key グループで設定していない場合に使います。空欄ではタイムアウトと接続切断だけ再試行を続けます。",
+    "A result download that times out, loses its connection or answers with one of these statuses is tried again until the execution deadline; other statuses fail after five tries. Empty follows the global default.": "結果のダウンロードがタイムアウト、接続切断、またはこれらのステータスで失敗した場合は、最長処理時間まで再試行を続けます。その他のステータスは 5 回で失敗します。空欄では全体の既定値に従います。",
+    "Enter HTTP statuses from 400 to 599, separated by commas": "400 から 599 の HTTP ステータスをカンマ区切りで入力してください"
   }
 }

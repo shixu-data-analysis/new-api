@@ -28,6 +28,8 @@ export interface GlobalExecutionConfig {
   queryReservedConcurrency: number
   userOutputLimit: number
   defaultPollIntervalMs: number
+  /** The download retry status codes of an API Key group that sets none. */
+  defaultDownloadRetryStatusCodes: number[]
 }
 
 export interface ChannelExecutionConfig {
@@ -40,6 +42,8 @@ export interface ChannelExecutionConfig {
   submitReserveMs: number
   requestConcurrency: number
   asyncInFlightLimit: number
+  /** HTTP statuses of a result download tried again until the task deadline instead of counting against five attempts. */
+  downloadRetryStatusCodes: number[]
 }
 
 /** Mirrors Cloud `ERROR_CATEGORIES`, in its order. */

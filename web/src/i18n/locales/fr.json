@@ -11557,6 +11557,11 @@
     "Open {{label}}": "Ouvrir {{label}}",
     "Contact type": "Type de contact",
     "Link": "Lien",
-    "Number or text": "Numéro ou texte"
+    "Number or text": "Numéro ou texte",
+    "defaultDownloadRetryStatusCodes": "Statuts de téléchargement réessayés par défaut",
+    "downloadRetryStatusCodes": "Statuts de téléchargement réessayés",
+    "A result download that times out, loses its connection or answers with one of these statuses is tried again until the execution deadline; other statuses fail after five tries. Used when an API Key group sets none; empty retries only timeouts and lost connections.": "Un téléchargement de résultat qui expire, perd sa connexion ou reçoit l’un de ces statuts est réessayé jusqu’à la durée maximale de traitement ; les autres statuts échouent après cinq essais. Utilisé lorsqu’un groupe de clés API n’en définit pas ; vide, seuls les délais dépassés et les connexions perdues sont réessayés.",
+    "A result download that times out, loses its connection or answers with one of these statuses is tried again until the execution deadline; other statuses fail after five tries. Empty follows the global default.": "Un téléchargement de résultat qui expire, perd sa connexion ou reçoit l’un de ces statuts est réessayé jusqu’à la durée maximale de traitement ; les autres statuts échouent après cinq essais. Vide, la valeur globale par défaut s’applique.",
+    "Enter HTTP statuses from 400 to 599, separated by commas": "Saisissez des statuts HTTP de 400 à 599, séparés par des virgules"
   }
 }

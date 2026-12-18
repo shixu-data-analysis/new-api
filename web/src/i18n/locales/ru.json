@@ -11557,6 +11557,11 @@
     "Open {{label}}": "Открыть {{label}}",
     "Contact type": "Тип контакта",
     "Link": "Ссылка",
-    "Number or text": "Номер или текст"
+    "Number or text": "Номер или текст",
+    "defaultDownloadRetryStatusCodes": "Статусы повторной загрузки по умолчанию",
+    "downloadRetryStatusCodes": "Статусы повторной загрузки",
+    "A result download that times out, loses its connection or answers with one of these statuses is tried again until the execution deadline; other statuses fail after five tries. Used when an API Key group sets none; empty retries only timeouts and lost connections.": "Загрузка результата, превысившая время ожидания, потерявшая соединение или получившая один из этих статусов, повторяется до максимального времени обработки; при других статусах она завершается ошибкой после пяти попыток. Используется, если группа API-ключей их не задаёт; если пусто, повторяются только превышения времени ожидания и потери соединения.",
+    "A result download that times out, loses its connection or answers with one of these statuses is tried again until the execution deadline; other statuses fail after five tries. Empty follows the global default.": "Загрузка результата, превысившая время ожидания, потерявшая соединение или получившая один из этих статусов, повторяется до максимального времени обработки; при других статусах она завершается ошибкой после пяти попыток. Если пусто, действует глобальное значение по умолчанию.",
+    "Enter HTTP statuses from 400 to 599, separated by commas": "Укажите HTTP-статусы от 400 до 599 через запятую"
   }
 }

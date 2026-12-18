@@ -11557,6 +11557,11 @@
     "Open {{label}}": "打开{{label}}",
     "Contact type": "联系方式类型",
     "Link": "链接",
-    "Number or text": "号码或文字"
+    "Number or text": "号码或文字",
+    "defaultDownloadRetryStatusCodes": "下载失败持续重试的默认状态码",
+    "downloadRetryStatusCodes": "下载失败持续重试的状态码",
+    "A result download that times out, loses its connection or answers with one of these statuses is tried again until the execution deadline; other statuses fail after five tries. Used when an API Key group sets none; empty retries only timeouts and lost connections.": "下载结果时超时、断连，或返回这些状态码，会持续重试到最长处理时间；其他状态码试满 5 次即失败。API Key 组未设置时使用；留空时只对超时和断连持续重试。",
+    "A result download that times out, loses its connection or answers with one of these statuses is tried again until the execution deadline; other statuses fail after five tries. Empty follows the global default.": "下载结果时超时、断连，或返回这些状态码，会持续重试到最长处理时间；其他状态码试满 5 次即失败。留空跟随全局默认。",
+    "Enter HTTP statuses from 400 to 599, separated by commas": "填写 400 到 599 之间的 HTTP 状态码，用逗号分隔"
   }
 }
