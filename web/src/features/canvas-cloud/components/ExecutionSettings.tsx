@@ -111,7 +111,7 @@ import { PricingActionConfirmation } from './PricingActionConfirmation'
 
 // The API Key group fields left empty to follow their default: the poll interval and the download retry status codes follow
 // the global default, the submit reserve Cloud's (a synchronous upstream's is its request timeout), the result retrieval
-// deadline the group's execution deadline.
+// deadline Cloud's 12 hours or the group's longer execution deadline.
 const followDefaultFields = [
   'pollIntervalMs',
   'submitReserveMs',
@@ -130,6 +130,9 @@ const credentialGroupDefaults: Omit<
   requestConcurrency: 16,
   asyncInFlightLimit: 30,
 }
+
+// Cloud's result retrieval deadline of a group that sets none, unless its execution deadline is longer.
+const defaultOutputRetrievalDeadlineMs = 43_200_000
 
 const executorModeLabelKeys: Record<string, string> = {
   MOCK: 'Mock mode',
@@ -1574,6 +1577,10 @@ function CredentialGroupSection(props: {
             )
           }
           if (name === 'outputRetrievalDeadlineMs') {
+            const retrievalDeadlineDefault = Math.max(
+              defaultOutputRetrievalDeadlineMs,
+              form.watch('deadlineMs')
+            )
             return (
               <NumberField
                 key={name}
@@ -1583,7 +1590,7 @@ function CredentialGroupSection(props: {
                   setValueAs: optionalNumber,
                 })}
                 placeholder={t('Default {{value}}', {
-                  value: form.watch('deadlineMs'),
+                  value: retrievalDeadlineDefault,
                 })}
                 error={
                   form.formState.errors[name]?.message
@@ -1592,10 +1599,10 @@ function CredentialGroupSection(props: {
                 }
                 help={withDuration(
                   t(
-                    'Measured from task acceptance. When the upstream has returned a result that cannot be downloaded or stored yet, the task keeps trying until this time instead of the execution deadline. Empty uses the execution deadline.'
+                    'Measured from task acceptance. When the upstream has returned a result that cannot be downloaded or stored yet, the task keeps trying until this time instead of the execution deadline. Empty uses 12 hours, or the execution deadline when that is longer.'
                   ),
                   form.watch('outputRetrievalDeadlineMs') ??
-                    form.watch('deadlineMs'),
+                    retrievalDeadlineDefault,
                   t,
                   durationLocale
                 )}

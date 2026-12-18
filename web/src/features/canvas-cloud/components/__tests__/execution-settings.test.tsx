@@ -2681,14 +2681,21 @@ describe('execution settings', () => {
     })
 
     // A returned result may wait longer than the execution deadline (OUTPUT-DOWNLOAD-RETRY-001, 2026-12-18 confirmed).
-    it('leaves the result retrieval wait empty to use the execution deadline, refuses a shorter one, and publishes a set one', async () => {
+    it('leaves the result retrieval wait empty for 12 hours or the longer execution deadline, refuses a shorter one, and publishes a set one', async () => {
       mount({ view: 'credentialGroup', credentialGroupId })
       const wait = await screen.findByLabelText(
         'Maximum result retrieval wait (milliseconds)'
       )
       expect(wait).toHaveValue(null)
-      expect(wait).toHaveAttribute('placeholder', 'Default 14400000')
-      expect(wait).toHaveAccessibleDescription(/4 hours/)
+      expect(wait).toHaveAttribute('placeholder', 'Default 43200000')
+      expect(wait).toHaveAccessibleDescription(/12 hours/)
+      const deadline = screen.getByLabelText(
+        'Maximum processing time (milliseconds)'
+      )
+      fireEvent.change(deadline, { target: { value: '72000000' } })
+      expect(wait).toHaveAttribute('placeholder', 'Default 72000000')
+      expect(wait).toHaveAccessibleDescription(/20 hours/)
+      fireEvent.change(deadline, { target: { value: '14400000' } })
       fireEvent.change(wait, { target: { value: '3600000' } })
       fireEvent.click(
         screen.getAllByRole('button', { name: 'Review publication' })[0]

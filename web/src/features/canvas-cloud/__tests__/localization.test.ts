@@ -1099,7 +1099,7 @@ const executorCapacityKeys = [
   'A result download that times out, loses its connection or answers with one of these statuses is tried again until the result retrieval deadline; other statuses fail after five tries. Empty follows the global default.',
   'Enter HTTP statuses from 400 to 599, separated by commas',
   'outputRetrievalDeadlineMs',
-  'Measured from task acceptance. When the upstream has returned a result that cannot be downloaded or stored yet, the task keeps trying until this time instead of the execution deadline. Empty uses the execution deadline.',
+  'Measured from task acceptance. When the upstream has returned a result that cannot be downloaded or stored yet, the task keeps trying until this time instead of the execution deadline. Empty uses 12 hours, or the execution deadline when that is longer.',
   'Wait at least as long as the execution deadline',
   'unknownReleaseMs',
   'deadlineMs',
