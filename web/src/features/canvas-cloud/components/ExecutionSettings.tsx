@@ -109,12 +109,19 @@ import { ExecutorDrain } from './ExecutorDrain'
 import { ModelIdentityTooltip } from './ModelIdentityTooltip'
 import { PricingActionConfirmation } from './PricingActionConfirmation'
 
-// Cloud's defaults of an API Key group, shown in the form by "Restore defaults"; the poll interval, the submit reserve and
-// the download retry status codes are left empty, so they follow their defaults (the reserve of a synchronous upstream is
-// its request timeout).
+// The API Key group fields left empty to follow their default: the poll interval and the download retry status codes follow
+// the global default, the submit reserve Cloud's (a synchronous upstream's is its request timeout), the result retrieval
+// deadline the group's execution deadline.
+const followDefaultFields = [
+  'pollIntervalMs',
+  'submitReserveMs',
+  'outputRetrievalDeadlineMs',
+  'downloadRetryStatusCodes',
+] as const
+// Cloud's defaults of an API Key group, shown in the form by "Restore defaults"; the other fields are emptied.
 const credentialGroupDefaults: Omit<
   ChannelExecutionConfig,
-  'pollIntervalMs' | 'submitReserveMs' | 'downloadRetryStatusCodes'
+  (typeof followDefaultFields)[number]
 > = {
   requestTimeoutMs: 120_000,
   streamIdleTimeoutMs: 300_000,
@@ -131,6 +138,11 @@ const executorModeLabelKeys: Record<string, string> = {
 
 const integer = (minimum: number, maximum: number) =>
   z.number().int().min(minimum).max(maximum)
+/** An empty number input is unset, so the field follows its default. */
+const optionalNumber = (value: unknown) =>
+  value === '' || value === null || value === undefined
+    ? undefined
+    : Number(value)
 const adminNoteSchema = z
   .string()
   .refine(
@@ -156,6 +168,8 @@ const channelSchema = z
     // Empty: the group follows the global default and the field is not saved.
     pollIntervalMs: integer(1_000, 3_600_000).optional(),
     deadlineMs: integer(1_000, 86_400_000),
+    // Empty: the execution deadline applies and the field is not saved.
+    outputRetrievalDeadlineMs: integer(1_000, 86_400_000).optional(),
     unknownReleaseMs: integer(1_000, 86_400_000),
     // Empty: the group follows the default and the field is not saved.
     submitReserveMs: integer(0, 86_400_000).optional(),
@@ -172,6 +186,16 @@ const channelSchema = z
     {
       path: ['submitReserveMs'],
       message: 'Keep less time than the execution deadline',
+    }
+  )
+  // As Cloud checks: a returned result may wait longer than the execution deadline, never shorter.
+  .refine(
+    (value) =>
+      value.outputRetrievalDeadlineMs === undefined ||
+      value.outputRetrievalDeadlineMs >= value.deadlineMs,
+    {
+      path: ['outputRetrievalDeadlineMs'],
+      message: 'Wait at least as long as the execution deadline',
     }
   )
 const errorConditionSchema = z.object({
@@ -1089,7 +1113,7 @@ function GlobalSection(props: {
                     : undefined
                 }
                 help={t(
-                  'A result download that times out, loses its connection or answers with one of these statuses is tried again until the execution deadline; other statuses fail after five tries. Used when an API Key group sets none; empty retries only timeouts and lost connections.'
+                  'A result download that times out, loses its connection or answers with one of these statuses is tried again until the result retrieval deadline; other statuses fail after five tries. Used when an API Key group sets none; empty retries only timeouts and lost connections.'
                 )}
               />
             </div>
@@ -1344,8 +1368,8 @@ function CredentialGroupSection(props: {
   const { t, i18n } = useTranslation()
   const durationLocale = toIntlLocale(i18n.resolvedLanguage || i18n.language)
   const onDirtyChange = props.onDirtyChange
-  // The poll interval, the submit reserve and the download retry status codes show what this group configured; empty
-  // follows the default. The status codes are edited as text and published as a list.
+  // The fields that follow a default (followDefaultFields) show what this group configured; empty follows the default. The
+  // status codes are edited as text and published as a list.
   const configuredStatusCodes =
     props.configured.downloadRetryStatusCodes === undefined
       ? undefined
@@ -1354,6 +1378,7 @@ function CredentialGroupSection(props: {
     ...props.data,
     pollIntervalMs: props.configured.pollIntervalMs,
     submitReserveMs: props.configured.submitReserveMs,
+    outputRetrievalDeadlineMs: props.configured.outputRetrievalDeadlineMs,
     downloadRetryStatusCodes: configuredStatusCodes,
   }
   const configured: Partial<ChannelForm> = {
@@ -1369,11 +1394,10 @@ function CredentialGroupSection(props: {
   useEffect(() => setRestored(false), [props.version])
   const followsDefault = (name: keyof ChannelForm, value: unknown) =>
     restored &&
-    (name === 'pollIntervalMs' ||
-    name === 'submitReserveMs' ||
-    name === 'downloadRetryStatusCodes'
+    ((followDefaultFields as readonly string[]).includes(name)
       ? value === undefined
-      : value === credentialGroupDefaults[name])
+      : value ===
+        credentialGroupDefaults[name as keyof typeof credentialGroupDefaults])
   useEffect(() => {
     onDirtyChange(form.formState.isDirty)
   }, [form.formState.isDirty, onDirtyChange])
@@ -1483,6 +1507,7 @@ function CredentialGroupSection(props: {
             'streamIdleTimeoutMs',
             'pollIntervalMs',
             'deadlineMs',
+            'outputRetrievalDeadlineMs',
             'unknownReleaseMs',
             'submitReserveMs',
             'requestConcurrency',
@@ -1513,7 +1538,7 @@ function CredentialGroupSection(props: {
                     : undefined
                 }
                 help={t(
-                  'A result download that times out, loses its connection or answers with one of these statuses is tried again until the execution deadline; other statuses fail after five tries. Empty follows the global default.'
+                  'A result download that times out, loses its connection or answers with one of these statuses is tried again until the result retrieval deadline; other statuses fail after five tries. Empty follows the global default.'
                 )}
               />
             )
@@ -1527,10 +1552,7 @@ function CredentialGroupSection(props: {
                   'Processing time kept before the deadline (milliseconds)'
                 )}
                 registration={form.register(name, {
-                  setValueAs: (value: unknown) =>
-                    value === '' || value === null || value === undefined
-                      ? undefined
-                      : Number(value),
+                  setValueAs: optionalNumber,
                 })}
                 placeholder={t('Default {{value}}', {
                   value: props.data.submitReserveMs,
@@ -1551,6 +1573,35 @@ function CredentialGroupSection(props: {
               />
             )
           }
+          if (name === 'outputRetrievalDeadlineMs') {
+            return (
+              <NumberField
+                key={name}
+                id={`credential-group-${name}`}
+                label={t(name)}
+                registration={form.register(name, {
+                  setValueAs: optionalNumber,
+                })}
+                placeholder={t('Default {{value}}', {
+                  value: form.watch('deadlineMs'),
+                })}
+                error={
+                  form.formState.errors[name]?.message
+                    ? t(form.formState.errors[name]?.message ?? '')
+                    : undefined
+                }
+                help={withDuration(
+                  t(
+                    'Measured from task acceptance. When the upstream has returned a result that cannot be downloaded or stored yet, the task keeps trying until this time instead of the execution deadline. Empty uses the execution deadline.'
+                  ),
+                  form.watch('outputRetrievalDeadlineMs') ??
+                    form.watch('deadlineMs'),
+                  t,
+                  durationLocale
+                )}
+              />
+            )
+          }
           if (name === 'pollIntervalMs') {
             return (
               <NumberField
@@ -1558,10 +1609,7 @@ function CredentialGroupSection(props: {
                 id={`credential-group-${name}`}
                 label={t(name)}
                 registration={form.register(name, {
-                  setValueAs: (value: unknown) =>
-                    value === '' || value === null || value === undefined
-                      ? undefined
-                      : Number(value),
+                  setValueAs: optionalNumber,
                 })}
                 placeholder={t('Default {{value}}', {
                   value: props.globalDefaultPollIntervalMs,
@@ -1716,11 +1764,7 @@ function CredentialGroupSection(props: {
                 shouldValidate: true,
               })
             }
-            for (const name of [
-              'pollIntervalMs',
-              'submitReserveMs',
-              'downloadRetryStatusCodes',
-            ] as const) {
+            for (const name of followDefaultFields) {
               form.setValue(name, undefined, {
                 shouldDirty: true,
                 shouldValidate: true,

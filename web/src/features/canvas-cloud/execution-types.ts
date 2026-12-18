@@ -37,12 +37,14 @@ export interface ChannelExecutionConfig {
   streamIdleTimeoutMs: number
   pollIntervalMs: number
   deadlineMs: number
+  /** Only when the group set it: the deadline of a task whose returned result waits for a retrieval retry; else deadlineMs. */
+  outputRetrievalDeadlineMs?: number
   unknownReleaseMs: number
   /** The upstream's processing time kept before the deadline: no submission starts later than deadline − this. */
   submitReserveMs: number
   requestConcurrency: number
   asyncInFlightLimit: number
-  /** HTTP statuses of a result download tried again until the task deadline instead of counting against five attempts. */
+  /** HTTP statuses of a result download tried again until the result retrieval deadline instead of counting against five attempts. */
   downloadRetryStatusCodes: number[]
 }
 

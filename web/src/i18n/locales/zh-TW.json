@@ -11560,8 +11560,11 @@
     "Number or text": "號碼或文字",
     "defaultDownloadRetryStatusCodes": "下載失敗持續重試的預設狀態碼",
     "downloadRetryStatusCodes": "下載失敗持續重試的狀態碼",
-    "A result download that times out, loses its connection or answers with one of these statuses is tried again until the execution deadline; other statuses fail after five tries. Used when an API Key group sets none; empty retries only timeouts and lost connections.": "下載結果時逾時、斷線，或回傳這些狀態碼，會持續重試到最長處理時間；其他狀態碼試滿 5 次即失敗。API Key 組未設定時使用；留空時只對逾時和斷線持續重試。",
-    "A result download that times out, loses its connection or answers with one of these statuses is tried again until the execution deadline; other statuses fail after five tries. Empty follows the global default.": "下載結果時逾時、斷線，或回傳這些狀態碼，會持續重試到最長處理時間；其他狀態碼試滿 5 次即失敗。留空沿用全域預設。",
+    "A result download that times out, loses its connection or answers with one of these statuses is tried again until the result retrieval deadline; other statuses fail after five tries. Used when an API Key group sets none; empty retries only timeouts and lost connections.": "下載結果時逾時、斷線，或回傳這些狀態碼，會持續重試到結果取回最長等待時間；其他狀態碼試滿 5 次即失敗。API Key 組未設定時使用；留空時只對逾時和斷線持續重試。",
+    "A result download that times out, loses its connection or answers with one of these statuses is tried again until the result retrieval deadline; other statuses fail after five tries. Empty follows the global default.": "下載結果時逾時、斷線，或回傳這些狀態碼，會持續重試到結果取回最長等待時間；其他狀態碼試滿 5 次即失敗。留空沿用全域預設。",
+    "outputRetrievalDeadlineMs": "結果取回最長等待時間（毫秒）",
+    "Measured from task acceptance. When the upstream has returned a result that cannot be downloaded or stored yet, the task keeps trying until this time instead of the execution deadline. Empty uses the execution deadline.": "從受理開始計算。服務商已回傳結果、但暫時無法下載或儲存時，任務持續重試到這個時間，而不是最長處理時間。留空等於最長處理時間。",
+    "Wait at least as long as the execution deadline": "不能短於最長處理時間",
     "Enter HTTP statuses from 400 to 599, separated by commas": "填寫 400 到 599 之間的 HTTP 狀態碼，用逗號分隔"
   }
 }

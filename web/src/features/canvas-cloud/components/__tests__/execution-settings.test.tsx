@@ -2680,17 +2680,56 @@ describe('execution settings', () => {
       )
     })
 
+    // A returned result may wait longer than the execution deadline (OUTPUT-DOWNLOAD-RETRY-001, 2026-12-18 confirmed).
+    it('leaves the result retrieval wait empty to use the execution deadline, refuses a shorter one, and publishes a set one', async () => {
+      mount({ view: 'credentialGroup', credentialGroupId })
+      const wait = await screen.findByLabelText(
+        'Maximum result retrieval wait (milliseconds)'
+      )
+      expect(wait).toHaveValue(null)
+      expect(wait).toHaveAttribute('placeholder', 'Default 14400000')
+      expect(wait).toHaveAccessibleDescription(/4 hours/)
+      fireEvent.change(wait, { target: { value: '3600000' } })
+      fireEvent.click(
+        screen.getAllByRole('button', { name: 'Review publication' })[0]
+      )
+      expect(
+        await screen.findByText(
+          'Must not be shorter than the maximum processing time'
+        )
+      ).toBeVisible()
+      fireEvent.change(wait, { target: { value: '43200000' } })
+      expect(wait).toHaveAccessibleDescription(/12 hours/)
+      fireEvent.click(
+        screen.getAllByRole('button', { name: 'Review publication' })[0]
+      )
+      const dialog = await screen.findByRole('alertdialog')
+      expect(dialog).toHaveTextContent('Default → 43200000')
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Publish' }))
+      await waitFor(() =>
+        expect(
+          mocks.publishCanvasExecutionPolicy.mock.calls[0]?.[0].config
+            .outputRetrievalDeadlineMs
+        ).toBe(43200000)
+      )
+    })
+
     it('lists the stored values a restore clears and keeps a value changed after the restore', async () => {
       const base = await mocks.getCanvasCredentialGroupExecution()
       mocks.getCanvasCredentialGroupExecution.mockResolvedValueOnce({
         ...base,
         group: {
           ...base.group,
-          configured: { requestConcurrency: 8, asyncInFlightLimit: 30 },
+          configured: {
+            requestConcurrency: 8,
+            asyncInFlightLimit: 30,
+            outputRetrievalDeadlineMs: 43200000,
+          },
           effective: {
             ...base.group.effective,
             requestConcurrency: 8,
             asyncInFlightLimit: 30,
+            outputRetrievalDeadlineMs: 43200000,
           },
         },
       })
@@ -2707,6 +2746,7 @@ describe('execution settings', () => {
       )
       const dialog = await screen.findByRole('alertdialog')
       expect(dialog).toHaveTextContent('8 → Default')
+      expect(dialog).toHaveTextContent('43200000 → Default')
       expect(dialog).toHaveTextContent('30 → 10')
       fireEvent.click(within(dialog).getByRole('button', { name: 'Publish' }))
       await waitFor(() =>
