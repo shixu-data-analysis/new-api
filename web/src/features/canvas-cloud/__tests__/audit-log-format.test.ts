@@ -264,6 +264,44 @@ describe('operation log value names', () => {
     ).toBe('不用补录了：服务商已返回结果，或积分已释放')
   })
 
+  it('names refetch requests and outcomes by their own actions, with the 1-based result position and why one failed', () => {
+    const requested = event(
+      'task.execution.admin_output_refetch_requested',
+      { outputIndex: 0, reason: '服务商说文件已恢复' },
+      { resourceType: 'TASK', reasonCode: 'ADMIN_OUTPUT_REFETCH' }
+    )
+    expect(auditActionOptionLabel(requested.action, i18next.t)).toBe(
+      '重新取回结果'
+    )
+    expect(rows(requested)).toMatchObject({
+      结果位置: '1',
+      原因: '服务商说文件已恢复',
+    })
+    const failed = event(
+      'executor.output_refetch.failed',
+      { outputIndex: 1 },
+      {
+        actorType: 'SYSTEM',
+        resourceType: 'TASK',
+        reasonCode: 'PROVIDER_RESULT_NOT_READY',
+      }
+    )
+    expect(auditObjectText(failed, names, i18next.t)).toBe('任务')
+    expect(auditReasonRow(failed, i18next.t)?.value).toBe(
+      '服务商暂时没有该任务的结果'
+    )
+    // A download failure keeps its output retrieval reason.
+    expect(
+      auditReasonRow(
+        { ...failed, reasonCode: 'PROVIDER_OUTPUT_DOWNLOAD_FAILED' },
+        i18next.t
+      )?.value
+    ).toBe(i18next.t('Result download failed'))
+    expect(
+      auditActionOptionLabel('executor.output_refetch.applied', i18next.t)
+    ).toBe('已取回')
+  })
+
   it('labels settlement rule changes like the settlement settings page, with money and percent units', () => {
     expect(
       rows(

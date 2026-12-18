@@ -28,6 +28,8 @@ export interface GlobalExecutionConfig {
   queryReservedConcurrency: number
   userOutputLimit: number
   defaultPollIntervalMs: number
+  /** The download retry status codes of an API Key group that sets none. */
+  defaultDownloadRetryStatusCodes: number[]
 }
 
 export interface ChannelExecutionConfig {
@@ -35,11 +37,15 @@ export interface ChannelExecutionConfig {
   streamIdleTimeoutMs: number
   pollIntervalMs: number
   deadlineMs: number
+  /** The deadline of a task whose returned result waits for a retrieval retry. A group that sets none uses 12 hours, or deadlineMs when longer. */
+  outputRetrievalDeadlineMs?: number
   unknownReleaseMs: number
   /** The upstream's processing time kept before the deadline: no submission starts later than deadline − this. */
   submitReserveMs: number
   requestConcurrency: number
   asyncInFlightLimit: number
+  /** HTTP statuses of a result download tried again until the result retrieval deadline instead of counting against five attempts. */
+  downloadRetryStatusCodes: number[]
 }
 
 /** Mirrors Cloud `ERROR_CATEGORIES`, in its order. */

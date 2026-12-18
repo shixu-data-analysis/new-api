@@ -156,6 +156,7 @@ beforeEach(async () => {
         queryReservedConcurrency: 4,
         userOutputLimit: 12,
         defaultPollIntervalMs: 20000,
+        defaultDownloadRetryStatusCodes: [429, 500, 502, 503, 504],
       },
       inherited: [],
     },
@@ -289,6 +290,7 @@ beforeEach(async () => {
         queryReservedConcurrency: 4,
         userOutputLimit: 12,
         defaultPollIntervalMs: 20000,
+        defaultDownloadRetryStatusCodes: [429, 500, 502, 503, 504],
       },
       inherited: [],
     },
@@ -308,6 +310,7 @@ beforeEach(async () => {
         submitReserveMs: 600000,
         requestConcurrency: 16,
         asyncInFlightLimit: 30,
+        downloadRetryStatusCodes: [429, 500, 502, 503, 504],
       },
       inherited: [],
     },
@@ -878,6 +881,7 @@ describe('execution settings', () => {
           queryReservedConcurrency: 4,
           userOutputLimit: 12,
           defaultPollIntervalMs: 20000,
+          defaultDownloadRetryStatusCodes: [429, 500, 502, 503, 504],
         },
       })
     )
@@ -2676,17 +2680,63 @@ describe('execution settings', () => {
       )
     })
 
+    // A returned result may wait longer than the execution deadline (OUTPUT-DOWNLOAD-RETRY-001, 2026-12-18 confirmed).
+    it('leaves the result retrieval wait empty for 12 hours or the longer execution deadline, refuses a shorter one, and publishes a set one', async () => {
+      mount({ view: 'credentialGroup', credentialGroupId })
+      const wait = await screen.findByLabelText(
+        'Maximum result retrieval wait (milliseconds)'
+      )
+      expect(wait).toHaveValue(null)
+      expect(wait).toHaveAttribute('placeholder', 'Default 43200000')
+      expect(wait).toHaveAccessibleDescription(/12 hours/)
+      const deadline = screen.getByLabelText(
+        'Maximum processing time (milliseconds)'
+      )
+      fireEvent.change(deadline, { target: { value: '72000000' } })
+      expect(wait).toHaveAttribute('placeholder', 'Default 72000000')
+      expect(wait).toHaveAccessibleDescription(/20 hours/)
+      fireEvent.change(deadline, { target: { value: '14400000' } })
+      fireEvent.change(wait, { target: { value: '3600000' } })
+      fireEvent.click(
+        screen.getAllByRole('button', { name: 'Review publication' })[0]
+      )
+      expect(
+        await screen.findByText(
+          'Must not be shorter than the maximum processing time'
+        )
+      ).toBeVisible()
+      fireEvent.change(wait, { target: { value: '43200000' } })
+      expect(wait).toHaveAccessibleDescription(/12 hours/)
+      fireEvent.click(
+        screen.getAllByRole('button', { name: 'Review publication' })[0]
+      )
+      const dialog = await screen.findByRole('alertdialog')
+      expect(dialog).toHaveTextContent('Default → 43200000')
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Publish' }))
+      await waitFor(() =>
+        expect(
+          mocks.publishCanvasExecutionPolicy.mock.calls[0]?.[0].config
+            .outputRetrievalDeadlineMs
+        ).toBe(43200000)
+      )
+    })
+
     it('lists the stored values a restore clears and keeps a value changed after the restore', async () => {
       const base = await mocks.getCanvasCredentialGroupExecution()
       mocks.getCanvasCredentialGroupExecution.mockResolvedValueOnce({
         ...base,
         group: {
           ...base.group,
-          configured: { requestConcurrency: 8, asyncInFlightLimit: 30 },
+          configured: {
+            requestConcurrency: 8,
+            asyncInFlightLimit: 30,
+            outputRetrievalDeadlineMs: 43200000,
+          },
           effective: {
             ...base.group.effective,
             requestConcurrency: 8,
             asyncInFlightLimit: 30,
+            outputRetrievalDeadlineMs: 43200000,
           },
         },
       })
@@ -2703,6 +2753,7 @@ describe('execution settings', () => {
       )
       const dialog = await screen.findByRole('alertdialog')
       expect(dialog).toHaveTextContent('8 → Default')
+      expect(dialog).toHaveTextContent('43200000 → Default')
       expect(dialog).toHaveTextContent('30 → 10')
       fireEvent.click(within(dialog).getByRole('button', { name: 'Publish' }))
       await waitFor(() =>
@@ -2737,6 +2788,65 @@ describe('execution settings', () => {
         mocks.publishCanvasExecutionPolicy.mock.calls[0]?.[0].config
       ).toMatchObject({ defaultPollIntervalMs: 45000 })
     )
+  })
+
+  it('publishes the global download retry status codes as an ascending list', async () => {
+    mount()
+    const field = await screen.findByLabelText(
+      'Default download retry status codes'
+    )
+    expect(field).toHaveValue('429, 500, 502, 503, 504')
+    fireEvent.change(field, { target: { value: '503，502, 429' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Review publication' }))
+    fireEvent.click(
+      within(await screen.findByRole('alertdialog')).getByRole('button', {
+        name: 'Publish',
+      })
+    )
+    await waitFor(() =>
+      expect(
+        mocks.publishCanvasExecutionPolicy.mock.calls[0]?.[0].config
+      ).toMatchObject({ defaultDownloadRetryStatusCodes: [429, 502, 503] })
+    )
+  })
+
+  it('publishes the download retry status codes of an API Key group and shows the global default while empty', async () => {
+    mount({ view: 'credentialGroup', credentialGroupId })
+    const field = await screen.findByLabelText('Download retry status codes')
+    expect(field).toHaveValue('')
+    expect(field).toHaveAttribute(
+      'placeholder',
+      'Default 429, 500, 502, 503, 504'
+    )
+    fireEvent.change(field, { target: { value: '503' } })
+    fireEvent.click(
+      screen.getAllByRole('button', { name: 'Review publication' })[0]
+    )
+    const dialog = await screen.findByRole('alertdialog')
+    expect(dialog).toHaveTextContent('Default → 503')
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Publish' }))
+    await waitFor(() =>
+      expect(
+        mocks.publishCanvasExecutionPolicy.mock.calls[0]?.[0].config
+          .downloadRetryStatusCodes
+      ).toEqual([503])
+    )
+  })
+
+  it('refuses download retry status codes outside 400 to 599 beside the field', async () => {
+    mount({ view: 'credentialGroup', credentialGroupId })
+    const field = await screen.findByLabelText('Download retry status codes')
+    fireEvent.change(field, { target: { value: '502, 302' } })
+    fireEvent.click(
+      screen.getAllByRole('button', { name: 'Review publication' })[0]
+    )
+    expect(
+      await screen.findByText(
+        'Enter HTTP statuses from 400 to 599, separated by commas'
+      )
+    ).toBeInTheDocument()
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+    expect(mocks.publishCanvasExecutionPolicy).not.toHaveBeenCalled()
   })
 
   it('lists the tasks waiting after a platform error and links them in task records', async () => {

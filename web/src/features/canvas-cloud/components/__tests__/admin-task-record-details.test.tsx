@@ -27,6 +27,7 @@ const api = vi.hoisted(() => ({
   getCanvasTaskPointLedger: vi.fn(),
   releaseCanvasTaskFrozenPoints: vi.fn(),
   requestCanvasTaskManualResult: vi.fn(),
+  requestCanvasTaskOutputRefetch: vi.fn(),
   settleCanvasTaskProviderCost: vi.fn(),
   revokeCanvasTaskProviderCostSettlement: vi.fn(),
 }))
@@ -67,6 +68,8 @@ const task = {
   earlyReleaseBlockedReason: null,
   manualResultTargets: [],
   manualResults: [],
+  refetchTargets: [],
+  outputRefetches: [],
   parameters: {
     quality: '2K',
     aspectRatio: '9:16',
@@ -1781,6 +1784,257 @@ describe('AdminTaskRecordDetails UAT-018', () => {
         { url: 'https://cdn.example.com/second.mp4' }
       )
     )
+  })
+
+  it('fetches a released failed result again from its Provider task ID, and shows why an earlier refetch failed', async () => {
+    const releasedOutput = (outputIndex: number) => ({
+      outputIndex,
+      quotedPoints: '7',
+      settledPoints: null,
+      executionStatus: 'FAILED',
+      billingStatus: 'RELEASED_TIMEOUT',
+      error: null,
+      usageSnapshot: null,
+      completedAt: '2026-09-14T09:17:00.000Z',
+      billingFinalizedAt: '2026-09-14T09:17:00.000Z',
+      customerSafeErrorDetail: null,
+    })
+    const failedTask = {
+      ...task,
+      derivedExecutionStatus: 'FAILED',
+      executionStatus: 'FAILED',
+      customerBillingStatus: 'RELEASED',
+      outputs: [releasedOutput(0), releasedOutput(1)],
+      refetchTargets: [
+        { outputIndex: 0, upstreamTaskId: 'upstream-a' },
+        { outputIndex: 1, upstreamTaskId: 'upstream-b' },
+      ],
+      outputRefetches: [
+        {
+          id: 'refetch-1',
+          outputIndex: 1,
+          upstreamTaskId: 'upstream-b',
+          status: 'FAILED',
+          reason: 'Provider says the file is back',
+          failureReasonCode: 'PROVIDER_RESULT_NOT_READY',
+          requestedBy: { principalId: 'admin-1', displayName: 'Operator' },
+          createdAt: '2026-09-14T09:20:00.000Z',
+          completedAt: '2026-09-14T09:20:10.000Z',
+        },
+      ],
+    }
+    api.getCanvasAdminTaskRecord.mockResolvedValue(failedTask)
+    api.requestCanvasTaskOutputRefetch.mockResolvedValue(failedTask)
+    mount()
+    expect(await screen.findByText('Refetch records')).toBeVisible()
+    expect(screen.getByText('Not fetched')).toBeVisible()
+    expect(
+      screen.getByText('The API provider has no result for this task yet')
+    ).toBeVisible()
+    expect(screen.getByText('Provider says the file is back')).toBeVisible()
+    // Nothing is frozen, so the task cannot be ended; it can only fetch its released results again.
+    expect(
+      screen.queryByRole('button', { name: 'End task' })
+    ).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Fetch result again' }))
+    const dialog = await screen.findByRole('alertdialog', {
+      name: 'Fetch result again',
+    })
+    expect(
+      within(dialog).getByText(
+        /The result stays failed and no points are deducted\./
+      )
+    ).toBeVisible()
+    expect(
+      within(dialog).getByText('2 results can be fetched again, one at a time.')
+    ).toBeVisible()
+    expect(within(dialog).getByText('upstream-a')).toBeVisible()
+    fireEvent.change(within(dialog).getByLabelText('Reason (optional)'), {
+      target: { value: ' Provider support restored the file ' },
+    })
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Fetch again' }))
+    await waitFor(() =>
+      expect(api.requestCanvasTaskOutputRefetch).toHaveBeenCalledWith(
+        task.id,
+        0,
+        { reason: 'Provider support restored the file' }
+      )
+    )
+  })
+
+  it('opens the refetch records after the first refetch, and asks for a new choice after a 409 without carrying notices to the next opening', async () => {
+    const releasedOutput = (outputIndex: number) => ({
+      outputIndex,
+      quotedPoints: '7',
+      settledPoints: null,
+      executionStatus: 'FAILED',
+      billingStatus: 'RELEASED_FAILED',
+      error: null,
+      usageSnapshot: null,
+      completedAt: '2026-09-14T09:17:00.000Z',
+      billingFinalizedAt: '2026-09-14T09:17:00.000Z',
+      customerSafeErrorDetail: null,
+    })
+    const base = {
+      ...task,
+      derivedExecutionStatus: 'FAILED',
+      executionStatus: 'FAILED',
+      customerBillingStatus: 'RELEASED',
+      outputs: [releasedOutput(0), releasedOutput(1)],
+      outputRefetches: [],
+    }
+    const pending = (outputIndex: number) => ({
+      id: `refetch-${outputIndex}`,
+      outputIndex,
+      upstreamTaskId: `upstream-${outputIndex}`,
+      status: 'PENDING',
+      reason: null,
+      failureReasonCode: null,
+      requestedBy: { principalId: 'admin-1', displayName: 'Operator' },
+      createdAt: '2026-09-14T09:20:00.000Z',
+      completedAt: null,
+    })
+    // Another administrator requests result 1 while the dialog is open: the 409 refresh leaves only result 2.
+    api.getCanvasAdminTaskRecord
+      .mockResolvedValueOnce({
+        ...base,
+        refetchTargets: [
+          { outputIndex: 0, upstreamTaskId: 'upstream-0' },
+          { outputIndex: 1, upstreamTaskId: 'upstream-1' },
+        ],
+      })
+      .mockResolvedValue({
+        ...base,
+        refetchTargets: [{ outputIndex: 1, upstreamTaskId: 'upstream-1' }],
+        outputRefetches: [pending(0)],
+      })
+    api.requestCanvasTaskOutputRefetch.mockRejectedValueOnce({
+      response: { status: 409 },
+    })
+    mount()
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Fetch result again' })
+    )
+    let dialog = await screen.findByRole('alertdialog', {
+      name: 'Fetch result again',
+    })
+    const submit = within(dialog).getByRole('button', { name: 'Fetch again' })
+    fireEvent.click(submit)
+    // The request is not moved to result 2: the administrator chooses again.
+    expect(
+      await within(dialog).findByText(
+        'Result 1 can no longer be fetched again. Choose another result.'
+      )
+    ).toBeVisible()
+    expect(
+      within(dialog).getByText(
+        'Task status changed and details were refreshed. Your input was kept and the request was not retried.'
+      )
+    ).toBeVisible()
+    expect(submit).toBeDisabled()
+    expect(api.requestCanvasTaskOutputRefetch).toHaveBeenCalledTimes(1)
+    // The refresh brought the first refetch record: its section opens on its own.
+    expect(await screen.findByText('Refetch records')).toBeVisible()
+    expect(screen.getByText('Processing')).toBeVisible()
+
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }))
+    await waitFor(() =>
+      expect(
+        screen.queryByRole('alertdialog', { name: 'Fetch result again' })
+      ).not.toBeInTheDocument()
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Fetch result again' }))
+    dialog = await screen.findByRole('alertdialog', {
+      name: 'Fetch result again',
+    })
+    expect(within(dialog).queryByRole('alert')).not.toBeInTheDocument()
+    expect(within(dialog).getByText('upstream-1')).toBeVisible()
+
+    // A successful request closes the dialog.
+    api.requestCanvasTaskOutputRefetch.mockResolvedValueOnce({})
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Fetch again' }))
+    await waitFor(() =>
+      expect(api.requestCanvasTaskOutputRefetch).toHaveBeenLastCalledWith(
+        task.id,
+        1,
+        {}
+      )
+    )
+    await waitFor(() =>
+      expect(
+        screen.queryByRole('alertdialog', { name: 'Fetch result again' })
+      ).not.toBeInTheDocument()
+    )
+  })
+
+  it('refreshes while a refetch waits for the executor and stops once it is stored', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    const waiting = {
+      ...task,
+      derivedExecutionStatus: 'FAILED',
+      executionStatus: 'FAILED',
+      customerBillingStatus: 'RELEASED',
+      outputs: [
+        {
+          outputIndex: 0,
+          quotedPoints: '14',
+          settledPoints: null,
+          executionStatus: 'FAILED',
+          billingStatus: 'RELEASED_FAILED',
+          error: null,
+          usageSnapshot: null,
+          completedAt: '2026-09-14T09:17:00.000Z',
+          billingFinalizedAt: '2026-09-14T09:17:00.000Z',
+          customerSafeErrorDetail: null,
+        },
+      ],
+      refetchTargets: [],
+      outputRefetches: [
+        {
+          id: 'refetch-1',
+          outputIndex: 0,
+          upstreamTaskId: 'upstream-a',
+          status: 'PENDING',
+          reason: null,
+          failureReasonCode: null,
+          requestedBy: { principalId: 'admin-1', displayName: 'Operator' },
+          createdAt: '2026-09-14T09:20:00.000Z',
+          completedAt: null,
+        },
+      ],
+    }
+    api.getCanvasAdminTaskRecord.mockResolvedValue(waiting)
+    try {
+      mount()
+      expect(await screen.findByText('Refetch records')).toBeVisible()
+      expect(screen.getByText('Processing')).toBeVisible()
+      // A pending refetch is no target: no second request for the same result.
+      expect(
+        screen.queryByRole('button', { name: 'Fetch result again' })
+      ).not.toBeInTheDocument()
+      expect(api.getCanvasAdminTaskRecord).toHaveBeenCalledTimes(1)
+
+      api.getCanvasAdminTaskRecord.mockResolvedValue({
+        ...waiting,
+        outputRefetches: waiting.outputRefetches.map((refetch) => ({
+          ...refetch,
+          status: 'APPLIED',
+          completedAt: '2026-09-14T09:20:10.000Z',
+        })),
+      })
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(5_000)
+      })
+      expect(api.getCanvasAdminTaskRecord).toHaveBeenCalledTimes(2)
+      expect(await screen.findByText('Fetched')).toBeInTheDocument()
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(15_000)
+      })
+      expect(api.getCanvasAdminTaskRecord).toHaveBeenCalledTimes(2)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('offers no way to end a task without frozen results', async () => {

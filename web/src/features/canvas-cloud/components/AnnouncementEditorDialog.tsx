@@ -35,6 +35,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
+import { getServerErrorField } from '@/lib/server-error-message'
 import { cn } from '@/lib/utils'
 
 import {
@@ -49,11 +50,6 @@ import { AnnouncementTagsDialog } from './AnnouncementTagsDialog'
 
 const TITLE_LIMIT = 40
 const BODY_LIMIT = 1000
-
-function fieldOf(error: unknown): string | undefined {
-  return (error as { response?: { data?: { details?: { field?: string } } } })
-    .response?.data?.details?.field
-}
 
 export function AnnouncementEditorDialog(props: {
   /** Absent when publishing a new announcement. */
@@ -138,7 +134,7 @@ export function AnnouncementEditorDialog(props: {
       props.onClose()
     },
     onError: (error) => {
-      const field = fieldOf(error)
+      const field = getServerErrorField(error)
       if (field) {
         setServerField(field)
         return

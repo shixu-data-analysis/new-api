@@ -772,6 +772,23 @@ export interface CanvasRechargePurchaseNoticeSettingsInput {
   contact: { label: string; value: string } | null
 }
 
+/** 维护预告 (MAINTENANCE-NOTICE-001) as an administrator edits it; times are ISO instants, null before they are set. */
+export interface CanvasMaintenanceNoticeSettings {
+  enabled: boolean
+  startsAt: string | null
+  endsAt: string | null
+  leadHours: number
+  note: string
+  version: number | null
+  effectiveAt: string | null
+}
+
+/** A save names the version it edits (null before the first one); Cloud refuses it when someone else saved meanwhile. */
+export type CanvasMaintenanceNoticeSettingsInput = Omit<
+  CanvasMaintenanceNoticeSettings,
+  'version' | 'effectiveAt'
+> & { expectedVersion: number | null }
+
 export interface CanvasRechargeCodeRedemptionResult {
   rechargeCodeId: string
   orderNumber: string
@@ -2307,6 +2324,19 @@ export interface CanvasAdminTaskManualResult {
   completedAt: string | null
 }
 
+/** An administrator's request to fetch a released result again (OUTPUT-DOWNLOAD-RETRY-001). */
+export interface CanvasAdminTaskOutputRefetch {
+  id: string
+  outputIndex: number
+  upstreamTaskId: string | null
+  status: 'PENDING' | 'APPLIED' | 'FAILED'
+  reason: string | null
+  failureReasonCode: string | null
+  requestedBy: { principalId: string; displayName: string | null }
+  createdAt: string
+  completedAt: string | null
+}
+
 /** What a Token task's points were worked out from, frozen with its Quote; null for other billing units. */
 export interface CanvasAdminTokenBilling {
   tokenRates: Partial<CanvasTokenRateVector>
@@ -2368,6 +2398,12 @@ export interface CanvasAdminTaskRecordDetail {
     upstreamTaskId: string | null
   }>
   manualResults: CanvasAdminTaskManualResult[]
+  /** Results whose retrieval failed and whose points were released, which an administrator may fetch again. */
+  refetchTargets: Array<{
+    outputIndex: number
+    upstreamTaskId: string | null
+  }>
+  outputRefetches: CanvasAdminTaskOutputRefetch[]
   providerCost?: CanvasAdminTaskProviderCost
   parameters: Record<string, string | number | boolean | null> | null
   /** How several results are produced; null for a text task, which has one answer. */

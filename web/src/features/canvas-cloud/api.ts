@@ -89,6 +89,8 @@ import type {
   CanvasRechargePurchaseNotice,
   CanvasRechargePurchaseNoticeSettings,
   CanvasRechargePurchaseNoticeSettingsInput,
+  CanvasMaintenanceNoticeSettings,
+  CanvasMaintenanceNoticeSettingsInput,
   CanvasCustomerTask,
   CanvasTaskAssetDownload,
   CanvasPage,
@@ -404,6 +406,37 @@ export async function setCanvasAdminRechargePurchaseNotice(
       { skipErrorHandler: true }
     )
   ).data
+}
+
+export const maintenanceNoticeQueryKeys = {
+  admin: ['canvas-cloud', 'admin', 'maintenance-notice'] as const,
+}
+
+/** 运营 › 系统公告 › 维护预告 (MAINTENANCE-NOTICE-001). */
+export async function getCanvasAdminMaintenanceNotice(
+  signal?: AbortSignal
+): Promise<CanvasMaintenanceNoticeSettings> {
+  return (
+    await api.get<CanvasMaintenanceNoticeSettings>(
+      `${webBase}/admin/maintenance-notice`,
+      { signal }
+    )
+  ).data
+}
+
+export async function setCanvasAdminMaintenanceNotice(
+  input: CanvasMaintenanceNoticeSettingsInput
+): Promise<CanvasMaintenanceNoticeSettings> {
+  return (
+    // The tab names the refused field itself.
+    (
+      await api.put<CanvasMaintenanceNoticeSettings>(
+        `${webBase}/admin/maintenance-notice`,
+        input,
+        { skipErrorHandler: true }
+      )
+    ).data
+  )
 }
 
 export async function getCanvasAdminWorkspace(): Promise<CanvasAdminWorkspace> {
@@ -736,6 +769,25 @@ export async function requestCanvasTaskManualResult(
   return (
     await api.post<CanvasAdminTaskRecordDetail>(
       `${webBase}/admin/tasks/${encodeURIComponent(taskId)}/outputs/${outputIndex}/manual-result`,
+      { ...input, confirmed: true },
+      {
+        headers: { 'Idempotency-Key': requestKey },
+        skipErrorHandler: true,
+      }
+    )
+  ).data
+}
+
+/** OUTPUT-DOWNLOAD-RETRY-001: asks the executor to fetch a released result again from the API provider, free of charge. */
+export async function requestCanvasTaskOutputRefetch(
+  taskId: string,
+  outputIndex: number,
+  input: { reason?: string },
+  requestKey = idempotencyKey('web-task-output-refetch')
+): Promise<CanvasAdminTaskRecordDetail> {
+  return (
+    await api.post<CanvasAdminTaskRecordDetail>(
+      `${webBase}/admin/tasks/${encodeURIComponent(taskId)}/outputs/${outputIndex}/refetch`,
       { ...input, confirmed: true },
       {
         headers: { 'Idempotency-Key': requestKey },

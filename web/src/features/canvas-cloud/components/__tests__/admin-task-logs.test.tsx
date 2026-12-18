@@ -116,6 +116,8 @@ const taskDetail = {
   ...task,
   manualResultTargets: [],
   manualResults: [],
+  refetchTargets: [],
+  outputRefetches: [],
   outputRetrievalAttempts: [],
   quotedPoints: '20',
   deductedPoints: '12',

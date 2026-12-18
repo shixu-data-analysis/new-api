@@ -80,6 +80,14 @@ export function getServerErrorCode(value: unknown): string | null {
   return payload && typeof payload.code === 'string' ? payload.code : null
 }
 
+/** The input a validation error names (`details.field`), so a form can show it in place. */
+export function getServerErrorField(value: unknown): string | null {
+  const details = serverErrorPayload(value)?.details
+  return isRecord(details) && typeof details.field === 'string'
+    ? details.field
+    : null
+}
+
 export function getServerErrorMessageKey(value: unknown): string | null {
   const code = getServerErrorCode(value)
   if (!code) return null
