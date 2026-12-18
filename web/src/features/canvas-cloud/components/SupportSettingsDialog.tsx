@@ -85,7 +85,9 @@ export function SupportSettingsDialog(props: {
   const [quickReplies, setQuickReplies] = useState<CanvasSupportQuickReplies>(
     props.settings.quickReplies
   )
-  const [hoursStart, setHoursStart] = useState(props.settings.workingHours.start)
+  const [hoursStart, setHoursStart] = useState(
+    props.settings.workingHours.start
+  )
   const [hoursEnd, setHoursEnd] = useState(props.settings.workingHours.end)
   const [tab, setTab] = useState<SettingsTab>('alerts')
   const [tried, setTried] = useState(false)
