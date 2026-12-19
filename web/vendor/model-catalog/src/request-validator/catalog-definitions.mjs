@@ -1282,30 +1282,49 @@ export function modelLimitedFieldIssue(document, profile) {
   return undefined;
 }
 
-// Functions that return an absent argument as it is (the template language: lowercase, uppercase, trim).
-const ABSENT_PRESERVING_FUNCTIONS = new Set(["lowercase", "uppercase", "trim"]);
+// Functions that build nothing from an absent argument (the template language): lowercase, uppercase and trim return it
+// as it is, omitEmpty leaves the field out.
+const ABSENT_PRESERVING_FUNCTIONS = new Set(["lowercase", "uppercase", "trim", "omitEmpty"]);
+
+// $default and coalesce skip an empty member, so a literal "" or null fallback builds nothing either.
+const absentMember = (member) => member === "" || member === null || absentWithoutAspectRatio(member);
 
 /**
  * Whether a field template surely builds nothing when the request carries no aspect ratio: the reference itself, a
- * function that keeps an absent argument, or a choice ($default, coalesce, $if) every member of which may be absent
- * ($if: either branch, a missing branch included). Any other expression is read as present: this check cannot tell.
+ * function that builds nothing from an absent argument, a $default or coalesce every member of which is absent or an
+ * empty literal, or a $if whose taken branch is: its else when the condition itself is absent without the ratio, else both
+ * branches. Any other expression is read as present: this check cannot tell.
  */
 function absentWithoutAspectRatio(template) {
   if (!template || typeof template !== "object" || Array.isArray(template)) return false;
   if (template.$ref === "request.aspectRatio") return true;
   if (ABSENT_PRESERVING_FUNCTIONS.has(template.$call)) return absentWithoutAspectRatio(template.args?.[0]);
-  if (template.$call === "coalesce") return Array.isArray(template.args) && template.args.every(absentWithoutAspectRatio);
-  if (Array.isArray(template.$default)) return template.$default.every(absentWithoutAspectRatio);
-  if ("$if" in template) return !("then" in template) || !("else" in template) || absentWithoutAspectRatio(template.then) || absentWithoutAspectRatio(template.else);
+  if (template.$call === "coalesce") return Array.isArray(template.args) && template.args.every(absentMember);
+  if (Array.isArray(template.$default)) return template.$default.every(absentMember);
+  if ("$if" in template) return absentWithoutAspectRatio(template.$if) ? absentWithoutAspectRatio(template.else) : absentWithoutAspectRatio(template.then) && absentWithoutAspectRatio(template.else);
   return false;
+}
+
+/**
+ * Whether a schema surely requires a property: it, its $ref chain or an allOf member lists it, or every oneOf or anyOf
+ * member does. A conditional (then, else, dependentSchemas) may not apply, so it does not count.
+ */
+function requiresProperty(document, schema, name, seen = new Set()) {
+  if (!schema || typeof schema !== "object" || seen.has(schema)) return false;
+  seen.add(schema);
+  if (Array.isArray(schema.required) && schema.required.includes(name)) return true;
+  if (typeof schema.$ref === "string" && requiresProperty(document, localReference(document, schema.$ref), name, seen)) return true;
+  if (Array.isArray(schema.allOf) && schema.allOf.some((member) => requiresProperty(document, member, name, seen))) return true;
+  return ["oneOf", "anyOf"].some((key) => Array.isArray(schema[key]) && schema[key].length > 0 && schema[key].every((member) => requiresProperty(document, member, name, new Set(seen))));
 }
 
 /**
  * Why a model offering the adaptive aspect ratio cannot be sent, or undefined. With adaptive the Executor sends no aspect
  * ratio, so a submit field built only from it is left out; a contract that requires that field refuses every such
  * request before sending (PROD 2026-12-19: 987XM Kling 4.5 preview, body.ratio required). Reads the body templates by
- * their object fields, literal array items and $merge members, and the query parameters marked required. Catalog check,
- * Cloud import and admin publish share it.
+ * their object fields, literal array items and $merge members, and the query parameters marked required (an operation's
+ * own replacing a path-level one). Both submit operations are read whichever mode offers adaptive: which mode sends
+ * images is the request's, not the Catalog's. Catalog check, Cloud import and admin publish share it.
  */
 export function adaptiveAspectRatioIssue(document, profile, paramSchema) {
   if (!offeredAspectRatios(paramSchema).includes(ADAPTIVE_ASPECT_RATIO)) return undefined;
@@ -1330,7 +1349,7 @@ export function adaptiveAspectRatioIssue(document, profile, paramSchema) {
       return undefined;
     }
     for (const [name, child] of Object.entries(template)) {
-      if (leftOut(child) && parts.some((part) => Array.isArray(part.required) && part.required.includes(name))) return message(`${where}.${name}`);
+      if (leftOut(child) && requiresProperty(document, schema, name)) return message(`${where}.${name}`);
       const issue = walk(child, propertySchema(document, parts, name), `${where}.${name}`);
       if (issue) return issue;
     }
@@ -1346,7 +1365,7 @@ export function adaptiveAspectRatioIssue(document, profile, paramSchema) {
     }
     const parameters = queryParameters(document, operation);
     for (const [name, value] of Object.entries(template)) {
-      if (leftOut(value) && parameters.some((entry) => entry.name === name && entry.required === true)) return message(`${where} query parameter ${name}`);
+      if (leftOut(value) && parameters.find((entry) => entry.name === name)?.required === true) return message(`${where} query parameter ${name}`);
     }
   }
   return undefined;
