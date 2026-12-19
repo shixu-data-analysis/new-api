@@ -36,12 +36,14 @@ import { getCanvasAdminTaskRecord, getCanvasTaskPointLedger } from '../api'
 import {
   ADMIN_CONFIRMED_UPSTREAM_FAILURE_CODE,
   customerDeadline,
+  customerDifferingResultReasons,
   customerErrorMessage,
   customerNodeReason,
   customerUpstreamReason,
   customerNodeStatus,
   customerOutputLabelKey,
   customerPoints,
+  type CustomerErrorMessage,
 } from '../customer-task-view'
 import {
   tokenCategoryLabel,
@@ -955,13 +957,26 @@ export function AdminTaskRecordDetails({ taskId }: { taskId: string }) {
     task,
     i18n.resolvedLanguage || i18n.language
   )
+  const shownMessage = (message: CustomerErrorMessage) =>
+    message.kind === 'key' ? t(message.key) : message.text
+  // Failed results with different reasons: the node and the error list one line per result, as the canvas does.
+  const differingReasons = customerDifferingResultReasons(
+    task,
+    i18n.resolvedLanguage || i18n.language
+  )
+  const resultReasons =
+    differingReasons
+      ?.map(({ number, reason }) =>
+        t('Customer task view result reason', {
+          number,
+          reason: shownMessage(reason),
+        })
+      )
+      .join('\n') ?? null
   // The node shows a failure's status as a small line over its reason, as the canvas does.
   let nodeReason: string | null = null
   if (nodeStatus.failed) {
-    nodeReason =
-      nodeReasonMessage.kind === 'key'
-        ? t(nodeReasonMessage.key)
-        : nodeReasonMessage.text
+    nodeReason = resultReasons ?? shownMessage(nodeReasonMessage)
   }
   const platformIssue = task.platformIssue
   let latestReleaseAt: string | null | undefined
@@ -1147,7 +1162,7 @@ export function AdminTaskRecordDetails({ taskId }: { taskId: string }) {
                     </span>
                     {nodeReason ? (
                       <CanvasTooltip content={nodeReason}>
-                        <span className='line-clamp-3 text-sm [overflow-wrap:anywhere]'>
+                        <span className='line-clamp-3 text-sm [overflow-wrap:anywhere] whitespace-pre-line'>
                           {nodeReason}
                         </span>
                       </CanvasTooltip>
@@ -1249,10 +1264,14 @@ export function AdminTaskRecordDetails({ taskId }: { taskId: string }) {
                     </DetailValue>
                     {showCustomerError ? (
                       <DetailValue label='Customer task view error'>
-                        {errorMessage.kind === 'key'
-                          ? t(errorMessage.key)
-                          : errorMessage.text}
-                        {upstreamReason ? (
+                        {resultReasons ? (
+                          <span className='whitespace-pre-line'>
+                            {resultReasons}
+                          </span>
+                        ) : (
+                          shownMessage(errorMessage)
+                        )}
+                        {upstreamReason && !resultReasons ? (
                           <span className='text-muted-foreground block text-xs [overflow-wrap:anywhere]'>
                             {t('Customer task view upstream reason', {
                               reason: upstreamReason,

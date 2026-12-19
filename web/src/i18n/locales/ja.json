@@ -8388,6 +8388,7 @@
     "Customer task view error": "エラー",
     "Customer task view node reason": "ノードに表示",
     "Customer task view upstream reason": "プロバイダーの理由：{{reason}}",
+    "Customer task view result reason": "結果 {{number}}：{{reason}}",
     "Provider address check": "プロバイダーアドレスの確認",
     "The provider address is not credential-free HTTPS": "プロバイダーアドレスが認証情報なしの HTTPS ではありません",
     "The provider address points to this machine": "プロバイダーアドレスがこのマシンを指しています",

@@ -8388,6 +8388,7 @@
     "Customer task view error": "Erreur",
     "Customer task view node reason": "Affiché sur le nœud",
     "Customer task view upstream reason": "Raison du fournisseur : {{reason}}",
+    "Customer task view result reason": "Résultat {{number}} : {{reason}}",
     "Provider address check": "Vérification de l’adresse du fournisseur",
     "The provider address is not credential-free HTTPS": "L’adresse du fournisseur n’est pas en HTTPS sans identifiants",
     "The provider address points to this machine": "L’adresse du fournisseur pointe vers cette machine",

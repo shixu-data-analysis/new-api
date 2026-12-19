@@ -27,7 +27,7 @@ import type {
  * Reproduces what Canvas Web shows the customer for a Cloud task
  * (`cloudTaskNodeStatus()`, the result picker and the task information dialog)
  * from the administrator task detail. Keep the rules aligned with
- * `canvas-web/src/utils/cloudTaskFlow.ts` and `taskErrorDetails.ts`.
+ * `canvas-web/src/utils/cloudTaskFlow.ts`, `taskErrorDetails.ts` and `cloudNodeText.ts`.
  */
 
 export const ADMIN_CONFIRMED_UPSTREAM_FAILURE_CODE =
@@ -317,12 +317,11 @@ function agreed(values: Array<string | undefined>): string | undefined {
  * mapping's text or the category default) when every failed result agrees, else the client
  * fallback. Upstream text only appears as the separate reason.
  */
-export function customerErrorMessage(
-  task: CustomerTask,
+function errorMessageOf(
+  errors: CustomerTaskError[],
   language: string
 ): CustomerErrorMessage {
   const locale = normalizeInterfaceLanguage(language)
-  const errors = customerFailureErrors(task)
   if (
     errors.some((error) => error.code === ADMIN_CONFIRMED_UPSTREAM_FAILURE_CODE)
   ) {
@@ -336,15 +335,33 @@ export function customerErrorMessage(
     : { kind: 'key', key: CUSTOMER_FALLBACK_ERROR_KEY }
 }
 
+export function customerErrorMessage(
+  task: CustomerTask,
+  language: string
+): CustomerErrorMessage {
+  return errorMessageOf(customerFailureErrors(task), language)
+}
+
+function upstreamReasonOf(errors: CustomerTaskError[]): string | null {
+  return (
+    agreed(errors.map((error) => error.upstreamReason?.trim() || undefined)) ??
+    null
+  )
+}
+
 /** The upstream reason Cloud attached for customers, kept only when every failed result agrees. */
 export function customerUpstreamReason(task: CustomerTask): string | null {
-  return (
-    agreed(
-      customerFailureErrors(task).map(
-        (error) => error.upstreamReason?.trim() || undefined
-      )
-    ) ?? null
-  )
+  return upstreamReasonOf(customerFailureErrors(task))
+}
+
+function nodeReasonOf(
+  errors: CustomerTaskError[],
+  language: string
+): CustomerErrorMessage {
+  const upstream = upstreamReasonOf(errors)
+  return upstream
+    ? { kind: 'text', text: upstream }
+    : errorMessageOf(errors, language)
 }
 
 /**
@@ -355,8 +372,36 @@ export function customerNodeReason(
   task: CustomerTask,
   language: string
 ): CustomerErrorMessage {
-  const upstream = customerUpstreamReason(task)
-  return upstream
-    ? { kind: 'text', text: upstream }
-    : customerErrorMessage(task, language)
+  return nodeReasonOf(customerFailureErrors(task), language)
+}
+
+/** One failed result's number (from 1) and the reason the node would show for it alone. */
+export interface CustomerResultReason {
+  number: number
+  reason: CustomerErrorMessage
+}
+
+/**
+ * Why each failed result failed, in result order, when the failed results do not all give the same reason
+ * (FAILURE-REASON-LIST-001): the node and task information then list one line per result, as the canvas does.
+ * Null when they agree, and the task's own reason stands.
+ */
+export function customerDifferingResultReasons(
+  task: CustomerTask,
+  language: string
+): CustomerResultReason[] | null {
+  const reasons = task.outputs
+    .filter((output) => output.executionStatus === 'CONFIRMED_FAILED')
+    .sort((left, right) => left.outputIndex - right.outputIndex)
+    .map((output) => ({
+      number: output.outputIndex + 1,
+      reason: nodeReasonOf(output.error ? [output.error] : [], language),
+    }))
+  const same = (left: CustomerErrorMessage, right: CustomerErrorMessage) =>
+    left.kind === 'key'
+      ? right.kind === 'key' && left.key === right.key
+      : right.kind === 'text' && left.text === right.text
+  return reasons.every(({ reason }) => same(reason, reasons[0].reason))
+    ? null
+    : reasons
 }
