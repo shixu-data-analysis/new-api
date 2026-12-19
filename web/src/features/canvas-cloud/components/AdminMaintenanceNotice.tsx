@@ -319,7 +319,8 @@ function MaintenanceNoticeForm(props: {
       </div>
 
       <div className='space-y-1.5'>
-        <div className='grid gap-3 sm:grid-cols-2'>
+        {/* One picker per row: a date, a time and a clear button do not fit half of this card. */}
+        <div className='space-y-3'>
           <div className='space-y-1.5'>
             <Label>{t('Start time')}</Label>
             {running && startsAt ? (
@@ -329,6 +330,7 @@ function MaintenanceNoticeForm(props: {
               </p>
             ) : (
               <DateTimePicker
+                className='w-full sm:w-80'
                 futureOnly
                 placeholder={t('Start time')}
                 value={startsAt}
@@ -348,6 +350,7 @@ function MaintenanceNoticeForm(props: {
           <div className='space-y-1.5'>
             <Label>{t('End time')}</Label>
             <DateTimePicker
+              className='w-full sm:w-80'
               futureOnly
               placeholder={t('End time')}
               value={endsAt}
