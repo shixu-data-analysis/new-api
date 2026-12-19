@@ -1309,7 +1309,7 @@ export function RuntimeConfiguration(
                         >
                           <Input
                             {...taskMedia.register('endpoint')}
-                            placeholder='https://…r2.cloudflarestorage.com'
+                            placeholder='https://s3.example.com'
                           />
                         </Field>
                         <Field

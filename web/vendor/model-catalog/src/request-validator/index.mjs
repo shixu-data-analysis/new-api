@@ -1,5 +1,5 @@
 /** Catalog-driven request validation shared by browser and server runtimes. */
-export const REQUEST_VALIDATOR_VERSION = "1.32.0";
+export const REQUEST_VALIDATOR_VERSION = "1.31.0";
 export const REQUEST_VALIDATOR_VECTORS_SHA256 = "75affc0400b6f7b1fd4e447e46ba8e524c311edf870af818beeb563da98923e9";
 
 export const CatalogRequestIssueCode = Object.freeze({
@@ -593,38 +593,6 @@ export function toolOperation(referenceLimits) {
 export function heldTracks(referenceLimits) {
   const tool = toolOperation(referenceLimits);
   return tool?.name === "separate" ? tool.settings.estimatedTracks : undefined;
-}
-
-/**
- * The seconds a generation model that settles by the seconds the upstream bills holds at the Quote (SEED-AUDIO-003): its
- * declared paramSchema.heldSeconds; undefined for any other model. The upstream decides the length, so the request names
- * none; the Quote holds these seconds and the settlement charges the billed ones.
- */
-export function heldSeconds(paramSchema) {
-  const seconds = object(paramSchema).heldSeconds;
-  return positiveInteger(seconds) ? seconds : undefined;
-}
-
-/** The billing parameter that names whether a request carries a reference video (SEED-AUDIO-003). */
-export const REFERENCE_VIDEO_BILLING_PARAMETER = "referenceVideo";
-
-/**
- * Whether a model is priced apart with and without a reference video: one that holds seconds (heldSeconds) and takes a
- * video. Its whole request is then billed at the price with a reference video once it carries one.
- */
-export function pricedByReferenceVideo(interaction) {
-  const value = object(interaction);
-  return heldSeconds(value.paramSchema) !== undefined && positiveInteger(object(value.referenceLimits).maxVideoReferences);
-}
-
-/**
- * The billing parameters a request adds from its references, to choose its priced specification: for a model priced by
- * reference video (pricedByReferenceVideo) { referenceVideo } (whether it carries at least one), else none. Cloud and the
- * canvases read this one rule.
- */
-export function referenceBillingParameters(interaction, videoReferences) {
-  if (!pricedByReferenceVideo(interaction)) return {};
-  return { [REFERENCE_VIDEO_BILLING_PARAMETER]: Number(videoReferences) > 0 };
 }
 
 /** The most paths one response path list of a Profile holds (`outputPaths`, `errorPaths`, `billedSecondsPaths`). */

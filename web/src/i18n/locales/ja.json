@@ -10501,6 +10501,7 @@
     "The API contract limits the duration, which each model declares itself; import a Catalog without this limit": "API 契約が長さを制限しています。長さは各モデルが宣言するため、この制限を外したカタログを取り込んでください",
     "The API contract limits the number of reference materials, which each model declares itself; import a Catalog without this limit": "API 契約が参照素材の数を制限しています。数は各モデルが宣言するため、この制限を外したカタログを取り込んでください",
     "The API contract limits the prompt length, which each model declares itself; import a Catalog without this limit": "API 契約がプロンプトの長さを制限しています。長さは各モデルが宣言するため、この制限を外したカタログを取り込んでください",
+    "Model {{model}} offers Adaptive, which sends no aspect ratio, but the API contract requires the aspect ratio field; import a Catalog whose contract makes it optional, or stop offering Adaptive": "モデル {{model}} は「自動調整」を提供しています。選ぶとアスペクト比を送りませんが、API 契約はアスペクト比のフィールドを必須にしています。任意にしたカタログを取り込むか、「自動調整」の提供をやめてください",
     "The Channel code is generated after you choose an API provider": "API プロバイダーを選ぶとインターフェースコードが生成されます",
     "The catalog check did not pass: {{message}}": "モデルカタログの検証に失敗しました：{{message}}",
     "The default is not one of the values": "既定値が選択肢にありません",
