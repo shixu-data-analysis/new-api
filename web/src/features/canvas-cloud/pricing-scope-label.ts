@@ -24,7 +24,7 @@ type Translate = (key: string, options?: Record<string, unknown>) => string
  * A priced specification's value as the pages name it: a model priced by reference video (SEED-AUDIO-003) reads
  * 普通／含参考视频; any other value, such as a quality, stays as it is.
  */
-export function pricingParameterValue(
+function pricingParameterValue(
   key: string,
   value: unknown,
   t: Translate
