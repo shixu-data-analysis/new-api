@@ -79,7 +79,7 @@ import { CanvasLocalizedSelectValue } from './components/CanvasLocalizedSelectVa
 import { CanvasRowAction } from './components/CanvasRowAction'
 import { CanvasServerTable } from './components/CanvasServerTable'
 import { CodeBlock } from './components/CodeBlock'
-import { RechargePurchaseNoticeSettingsButton } from './components/RechargePurchaseNoticeSettings'
+import { RechargeTiersSettingsButton } from './components/RechargeTiersSettings'
 import { copyText } from './copy-text'
 import { isCanvasDateRangeValid } from './date-range'
 import {
@@ -966,7 +966,7 @@ export function CanvasRechargeCodes(props: { embedded?: boolean } = {}) {
             )}
           </CardDescription>
           <CardAction>
-            <RechargePurchaseNoticeSettingsButton />
+            <RechargeTiersSettingsButton />
           </CardAction>
         </CardHeader>
         <CardContent>

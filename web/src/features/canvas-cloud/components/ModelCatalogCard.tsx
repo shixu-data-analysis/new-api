@@ -53,6 +53,8 @@ export function ModelCatalogCard(props: {
   /** False while the administrator hides model icons; the header then has no icon column. */
   showIcon: boolean
   children: ReactNode
+  /** At the bottom of the card, such as the model center's last 24 hours. */
+  footer?: ReactNode
 }) {
   const { t } = useTranslation()
   return (
@@ -83,13 +85,14 @@ export function ModelCatalogCard(props: {
           </span>
         </CardDescription>
       </CardHeader>
-      <CardContent className='space-y-2'>
+      <CardContent className='flex flex-1 flex-col gap-2'>
         {props.children}
         {props.description?.trim() && (
           <p className='text-muted-foreground text-[13px] break-words whitespace-pre-wrap'>
             {props.description}
           </p>
         )}
+        {props.footer && <div className='mt-auto'>{props.footer}</div>}
       </CardContent>
     </Card>
   )

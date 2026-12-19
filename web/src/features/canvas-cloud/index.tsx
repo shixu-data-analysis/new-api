@@ -37,6 +37,7 @@ import {
 import { agentEarningsQueryKeys } from './agent-earnings-api'
 import {
   getCanvasAdminWorkspace,
+  getCanvasCatalogMetrics,
   getCanvasCatalogSnapshot,
   getCanvasSession,
   isCanvasAccessForbidden,
@@ -132,6 +133,13 @@ function CustomerContent(props: {
     queryFn: getCanvasCatalogSnapshot,
     enabled: props.section === 'models',
   })
+  // Read once when the model center opens, without polling; a failure leaves dashes on the cards (MODEL-CARD-HEALTH-001).
+  const catalogMetrics = useQuery({
+    queryKey: ['canvas-cloud', 'catalog-metrics'],
+    queryFn: getCanvasCatalogMetrics,
+    enabled: props.section === 'models',
+    retry: false,
+  })
   if (props.section === 'points') {
     return (
       <CustomerPointsCenter
@@ -153,6 +161,7 @@ function CustomerContent(props: {
         models={catalog.data.models}
         categories={catalog.data.categories}
         showModelIcons={catalog.data.iconVisibility.models}
+        metrics={catalogMetrics.data}
       />
     )
   }
