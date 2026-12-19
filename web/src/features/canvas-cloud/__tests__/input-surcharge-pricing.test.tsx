@@ -34,6 +34,7 @@ import {
   type PricingEditorState,
 } from '../lib/model-pricing-editor'
 import {
+  pricedBySpecification,
   pricingRowLabel,
   pricingRowLabeling,
 } from '../lib/model-pricing-row-label'
@@ -305,6 +306,42 @@ describe('Surcharge prices on the pricing page', () => {
     ).toBe(false)
   })
 
+  it('names an audio model without specifications by its result and a reference video price per second', () => {
+    const base = detail()
+    const audio = {
+      ...base,
+      model: { ...base.model, capability: 'audio.generate' },
+      pricingScopes: [
+        {
+          ...base.pricingScopes[0]!,
+          parameterCombinationId: 'default',
+          combinationKey: 'default',
+          parameters: {},
+        },
+      ],
+    } as CanvasModelPricingDetail
+    const setting: CanvasInputSurchargeSetting = {
+      video: { basis: 'OUTPUT_QUALITY' },
+    }
+    const rows = pricingEditorRows(audio, pricingFields('REQUEST', [], setting))
+    const labeling = pricingRowLabeling(audio, false, setting)
+    expect(rows.map((row) => pricingRowLabel(row, labeling, t))).toEqual([
+      'Generated audio · Default scope',
+      'Reference video · per second',
+    ])
+    expect(pricedBySpecification(audio.pricingScopes)).toBe(false)
+    expect(pricedBySpecification(base.pricingScopes)).toBe(true)
+    // A video model still names the generated quality its reference video is priced at.
+    const video = pricingRowLabeling(base, false, setting)
+    const videoRow = pricingEditorRows(
+      base,
+      pricingFields('SECOND', [], setting)
+    ).find((row) => row.field === 'surcharge:video')!
+    expect(pricingRowLabel(videoRow, video, t)).toBe(
+      'Reference video · At generated 480P'
+    )
+  })
+
   it('names surcharge rows by item, tier short edge and free count', () => {
     const state = editor()
     const labeling = pricingRowLabeling(detail(), false, byTier)
@@ -347,6 +384,7 @@ describe('Surcharge controls', () => {
     const onChange = vi.fn()
     const { rerender } = render(
       <InputSurchargeControls
+        pricedBySpecification
         availability={availability}
         value={null}
         onChange={onChange}
@@ -356,6 +394,7 @@ describe('Surcharge controls', () => {
     expect(screen.queryByLabelText('Free images')).toBeNull()
     rerender(
       <InputSurchargeControls
+        pricedBySpecification
         availability={availability}
         value={{ image: { freeCount: 1 } }}
         onChange={onChange}
@@ -371,6 +410,7 @@ describe('Surcharge controls', () => {
     const onChange = vi.fn()
     render(
       <InputSurchargeControls
+        pricedBySpecification
         availability={availability}
         value={byTier}
         onChange={onChange}
@@ -420,6 +460,7 @@ describe('Surcharge controls', () => {
     render(
       <>
         <InputSurchargeControls
+          pricedBySpecification
           availability={availability}
           value={{ video: { basis: 'INPUT_TIER', tiers: added } }}
           onChange={onChange}
@@ -448,6 +489,7 @@ describe('Surcharge controls', () => {
     const onChange = vi.fn()
     render(
       <InputSurchargeControls
+        pricedBySpecification
         availability={availability}
         value={byTier}
         onChange={onChange}
@@ -458,9 +500,43 @@ describe('Surcharge controls', () => {
     expect(onChange).not.toHaveBeenCalled()
   })
 
+  it('calls the generated-quality choice per second for a model without specifications', () => {
+    const { rerender } = render(
+      <InputSurchargeControls
+        pricedBySpecification={false}
+        availability={{
+          video: true,
+          image: false,
+          defaultReferenceVideoTiers: [],
+        }}
+        value={{ video: { basis: 'OUTPUT_QUALITY' } }}
+        onChange={vi.fn()}
+      />
+    )
+    expect(screen.getByLabelText('Reference video').textContent).toBe(
+      'per second'
+    )
+    rerender(
+      <InputSurchargeControls
+        pricedBySpecification
+        availability={{
+          video: true,
+          image: false,
+          defaultReferenceVideoTiers: [],
+        }}
+        value={{ video: { basis: 'OUTPUT_QUALITY' } }}
+        onChange={vi.fn()}
+      />
+    )
+    expect(screen.getByLabelText('Reference video').textContent).toBe(
+      'By generated quality'
+    )
+  })
+
   it('is not shown for a model that takes no reference materials', () => {
     const { container } = render(
       <InputSurchargeControls
+        pricedBySpecification
         availability={{
           video: false,
           image: false,

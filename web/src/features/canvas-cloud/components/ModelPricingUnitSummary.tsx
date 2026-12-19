@@ -44,6 +44,8 @@ export function ModelPricingUnitSummary(props: {
   /** How reference materials are charged; null charges none. Not offered for million-Token pricing. */
   inputSurcharge: CanvasInputSurchargeSetting | null
   onInputSurchargeChange: (next: CanvasInputSurchargeSetting | null) => void
+  /** Whether prices follow a generated specification, which names the reference video choice. */
+  pricedBySpecification: boolean
 }) {
   const { t, i18n } = useTranslation()
   const { model } = props
@@ -135,6 +137,7 @@ export function ModelPricingUnitSummary(props: {
         ) : null}
         {props.billingUnit !== 'MILLION_TOKENS' && props.unitChosen ? (
           <InputSurchargeControls
+            pricedBySpecification={props.pricedBySpecification}
             availability={model.inputSurcharge?.availability}
             value={props.inputSurcharge}
             onChange={props.onInputSurchargeChange}
