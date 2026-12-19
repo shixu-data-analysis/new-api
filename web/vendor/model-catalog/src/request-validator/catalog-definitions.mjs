@@ -1200,21 +1200,19 @@ export function modelLimitedFieldIssue(document, profile) {
     }
     return undefined;
   };
-  const property = (parts, name) => propertySchema(document, parts, name);
-  const item = itemSchema;
   const walk = (template, schema, where) => {
     if (!template || typeof template !== "object" || schema === undefined) return undefined;
     const parts = schemaParts(document, schema);
     if (Array.isArray(template)) {
       for (const [index, child] of template.entries()) {
-        const issue = walk(child, item(parts, index), `${where}[${index}]`);
+        const issue = walk(child, itemSchema(parts, index), `${where}[${index}]`);
         if (issue) return issue;
       }
       return undefined;
     }
     if (!isTemplateExpression(template)) {
       for (const [name, child] of Object.entries(template)) {
-        const issue = walk(child, property(parts, name), `${where}.${name}`);
+        const issue = walk(child, propertySchema(document, parts, name), `${where}.${name}`);
         if (issue) return issue;
       }
       return undefined;
@@ -1228,7 +1226,7 @@ export function modelLimitedFieldIssue(document, profile) {
     if (alternatives.length || "$omit" in template) return undefined;
     const issue = fieldIssue(template, parts, where);
     if (issue) return issue;
-    if (template.$map && typeof template.$map === "object") return walk(template.$map.template, item(parts), `${where}[]`);
+    if (template.$map && typeof template.$map === "object") return walk(template.$map.template, itemSchema(parts), `${where}[]`);
     // omitEmpty and coalesce return their arguments as they are, so each argument builds the value at this place.
     if (template.$call === "omitEmpty" || template.$call === "coalesce") {
       for (const argument of Array.isArray(template.args) ? template.args : []) {
@@ -1240,25 +1238,25 @@ export function modelLimitedFieldIssue(document, profile) {
     if (template.$call !== "concat") return undefined;
     // Each argument is a part of the list, so the list's own count was read above; only the items it adds are read.
     for (const argument of Array.isArray(template.args) ? template.args : []) {
-      const issue = walkItems(argument, item(parts), `${where}[]`);
+      const issue = walkItems(argument, itemSchema(parts), `${where}[]`);
       if (issue) return issue;
     }
     return undefined;
   };
   // The items a list template contributes: literal elements, $map items, and those of every list that passes through.
-  const walkItems = (list, itemSchema, where) => {
+  const walkItems = (list, schema, where) => {
     if (Array.isArray(list)) {
       for (const child of list) {
-        const issue = walk(child, itemSchema, where);
+        const issue = walk(child, schema, where);
         if (issue) return issue;
       }
       return undefined;
     }
     if (!list || typeof list !== "object") return undefined;
-    if (list.$map && typeof list.$map === "object") return walk(list.$map.template, itemSchema, where);
+    if (list.$map && typeof list.$map === "object") return walk(list.$map.template, schema, where);
     const passed = [...(["concat", "omitEmpty", "coalesce"].includes(list.$call) && Array.isArray(list.args) ? list.args : []), ...(Array.isArray(list.$default) ? list.$default : []), ...("$if" in list ? [list.then, list.else] : [])];
     for (const member of passed) {
-      const issue = walkItems(member, itemSchema, where);
+      const issue = walkItems(member, schema, where);
       if (issue) return issue;
     }
     return undefined;
@@ -1307,7 +1305,9 @@ function absentWithoutAspectRatio(template) {
 
 /**
  * Whether a schema surely requires a property: it, its $ref chain or an allOf member lists it, or every oneOf or anyOf
- * member does. A conditional (then, else, dependentSchemas) may not apply, so it does not count.
+ * member does. A conditional (then, else, dependentSchemas) may not apply, so it does not count. This holds for the
+ * schema given: a nested object's schema is built from every part that may describe it (schemaParts), conditional ones
+ * included, so a requirement inside one of those counts there.
  */
 function requiresProperty(document, schema, name, seen = new Set()) {
   if (!schema || typeof schema !== "object" || seen.has(schema)) return false;
