@@ -1309,13 +1309,19 @@ function absentWithoutAspectRatio(template) {
  * schema given: a nested object's schema is built from every part that may describe it (schemaParts), conditional ones
  * included, so a requirement inside one of those counts there.
  */
-function requiresProperty(document, schema, name, seen = new Set()) {
-  if (!schema || typeof schema !== "object" || seen.has(schema)) return false;
-  seen.add(schema);
-  if (Array.isArray(schema.required) && schema.required.includes(name)) return true;
-  if (typeof schema.$ref === "string" && requiresProperty(document, localReference(document, schema.$ref), name, seen)) return true;
-  if (Array.isArray(schema.allOf) && schema.allOf.some((member) => requiresProperty(document, member, name, seen))) return true;
-  return ["oneOf", "anyOf"].some((key) => Array.isArray(schema[key]) && schema[key].length > 0 && schema[key].every((member) => requiresProperty(document, member, name, new Set(seen))));
+function requiresProperty(document, schema, name, known = new Map()) {
+  if (!schema || typeof schema !== "object") return false;
+  if (known.has(schema)) return known.get(schema);
+  // Each schema is answered once per call, so oneOf members sharing a $ref chain stay linear; a schema still being
+  // answered counts as not requiring, so a cycle never makes a property required.
+  known.set(schema, false);
+  const required =
+    (Array.isArray(schema.required) && schema.required.includes(name)) ||
+    (typeof schema.$ref === "string" && requiresProperty(document, localReference(document, schema.$ref), name, known)) ||
+    (Array.isArray(schema.allOf) && schema.allOf.some((member) => requiresProperty(document, member, name, known))) ||
+    ["oneOf", "anyOf"].some((key) => Array.isArray(schema[key]) && schema[key].length > 0 && schema[key].every((member) => requiresProperty(document, member, name, known)));
+  known.set(schema, required);
+  return required;
 }
 
 /**
