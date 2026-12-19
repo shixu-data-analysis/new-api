@@ -429,6 +429,10 @@ export interface ChannelDraft {
   errorPaths: string
   /** Where the upstream states the seconds it billed (advanced.response.billedSecondsPaths), comma separated; empty when none. */
   billedSecondsPaths: string
+  /** Where the response holds the SRT subtitles of the result's own speech (advanced.response.subtitlePaths.output), dotted; empty when none. */
+  subtitleOutputPath: string
+  /** Where it holds those of the source's original speech, for a dub (advanced.response.subtitlePaths.source). */
+  subtitleSourcePath: string
   /** Where an upstream that refuses with HTTP 200 puts its code (advanced.response.businessCode), dotted; empty when none. */
   refusalCodePath: string
   /** The codes of an accepted request, comma separated. */
@@ -749,6 +753,47 @@ function responsePathIssues(draft: ChannelDraft): ChannelIssue[] {
   })
 }
 
+// One path each, as the shared check reads them; the source subtitles go with the result's own, never alone.
+function subtitlePathIssues(draft: ChannelDraft): ChannelIssue[] {
+  const subtitlePaths = subtitlePathsOf(draft)
+  if (!responsePathsIssue({ subtitlePaths })) return []
+  if (!subtitlePaths?.output) {
+    return [{ path: 'subtitleOutputPath', key: 'Fill in this field' }]
+  }
+  const fields = [
+    ['subtitleOutputPath', subtitlePaths.output],
+    ['subtitleSourcePath', subtitlePaths.source],
+  ] as const
+  return fields.flatMap(([path, value]) =>
+    value === undefined || responsePathSegments(value)
+      ? []
+      : [
+          {
+            path,
+            key: 'A real call cannot read this path: {{path}}',
+            values: { path: value },
+          },
+        ]
+  )
+}
+
+/** advanced.response.subtitlePaths: `output` is required in a valid Profile; the form also holds a source alone, to refuse it. */
+interface SubtitlePaths {
+  output?: string
+  source?: string
+}
+
+// The Profile's subtitle paths as the form holds them; undefined when both fields are empty.
+function subtitlePathsOf(draft: ChannelDraft): SubtitlePaths | undefined {
+  const output = draft.subtitleOutputPath.trim()
+  const source = draft.subtitleSourcePath.trim()
+  if (!output && !source) return undefined
+  return {
+    ...(output ? { output } : {}),
+    ...(source ? { source } : {}),
+  }
+}
+
 // The shared code list rules (success codes and retried codes), by the words of their message.
 function codeListMessage(issue: string, countKey: string): string | undefined {
   if (issue.includes('must list 1-')) return countKey
@@ -1002,6 +1047,8 @@ export function blankChannelDraft(capability: string): ChannelDraft {
     outputPaths: isChat ? STREAM_OUTPUT : '',
     errorPaths: isChat ? 'error.message' : '',
     billedSecondsPaths: '',
+    subtitleOutputPath: '',
+    subtitleSourcePath: '',
     refusalCodePath: '',
     successCodes: '',
     retryTimes: '',
@@ -1044,6 +1091,7 @@ export function channelDraftFrom(
     | BusinessCode
     | undefined
   const submitRetry = request.submitRetry as unknown as SubmitRetry | undefined
+  const subtitlePaths = response.subtitlePaths as SubtitlePaths | undefined
   const map = (profile.map ?? {}) as Record<string, CatalogJson | undefined>
   const states = (profile.states ?? {}) as Record<string, string[] | undefined>
   const roleMap = (media.roleMap ?? {}) as unknown as RoleMap
@@ -1119,6 +1167,8 @@ export function channelDraftFrom(
     billedSecondsPaths: ((response.billedSecondsPaths ?? []) as string[]).join(
       ', '
     ),
+    subtitleOutputPath: subtitlePaths?.output ?? '',
+    subtitleSourcePath: subtitlePaths?.source ?? '',
     refusalCodePath: businessCode ? pointerToPath(businessCode.path) : '',
     successCodes: businessCode ? businessCode.success.join(', ') : '',
     retryTimes: submitRetry ? String(submitRetry.maxRetries) : '',
@@ -1377,6 +1427,9 @@ export function buildProfile(
   if (billedSecondsPaths.length) {
     response.billedSecondsPaths = billedSecondsPaths
   } else delete response.billedSecondsPaths
+  const subtitlePaths = subtitlePathsOf(draft)
+  if (subtitlePaths) response.subtitlePaths = subtitlePaths
+  else delete response.subtitlePaths
   const businessCode = businessCodeOf(draft, base)
   if (businessCode) response.businessCode = businessCode
   else delete response.businessCode
@@ -1800,7 +1853,8 @@ export function channelIssues(
   issues.push(
     ...businessCodeIssues(draft),
     ...submitRetryIssues(draft),
-    ...responsePathIssues(draft)
+    ...responsePathIssues(draft),
+    ...subtitlePathIssues(draft)
   )
   if (draft.workflow !== 'sync') {
     if (!/^\/\S*$/.test(draft.poll.path.trim())) {
@@ -2396,6 +2450,7 @@ const PROFILE_FIELDS_WITH_CONTROLS: KnownFields = {
       outputPaths: true,
       errorPaths: true,
       billedSecondsPaths: true,
+      subtitlePaths: true,
       businessCode: true,
       streaming: true,
       imageEvents: true,

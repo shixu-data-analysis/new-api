@@ -218,6 +218,11 @@ describe('catalog check messages an administrator can cause', () => {
       'referenceLimits.audioOperations',
     ],
     [
+      'Model xm.audio.separate declares audioOperations.separate but Profile xm.audio declares advanced.response.subtitlePaths; a separation returns no subtitles',
+      'A separation model returns no subtitles; clear the subtitle paths of its interface configuration',
+      'referenceLimits.audioOperations',
+    ],
+    [
       'Model xm.audio.separate declares audioOperations.separate; it must set paramSchema.defaultPrompt',
       'A separation model takes exactly one reference audio and no images or videos, needs a prompt of at least 1 character and a default prompt, sets no audio slots, holds one result at the quote and makes a result per returned track, and limits the source length only by its duration range in steps of 1 second',
       'paramSchema.defaultPrompt',

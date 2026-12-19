@@ -79,6 +79,10 @@ export function ChannelResponseSection(props: {
   const { draft, set, errorOf, taskPathHelp } = props
   const polls = draft.workflow !== 'sync'
   const isChat = draft.capability === 'chat.generate'
+  // Audio and dubbed video carry speech an upstream may subtitle; the shared check refuses them on a separation.
+  const readsSubtitles =
+    draft.capability === 'audio.generate' ||
+    draft.capability === 'video.generate'
   // Rare: the poll answer keeps the task ID somewhere else than the submit answer.
   const [ownPollId, setOwnPollId] = useState(
     () =>
@@ -329,6 +333,30 @@ export function ChannelResponseSection(props: {
           onChange={(value) => set({ outputPaths: value })}
         />
       )}
+      {readsSubtitles ? (
+        <>
+          <PathInput
+            label={t('Subtitle path (result)')}
+            help={t(
+              'Only for an upstream that returns SRT subtitles of the speech in the result, such as the translated subtitles of a dub; they are downloaded with the result and never change billing.'
+            )}
+            error={errorOf('subtitleOutputPath')}
+            placeholder='artifacts[key=subtitles-0].url'
+            value={draft.subtitleOutputPath}
+            onChange={(value) => set({ subtitleOutputPath: value })}
+          />
+          <PathInput
+            label={t('Subtitle path (source)')}
+            help={t(
+              'Dubbing only: the SRT subtitles of the original speech in the source; needs the result subtitle path.'
+            )}
+            error={errorOf('subtitleSourcePath')}
+            placeholder='artifacts[key=subtitles-1].url'
+            value={draft.subtitleSourcePath}
+            onChange={(value) => set({ subtitleSourcePath: value })}
+          />
+        </>
+      ) : null}
       <PathInput
         label={t('Error paths')}
         help={t(

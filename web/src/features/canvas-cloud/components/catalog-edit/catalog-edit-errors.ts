@@ -263,6 +263,14 @@ function catalogDefinitionMessage(message: string, t: TFunction): string {
           'A separation model needs its interface configuration to read the seconds the upstream billed; fill in the billed seconds paths of the interface configuration'
         ),
     ],
+    // SEED-AUDIO-004: separated tracks carry no speech of their own to subtitle.
+    [
+      /declares audioOperations\.separate but Profile .*subtitlePaths/,
+      () =>
+        t(
+          'A separation model returns no subtitles; clear the subtitle paths of its interface configuration'
+        ),
+    ],
     [
       /declares audioOperations\.separate/,
       () =>

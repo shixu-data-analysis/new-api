@@ -143,6 +143,32 @@ describe('Channel form', () => {
     ).toEqual({ path: 'outputPaths', key: 'List up to 20 paths' })
   })
 
+  // SEED-AUDIO-004: one subtitle path each; the source subtitles need the result's own.
+  it('refuses source subtitles without result subtitles, and a subtitle path a real call cannot read', () => {
+    const draft = blankChannelDraft('video.generate')
+    draft.workflow = 'sync'
+    draft.submit.path = '/v1/dub'
+    draft.outputPaths = 'artifacts[type=video].url'
+    const subtitleIssues = () =>
+      channelIssues(draft).filter((issue) =>
+        ['subtitleOutputPath', 'subtitleSourcePath'].includes(issue.path)
+      )
+    draft.subtitleSourcePath = 'artifacts[key=subtitles-1].url'
+    expect(subtitleIssues()).toEqual([
+      { path: 'subtitleOutputPath', key: 'Fill in this field' },
+    ])
+    draft.subtitleOutputPath = 'artifacts[key=subtitles-0].url'
+    expect(subtitleIssues()).toEqual([])
+    draft.subtitleSourcePath = '$.subtitles'
+    expect(subtitleIssues()).toEqual([
+      {
+        path: 'subtitleSourcePath',
+        key: 'A real call cannot read this path: {{path}}',
+        values: { path: '$.subtitles' },
+      },
+    ])
+  })
+
   it('changes only the operation the form changed, and keeps what the form cannot show', () => {
     const contract = {
       openapi: '3.1.0',
@@ -607,6 +633,36 @@ describe('Channel form', () => {
     expect(billed(buildProfile(draft, profile, 'x'))).toBeUndefined()
     expect(unsupportedProfileFields(profile)).not.toContain(
       'advanced.response.billedSecondsPaths'
+    )
+  })
+
+  // SEED-AUDIO-004: the subtitles a dub returns with its result.
+  it('keeps the subtitle paths as output then source, and leaves the field out once both are cleared', () => {
+    const { profile, contract } = catalogChannel('hfsyapi-video')
+    ;(
+      profile.advanced as { response: Record<string, unknown> }
+    ).response.subtitlePaths = {
+      output: 'artifacts[key=subtitles-0].url',
+      source: 'artifacts[key=subtitles-1].url',
+    }
+    const subtitles = (built: Record<string, unknown>) =>
+      (built.advanced as { response: Record<string, unknown> }).response
+        .subtitlePaths
+    const draft = channelDraftFrom(profile, contract)
+    expect(draft.subtitleOutputPath).toBe('artifacts[key=subtitles-0].url')
+    expect(draft.subtitleSourcePath).toBe('artifacts[key=subtitles-1].url')
+    expect(subtitles(buildProfile(draft, profile, 'x'))).toEqual({
+      output: 'artifacts[key=subtitles-0].url',
+      source: 'artifacts[key=subtitles-1].url',
+    })
+    draft.subtitleSourcePath = ' '
+    expect(subtitles(buildProfile(draft, profile, 'x'))).toEqual({
+      output: 'artifacts[key=subtitles-0].url',
+    })
+    draft.subtitleOutputPath = ''
+    expect(subtitles(buildProfile(draft, profile, 'x'))).toBeUndefined()
+    expect(unsupportedProfileFields(profile)).not.toContain(
+      'advanced.response.subtitlePaths'
     )
   })
 })

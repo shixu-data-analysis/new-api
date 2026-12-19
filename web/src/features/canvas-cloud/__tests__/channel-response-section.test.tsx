@@ -160,3 +160,39 @@ describe('billed seconds paths', () => {
     expect(screen.queryByLabelText('Billed seconds paths')).toBeNull()
   })
 })
+
+// SEED-AUDIO-004: audio and video interfaces offer where the response holds its subtitles.
+describe('subtitle paths', () => {
+  it('are offered for a video interface and written to the draft', async () => {
+    render(<Harness />)
+    await userEvent.type(
+      screen.getByLabelText('Subtitle path (result)'),
+      'subtitles.output'
+    )
+    await userEvent.type(
+      screen.getByLabelText('Subtitle path (source)'),
+      'subtitles.source'
+    )
+    expect(latest.subtitleOutputPath).toBe('subtitles.output')
+    expect(latest.subtitleSourcePath).toBe('subtitles.source')
+  })
+
+  it('are offered for an audio interface', () => {
+    render(
+      <Harness
+        start={() => ({ ...videoTask(), capability: 'audio.generate' })}
+      />
+    )
+    expect(screen.getByLabelText('Subtitle path (result)')).toBeInTheDocument()
+  })
+
+  it('are not offered for an image interface', () => {
+    render(
+      <Harness
+        start={() => ({ ...videoTask(), capability: 'image.generate' })}
+      />
+    )
+    expect(screen.queryByLabelText('Subtitle path (result)')).toBeNull()
+    expect(screen.queryByLabelText('Subtitle path (source)')).toBeNull()
+  })
+})
