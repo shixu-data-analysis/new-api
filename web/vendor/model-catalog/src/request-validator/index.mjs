@@ -1,5 +1,5 @@
 /** Catalog-driven request validation shared by browser and server runtimes. */
-export const REQUEST_VALIDATOR_VERSION = "1.30.0";
+export const REQUEST_VALIDATOR_VERSION = "1.31.0";
 export const REQUEST_VALIDATOR_VECTORS_SHA256 = "75affc0400b6f7b1fd4e447e46ba8e524c311edf870af818beeb563da98923e9";
 
 export const CatalogRequestIssueCode = Object.freeze({

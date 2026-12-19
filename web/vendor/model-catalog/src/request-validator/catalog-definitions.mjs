@@ -1149,6 +1149,37 @@ const patternMatches = (pattern, name) => {
 // A closed tuple (prefixItems with items: false) bounds the number of items as maxItems does.
 const closedTupleKeyword = (part) => (Array.isArray(part.prefixItems) && part.items === false ? "prefixItems with items: false" : undefined);
 
+// A value at one place must satisfy every part that describes it, so the schemas of all parts are read together.
+const allSchemas = (schemas) => (schemas.length > 1 ? { allOf: schemas } : schemas[0]);
+
+// A named property, the patternProperties it matches, or else additionalProperties: the schemas Ajv applies to it.
+function propertySchema(document, parts, name) {
+  return allSchemas(parts.flatMap((part) => {
+    const named = [resolveLocal(document, part.properties)?.[name], ...Object.entries(part.patternProperties ?? {}).filter(([pattern]) => patternMatches(pattern, name)).map(([, entry]) => entry)].filter((entry) => entry && typeof entry === "object");
+    return named.length ? named : [part.additionalProperties];
+  }).filter((entry) => entry && typeof entry === "object"));
+}
+
+const itemSchema = (parts, index) => allSchemas(parts.map((part) => (index !== undefined && Array.isArray(part.prefixItems) ? part.prefixItems[index] : undefined) ?? part.items).filter((entry) => entry && typeof entry === "object"));
+
+// The submit and image submit templates of a Profile with the operation each builds: a body for its own operation, the
+// query for both, as the Executor sends it with the image operation too.
+function submitTemplates(document, profile) {
+  const found = [];
+  for (const { template, role, body } of profileTemplateLocations(profile)) {
+    if (!["submit", "submitWithImages"].includes(role) || !template || typeof template !== "object") continue;
+    for (const operationRole of body ? [role] : ["submit", "submitWithImages"]) {
+      const operationId = profile.operations?.[operationRole];
+      const operation = operationId === undefined ? undefined : operationById(document, operationId);
+      if (operation) found.push({ template, body, operation, where: `operation ${operationId} (${operation.method.toUpperCase()} ${operation.endpoint})` });
+    }
+  }
+  return found;
+}
+
+// The query parameters of an operation: its own replace a path-level one of the same name.
+const queryParameters = (document, operation) => [...(operation.operation.parameters ?? []), ...(operation.pathParameters ?? [])].map((parameter) => resolveLocal(document, parameter)).filter((parameter) => parameter?.in === "query");
+
 /**
  * Why a submit request field limits a value each model declares, or undefined: its contract schema must not bound the
  * duration, the number of reference materials or the prompt length, because the model's own declaration is the one
@@ -1169,14 +1200,8 @@ export function modelLimitedFieldIssue(document, profile) {
     }
     return undefined;
   };
-  // A value at one place must satisfy every part that describes it, so the schemas of all parts are read together.
-  const together = (schemas) => (schemas.length > 1 ? { allOf: schemas } : schemas[0]);
-  // A named property, the patternProperties it matches, or else additionalProperties: the schemas Ajv applies to it.
-  const property = (parts, name) => together(parts.flatMap((part) => {
-    const named = [resolveLocal(document, part.properties)?.[name], ...Object.entries(part.patternProperties ?? {}).filter(([pattern]) => patternMatches(pattern, name)).map(([, entry]) => entry)].filter((entry) => entry && typeof entry === "object");
-    return named.length ? named : [part.additionalProperties];
-  }).filter((entry) => entry && typeof entry === "object"));
-  const item = (parts, index) => together(parts.map((part) => (index !== undefined && Array.isArray(part.prefixItems) ? part.prefixItems[index] : undefined) ?? part.items).filter((entry) => entry && typeof entry === "object"));
+  const property = (parts, name) => propertySchema(document, parts, name);
+  const item = itemSchema;
   const walk = (template, schema, where) => {
     if (!template || typeof template !== "object" || schema === undefined) return undefined;
     const parts = schemaParts(document, schema);
@@ -1238,29 +1263,90 @@ export function modelLimitedFieldIssue(document, profile) {
     }
     return undefined;
   };
-  for (const { template, role, body } of profileTemplateLocations(profile)) {
-    if (!["submit", "submitWithImages"].includes(role) || !template || typeof template !== "object") continue;
-    // The Executor sends the query template with the image operation too.
-    for (const operationRole of body ? [role] : ["submit", "submitWithImages"]) {
-      const operationId = profile.operations?.[operationRole];
-      const found = operationId === undefined ? undefined : operationById(document, operationId);
-      if (!found) continue;
-      const where = `operation ${operationId} (${found.method.toUpperCase()} ${found.endpoint})`;
-      if (body) {
-        for (const media of Object.values(found.requestBody?.content ?? {})) {
-          const issue = walk(template, media?.schema, `${where} body`);
-          if (issue) return issue;
-        }
-        continue;
-      }
-      // An operation's own parameter replaces a path-level one of the same name; a parameter may describe its value
-      // by content instead of schema.
-      const parameters = [...(found.operation.parameters ?? []), ...(found.pathParameters ?? [])].map((parameter) => resolveLocal(document, parameter)).filter((parameter) => parameter?.in === "query");
-      for (const [name, value] of Object.entries(template)) {
-        const parameter = parameters.find((entry) => entry.name === name);
-        const issue = walk(value, parameter?.schema ?? Object.values(parameter?.content ?? {})[0]?.schema, `${where} query parameter ${name}`);
+  for (const { template, body, operation, where } of submitTemplates(document, profile)) {
+    if (body) {
+      for (const media of Object.values(operation.requestBody?.content ?? {})) {
+        const issue = walk(template, media?.schema, `${where} body`);
         if (issue) return issue;
       }
+      continue;
+    }
+    // A parameter may describe its value by content instead of schema.
+    const parameters = queryParameters(document, operation);
+    for (const [name, value] of Object.entries(template)) {
+      const parameter = parameters.find((entry) => entry.name === name);
+      const issue = walk(value, parameter?.schema ?? Object.values(parameter?.content ?? {})[0]?.schema, `${where} query parameter ${name}`);
+      if (issue) return issue;
+    }
+  }
+  return undefined;
+}
+
+// Functions that return an absent argument as it is (the template language: lowercase, uppercase, trim).
+const ABSENT_PRESERVING_FUNCTIONS = new Set(["lowercase", "uppercase", "trim"]);
+
+/**
+ * Whether a field template surely builds nothing when the request carries no aspect ratio: the reference itself, a
+ * function that keeps an absent argument, or a choice ($default, coalesce, $if) every member of which may be absent
+ * ($if: either branch, a missing branch included). Any other expression is read as present: this check cannot tell.
+ */
+function absentWithoutAspectRatio(template) {
+  if (!template || typeof template !== "object" || Array.isArray(template)) return false;
+  if (template.$ref === "request.aspectRatio") return true;
+  if (ABSENT_PRESERVING_FUNCTIONS.has(template.$call)) return absentWithoutAspectRatio(template.args?.[0]);
+  if (template.$call === "coalesce") return Array.isArray(template.args) && template.args.every(absentWithoutAspectRatio);
+  if (Array.isArray(template.$default)) return template.$default.every(absentWithoutAspectRatio);
+  if ("$if" in template) return !("then" in template) || !("else" in template) || absentWithoutAspectRatio(template.then) || absentWithoutAspectRatio(template.else);
+  return false;
+}
+
+/**
+ * Why a model offering the adaptive aspect ratio cannot be sent, or undefined. With adaptive the Executor sends no aspect
+ * ratio, so a submit field built only from it is left out; a contract that requires that field refuses every such
+ * request before sending (PROD 2026-12-19: 987XM Kling 4.5 preview, body.ratio required). Reads the body templates by
+ * their object fields, literal array items and $merge members, and the query parameters marked required. Catalog check,
+ * Cloud import and admin publish share it.
+ */
+export function adaptiveAspectRatioIssue(document, profile, paramSchema) {
+  if (!offeredAspectRatios(paramSchema).includes(ADAPTIVE_ASPECT_RATIO)) return undefined;
+  const leftOut = (template) => templateRefs(template).has("request.aspectRatio") && absentWithoutAspectRatio(template);
+  const message = (field) => `offers the adaptive aspect ratio, which sends no aspect ratio, but ${field} is required; make it optional in the contract`;
+  const walk = (template, schema, where) => {
+    if (!template || typeof template !== "object" || schema === undefined) return undefined;
+    const parts = schemaParts(document, schema);
+    if (Array.isArray(template)) {
+      for (const [index, child] of template.entries()) {
+        const issue = walk(child, itemSchema(parts, index), `${where}[${index}]`);
+        if (issue) return issue;
+      }
+      return undefined;
+    }
+    if (isTemplateExpression(template)) {
+      // Each $merge member builds fields of this same object.
+      for (const member of Array.isArray(template.$merge) ? template.$merge : []) {
+        const issue = walk(member, schema, where);
+        if (issue) return issue;
+      }
+      return undefined;
+    }
+    for (const [name, child] of Object.entries(template)) {
+      if (leftOut(child) && parts.some((part) => Array.isArray(part.required) && part.required.includes(name))) return message(`${where}.${name}`);
+      const issue = walk(child, propertySchema(document, parts, name), `${where}.${name}`);
+      if (issue) return issue;
+    }
+    return undefined;
+  };
+  for (const { template, body, operation, where } of submitTemplates(document, profile)) {
+    if (body) {
+      for (const media of Object.values(operation.requestBody?.content ?? {})) {
+        const issue = walk(template, media?.schema, `${where} body`);
+        if (issue) return issue;
+      }
+      continue;
+    }
+    const parameters = queryParameters(document, operation);
+    for (const [name, value] of Object.entries(template)) {
+      if (leftOut(value) && parameters.some((entry) => entry.name === name && entry.required === true)) return message(`${where} query parameter ${name}`);
     }
   }
   return undefined;
@@ -1528,6 +1614,8 @@ export function validateCatalogDefinitions(read, options = {}) {
     }
     const deliveryIssue = modelMediaDeliveryIssue(value.capability, referenceLimits, channel.profile);
     if (deliveryIssue) fail(`Model ${productKey} ${deliveryIssue}`);
+    const adaptiveIssue = adaptiveAspectRatioIssue(openApiByKey.get(`${channel.profile.apiId}@${channel.profile.apiVersion}`).document, channel.profile, paramSchema);
+    if (adaptiveIssue) fail(`Model ${productKey} ${adaptiveIssue}`);
     const tool = toolOperation(referenceLimits);
     if (tool) validateToolModel(productKey, value.capability, interaction, tool, channel.profile);
     // Only the separation panel fills a prompt in; anywhere else a default prompt would show nowhere.
