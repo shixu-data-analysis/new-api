@@ -96,6 +96,24 @@ export function billedSecondsMatch(response: unknown, paths: unknown): { value: 
   return firstPathMatch(response, paths, (value): value is number => typeof value === "number" && Number.isFinite(value) && value >= 0);
 }
 
+/**
+ * The subtitles the response names at the Profile's subtitle paths (advanced.response.subtitlePaths, SEED-AUDIO-004): for
+ * `output` (the speech in the result itself, a dub's translated one) and `source` (the source media's original speech),
+ * in that order, the first value its path reads. A kind the Profile names no path for, or whose path reads nothing, is
+ * left out. The Executor downloads each with the result.
+ */
+export function subtitleMatches(response: unknown, subtitlePaths: unknown): Array<{ kind: "output" | "source"; value: unknown; path: string }> {
+  if (!subtitlePaths || typeof subtitlePaths !== "object" || Array.isArray(subtitlePaths)) return [];
+  const matches: Array<{ kind: "output" | "source"; value: unknown; path: string }> = [];
+  for (const kind of ["output", "source"] as const) {
+    const path = (subtitlePaths as JsonObject)[kind];
+    if (typeof path !== "string") continue;
+    const value = restrictedJsonPath(response, path)?.find((found) => found !== undefined && found !== null && found !== "");
+    if (value !== undefined) matches.push({ kind, value, path });
+  }
+  return matches;
+}
+
 // The first of the paths, in order, that reads a value the test accepts; a path the Executor refuses reads nothing.
 function firstPathMatch<T>(response: unknown, paths: unknown, accepts: (value: unknown) => value is T): { value: T; path: string } | undefined {
   if (!Array.isArray(paths)) return undefined;
