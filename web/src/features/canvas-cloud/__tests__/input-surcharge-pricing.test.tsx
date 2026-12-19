@@ -313,7 +313,7 @@ describe('Surcharge prices on the pricing page', () => {
       model: { ...base.model, capability: 'audio.generate' },
       pricingScopes: [
         {
-          ...base.pricingScopes[0]!,
+          ...base.pricingScopes[0],
           parameterCombinationId: 'default',
           combinationKey: 'default',
           parameters: {},
@@ -336,7 +336,7 @@ describe('Surcharge prices on the pricing page', () => {
     const videoRow = pricingEditorRows(
       base,
       pricingFields('SECOND', [], setting)
-    ).find((row) => row.field === 'surcharge:video')!
+    ).find((row) => row.field === 'surcharge:video') as PricingEditorRow
     expect(pricingRowLabel(videoRow, video, t)).toBe(
       'Reference video · At generated 480P'
     )
