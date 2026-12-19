@@ -403,7 +403,7 @@ function RechargeTiersDialog(props: {
                     type='button'
                     variant='ghost'
                     size='icon'
-                    className='col-start-3 row-start-1 sm:col-start-auto'
+                    className='col-start-3 row-start-1 sm:col-start-auto sm:row-start-auto'
                     aria-label={t('Remove ¥{{amount}} tier', {
                       amount: row.amount.trim(),
                       interpolation: { escapeValue: false },
