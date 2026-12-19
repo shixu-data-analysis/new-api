@@ -89,7 +89,8 @@ export function errorMessageMatch(response: unknown, paths: unknown): { value: s
 
 /**
  * The seconds the upstream billed at the Profile's billed-seconds paths (advanced.response.billedSecondsPaths): the first
- * path that holds a non-negative number. A separation settles by them (SEED-AUDIO-002).
+ * path that holds a non-negative number. A separation (SEED-AUDIO-002) and a model that declares Catalog heldSeconds
+ * (SEED-AUDIO-003) settle by them.
  */
 export function billedSecondsMatch(response: unknown, paths: unknown): { value: number; path: string } | undefined {
   return firstPathMatch(response, paths, (value): value is number => typeof value === "number" && Number.isFinite(value) && value >= 0);
