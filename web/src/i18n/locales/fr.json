@@ -10501,6 +10501,7 @@
     "The API contract limits the duration, which each model declares itself; import a Catalog without this limit": "Le contrat d’API limite la durée, que chaque modèle déclare lui-même ; importez un catalogue sans cette limite",
     "The API contract limits the number of reference materials, which each model declares itself; import a Catalog without this limit": "Le contrat d’API limite le nombre de références, que chaque modèle déclare lui-même ; importez un catalogue sans cette limite",
     "The API contract limits the prompt length, which each model declares itself; import a Catalog without this limit": "Le contrat d’API limite la longueur du prompt, que chaque modèle déclare lui-même ; importez un catalogue sans cette limite",
+    "This model offers Adaptive, which sends no aspect ratio, but the API contract requires the aspect ratio field; import a Catalog whose contract makes it optional, or stop offering Adaptive": "Ce modèle propose « Adaptatif », qui n’envoie aucun format d’image, mais le contrat d’API exige le champ du format ; importez un catalogue qui le rend facultatif, ou ne proposez plus « Adaptatif »",
     "The Channel code is generated after you choose an API provider": "Le code d'interface est généré après le choix du fournisseur",
     "The catalog check did not pass: {{message}}": "La vérification du catalogue a échoué : {{message}}",
     "The default is not one of the values": "La valeur par défaut ne figure pas parmi les valeurs",

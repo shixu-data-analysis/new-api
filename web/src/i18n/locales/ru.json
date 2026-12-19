@@ -10501,6 +10501,7 @@
     "The API contract limits the duration, which each model declares itself; import a Catalog without this limit": "Контракт API ограничивает длительность, которую объявляет каждая модель; импортируйте каталог без этого ограничения",
     "The API contract limits the number of reference materials, which each model declares itself; import a Catalog without this limit": "Контракт API ограничивает число референсных материалов, которое объявляет каждая модель; импортируйте каталог без этого ограничения",
     "The API contract limits the prompt length, which each model declares itself; import a Catalog without this limit": "Контракт API ограничивает длину промпта, которую объявляет каждая модель; импортируйте каталог без этого ограничения",
+    "This model offers Adaptive, which sends no aspect ratio, but the API contract requires the aspect ratio field; import a Catalog whose contract makes it optional, or stop offering Adaptive": "Модель предлагает «Адаптивно», при котором соотношение сторон не отправляется, но контракт API требует поле соотношения сторон; импортируйте каталог, где оно необязательно, или перестаньте предлагать «Адаптивно»",
     "The Channel code is generated after you choose an API provider": "Код интерфейса создаётся после выбора API-провайдера",
     "The catalog check did not pass: {{message}}": "Проверка каталога не пройдена: {{message}}",
     "The default is not one of the values": "Значение по умолчанию не входит в список",
