@@ -10501,7 +10501,7 @@
     "The API contract limits the duration, which each model declares itself; import a Catalog without this limit": "介面契約限制了時長，時長由各模型自行宣告；請匯入去掉這項限制的目錄包",
     "The API contract limits the number of reference materials, which each model declares itself; import a Catalog without this limit": "介面契約限制了參考素材數量，數量由各模型自行宣告；請匯入去掉這項限制的目錄包",
     "The API contract limits the prompt length, which each model declares itself; import a Catalog without this limit": "介面契約限制了提示詞長度，長度由各模型自行宣告；請匯入去掉這項限制的目錄包",
-    "This model offers Adaptive, which sends no aspect ratio, but the API contract requires the aspect ratio field; import a Catalog whose contract makes it optional, or stop offering Adaptive": "這個模型提供「自適應」比例，選它時不傳送比例，但介面契約要求比例欄位必填；請匯入把它改為選填的目錄包，或不再提供「自適應」",
+    "Model {{model}} offers Adaptive, which sends no aspect ratio, but the API contract requires the aspect ratio field; import a Catalog whose contract makes it optional, or stop offering Adaptive": "模型 {{model}} 提供「自適應」比例，選它時不傳送比例，但介面契約要求比例欄位必填；請匯入把它改為選填的目錄包，或不再提供「自適應」",
     "The Channel code is generated after you choose an API provider": "選擇 API 服務商後生成介面編碼",
     "The catalog check did not pass: {{message}}": "模型目錄校驗未通過：{{message}}",
     "The default is not one of the values": "預設值不在可選值中",

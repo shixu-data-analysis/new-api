@@ -225,12 +225,14 @@ function catalogDefinitionMessage(message: string, t: TFunction): string {
         ),
     ],
     // The shared adaptiveAspectRatioIssue (CATALOG-PARAM-RULES-002): adaptive sends no aspect ratio, so the contract
-    // must not require that field; the administrator can stop offering adaptive or import a fixed contract.
+    // must not require that field; the administrator can stop offering adaptive or import a fixed contract. The model
+    // is named: an edit of a channel's contract may refuse any model on it.
     [
-      /offers the adaptive aspect ratio, which sends no aspect ratio, but/,
-      () =>
+      /^Model (\S+) offers the adaptive aspect ratio, which sends no aspect ratio, but/,
+      (match) =>
         t(
-          'This model offers Adaptive, which sends no aspect ratio, but the API contract requires the aspect ratio field; import a Catalog whose contract makes it optional, or stop offering Adaptive'
+          'Model {{model}} offers Adaptive, which sends no aspect ratio, but the API contract requires the aspect ratio field; import a Catalog whose contract makes it optional, or stop offering Adaptive',
+          { model: match[1] }
         ),
     ],
     [
