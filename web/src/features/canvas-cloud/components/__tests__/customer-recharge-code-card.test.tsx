@@ -23,28 +23,28 @@ import { beforeAll, describe, expect, it, vi } from 'vitest'
 
 import {
   getCanvasRechargePurchaseLink,
-  getCanvasRechargePurchaseNotice,
+  getCanvasRechargeTiers,
 } from '../../api'
+import type { CanvasRechargeTiers } from '../../types'
 import { CustomerRechargeCodeCard } from '../CustomerRechargeCodeCard'
 
 vi.mock('../../api', () => ({
   getCanvasRechargePurchaseLink: vi.fn(),
-  getCanvasRechargePurchaseNotice: vi.fn(),
-  rechargePurchaseNoticeQueryKeys: {
-    customer: ['canvas-cloud', 'recharge-purchase-notice'],
+  getCanvasRechargeTiers: vi.fn(),
+  rechargeTiersQueryKeys: {
+    customer: ['canvas-cloud', 'recharge-tiers'],
   },
 }))
 
-const renderCard = () => {
+const queryKeys = {
+  link: ['canvas-cloud', 'recharge-purchase-link'],
+  tiers: ['canvas-cloud', 'recharge-tiers'],
+}
+
+const renderCard = (retry: number | false = false) => {
   const queryClient = new QueryClient({
-    defaultOptions: { queries: { retry: false } },
+    defaultOptions: { queries: { retry } },
   })
-  const stateOf = (read: 'link' | 'notice') =>
-    queryClient.getQueryState(
-      read === 'link'
-        ? ['canvas-cloud', 'recharge-purchase-link']
-        : ['canvas-cloud', 'recharge-purchase-notice']
-    )?.status
   render(
     <QueryClientProvider client={queryClient}>
       <CustomerRechargeCodeCard
@@ -56,75 +56,60 @@ const renderCard = () => {
       />
     </QueryClientProvider>
   )
-  const queryMeta = (read: 'link' | 'notice') =>
-    queryClient.getQueryCache().find({
-      queryKey:
-        read === 'link'
-          ? ['canvas-cloud', 'recharge-purchase-link']
-          : ['canvas-cloud', 'recharge-purchase-notice'],
-    })?.meta
+  const stateOf = (read: keyof typeof queryKeys) =>
+    queryClient.getQueryState(queryKeys[read])?.status
+  const queryMeta = (read: keyof typeof queryKeys) =>
+    queryClient.getQueryCache().find({ queryKey: queryKeys[read] })?.meta
   return { stateOf, queryMeta }
 }
 
 const shop = 'https://shop.example.com/canvas-codes'
 const entryName = 'No recharge code? Purchase one'
+const noTiers: CanvasRechargeTiers = {
+  tiers: [],
+  serviceFeePercent: '0',
+  contact: null,
+}
 
 describe('Canvas customer recharge card', () => {
   beforeAll(() => {
     i18next.addResourceBundle('en', 'translation', {
-      'Redeem recharge code': 'Redeem recharge code',
       'Points are issued only after a valid code is redeemed.':
         'Points are issued only after a valid code is redeemed.',
       'No recharge code? Purchase one': 'No recharge code? Purchase one',
       'Recharge code': 'Recharge code',
+      Recharge: 'Recharge',
       Redeem: 'Redeem',
+      'Get it here': 'Get it here',
     })
   })
 
-  it('shows the safe runtime-configured purchase link', async () => {
-    vi.mocked(getCanvasRechargePurchaseLink).mockResolvedValue(
-      'https://shop.example.com/canvas-codes'
-    )
-    vi.mocked(getCanvasRechargePurchaseNotice).mockResolvedValue(null)
-    const queryClient = new QueryClient({
-      defaultOptions: { queries: { retry: false } },
-    })
-
-    render(
-      <QueryClientProvider client={queryClient}>
-        <CustomerRechargeCodeCard
-          code=''
-          onCodeChange={vi.fn()}
-          onRedeem={vi.fn()}
-          redeeming={false}
-          onViewLots={vi.fn()}
-        />
-      </QueryClientProvider>
-    )
+  it('shows the single purchase link until tiers are configured', async () => {
+    vi.mocked(getCanvasRechargePurchaseLink).mockResolvedValue(shop)
+    vi.mocked(getCanvasRechargeTiers).mockResolvedValue(noTiers)
+    renderCard()
 
     expect(
-      await screen.findByRole('link', {
-        name: 'No recharge code? Purchase one',
-      })
-    ).toHaveAttribute('href', 'https://shop.example.com/canvas-codes')
+      await screen.findByRole('link', { name: entryName })
+    ).toHaveAttribute('href', shop)
   })
 
-  it('hides the purchase action when the runtime URL is empty', async () => {
+  it('hides the purchase action when there are no tiers and the runtime URL is empty', async () => {
     vi.mocked(getCanvasRechargePurchaseLink).mockResolvedValue(null)
-    vi.mocked(getCanvasRechargePurchaseNotice).mockResolvedValue(null)
+    vi.mocked(getCanvasRechargeTiers).mockResolvedValue(noTiers)
     const { stateOf } = renderCard()
 
     await waitFor(() => expect(stateOf('link')).toBe('success'))
-    await waitFor(() => expect(stateOf('notice')).toBe('success'))
+    await waitFor(() => expect(stateOf('tiers')).toBe('success'))
     expect(
       screen.queryByRole('link', { name: entryName })
     ).not.toBeInTheDocument()
   })
 
-  it('hides the entry while the notice still loads, and shows the shop link once none applies', async () => {
-    let answer: (notice: null) => void = () => undefined
+  it('hides the single link while the tiers load, so it never flashes before them', async () => {
+    let answer: (tiers: CanvasRechargeTiers) => void = () => undefined
     vi.mocked(getCanvasRechargePurchaseLink).mockResolvedValue(shop)
-    vi.mocked(getCanvasRechargePurchaseNotice).mockReturnValue(
+    vi.mocked(getCanvasRechargeTiers).mockReturnValue(
       new Promise((resolve) => {
         answer = resolve
       })
@@ -135,11 +120,36 @@ describe('Canvas customer recharge card', () => {
     expect(
       screen.queryByRole('link', { name: entryName })
     ).not.toBeInTheDocument()
-    expect(
-      screen.queryByRole('button', { name: entryName })
-    ).not.toBeInTheDocument()
 
-    answer(null)
+    answer({
+      ...noTiers,
+      tiers: [
+        {
+          amountYuan: 10,
+          kind: 'PURCHASE',
+          purchaseUrl: 'https://shop.example.com/10',
+          points: '1000',
+        },
+      ],
+    })
+    expect(
+      await screen.findByRole('link', { name: 'Get it here' })
+    ).toHaveAttribute('href', 'https://shop.example.com/10')
+    expect(
+      screen.queryByRole('link', { name: entryName })
+    ).not.toBeInTheDocument()
+  })
+
+  it('falls back to the single link when the tiers fail to load, so customers can still buy', async () => {
+    vi.mocked(getCanvasRechargePurchaseLink).mockResolvedValue(shop)
+    vi.mocked(getCanvasRechargeTiers).mockRejectedValue(
+      new Error('Cloud unavailable')
+    )
+    // Production retries failed reads; the tiers read must fall back at its first failure all the same.
+    const { stateOf } = renderCard(3)
+
+    await waitFor(() => expect(stateOf('tiers')).toBe('error'))
+    expect(getCanvasRechargeTiers).toHaveBeenCalledOnce()
     expect(
       await screen.findByRole('link', { name: entryName })
     ).toHaveAttribute('href', shop)
@@ -147,46 +157,12 @@ describe('Canvas customer recharge card', () => {
 
   it('keeps both purchase reads from leaving the page on a server error', async () => {
     vi.mocked(getCanvasRechargePurchaseLink).mockResolvedValue(shop)
-    vi.mocked(getCanvasRechargePurchaseNotice).mockResolvedValue(null)
+    vi.mocked(getCanvasRechargeTiers).mockResolvedValue(noTiers)
     const { queryMeta } = renderCard()
 
     await waitFor(() =>
-      expect(queryMeta('notice')).toEqual({ handlesOwnErrors: true })
+      expect(queryMeta('tiers')).toEqual({ handlesOwnErrors: true })
     )
     expect(queryMeta('link')).toEqual({ handlesOwnErrors: true })
-  })
-
-  it('hides the entry when the notice fails to load', async () => {
-    vi.mocked(getCanvasRechargePurchaseLink).mockResolvedValue(shop)
-    vi.mocked(getCanvasRechargePurchaseNotice).mockRejectedValue(
-      new Error('Cloud unavailable')
-    )
-    const { stateOf } = renderCard()
-
-    await waitFor(() => expect(stateOf('notice')).toBe('error'))
-    await waitFor(() => expect(stateOf('link')).toBe('success'))
-    expect(
-      screen.queryByRole('link', { name: entryName })
-    ).not.toBeInTheDocument()
-    expect(
-      screen.queryByRole('button', { name: entryName })
-    ).not.toBeInTheDocument()
-  })
-
-  it('asks first when a notice applies', async () => {
-    vi.mocked(getCanvasRechargePurchaseLink).mockResolvedValue(shop)
-    vi.mocked(getCanvasRechargePurchaseNotice).mockResolvedValue({
-      title: 'Before you buy',
-      body: 'The shop adds a 3% fee.',
-      contact: null,
-    })
-    renderCard()
-
-    expect(
-      await screen.findByRole('button', { name: entryName })
-    ).not.toHaveAttribute('href')
-    expect(
-      screen.queryByRole('link', { name: entryName })
-    ).not.toBeInTheDocument()
   })
 })

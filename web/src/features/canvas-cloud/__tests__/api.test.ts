@@ -53,9 +53,9 @@ import {
   getCanvasPointIssuanceRates,
   getCanvasTaskPolicySettings,
   getCanvasRechargePurchaseLink,
-  getCanvasRechargePurchaseNotice,
-  getCanvasAdminRechargePurchaseNotice,
-  setCanvasAdminRechargePurchaseNotice,
+  getCanvasRechargeTiers,
+  getCanvasAdminRechargeTiers,
+  setCanvasAdminRechargeTiers,
   issueCanvasAdminRechargeCodes,
   isCanvasInviteRegistrationRequired,
   changeCanvasAdminInviteCodeStatus,
@@ -1302,48 +1302,61 @@ describe('Canvas Cloud API boundary', () => {
     await expect(getCanvasRechargePurchaseLink()).resolves.toBeNull()
   })
 
-  it('reads the purchase notice from Cloud for customers and administrators', async () => {
-    const notice = {
-      title: 'Service fee',
-      body: 'Order by message for ¥300 or more.',
-      contact: { label: 'QQ', value: '3653625238', kind: 'text' },
+  it('reads the recharge tiers from Cloud for customers and administrators', async () => {
+    const contact = { label: 'QQ', value: '3653625238', kind: 'text' }
+    const offer = {
+      tiers: [
+        {
+          amountYuan: 10,
+          kind: 'PURCHASE',
+          purchaseUrl: 'https://shop.example.com/10',
+          points: '1000',
+        },
+        {
+          amountYuan: 200,
+          kind: 'CONTACT',
+          purchaseUrl: null,
+          points: '20000',
+        },
+      ],
+      serviceFeePercent: '3',
+      contact,
     }
-    mocks.get.mockResolvedValueOnce({ data: { notice } })
-    await expect(getCanvasRechargePurchaseNotice()).resolves.toEqual(notice)
+    mocks.get.mockResolvedValueOnce({ data: offer })
+    await expect(getCanvasRechargeTiers()).resolves.toEqual(offer)
     // Both reads say for themselves when they fail, so the global error toast stays out of them.
     expect(mocks.get).toHaveBeenLastCalledWith(
-      '/canvas-api/v1/recharge-purchase-notice',
-      { skipErrorHandler: true }
+      '/canvas-api/v1/recharge-tiers',
+      {
+        skipErrorHandler: true,
+      }
     )
 
+    const tiers = offer.tiers.map(({ points: _points, ...tier }) => tier)
     const settings = {
-      enabled: true,
-      ...notice,
+      tiers,
+      serviceFeePercent: '3',
+      contact,
       version: 2,
-      effectiveAt: '2026-12-17T00:00:00.000Z',
+      effectiveAt: '2026-12-19T00:00:00.000Z',
     }
     mocks.get.mockResolvedValueOnce({ data: settings })
-    await expect(getCanvasAdminRechargePurchaseNotice()).resolves.toEqual(
-      settings
-    )
+    await expect(getCanvasAdminRechargeTiers()).resolves.toEqual(settings)
     expect(mocks.get).toHaveBeenLastCalledWith(
-      '/canvas-api/v1/web/admin/recharge-purchase-notice',
+      '/canvas-api/v1/web/admin/recharge-tiers',
       { skipErrorHandler: true }
     )
 
     // The dialog shows its own error toast, so the global one stays out of it.
     const input = {
-      enabled: true,
-      title: notice.title,
-      body: notice.body,
+      tiers,
+      serviceFeePercent: '3',
       contact: { label: 'QQ', value: '3653625238' },
-    }
+    } as Parameters<typeof setCanvasAdminRechargeTiers>[0]
     mocks.put.mockResolvedValueOnce({ data: settings })
-    await expect(setCanvasAdminRechargePurchaseNotice(input)).resolves.toEqual(
-      settings
-    )
+    await expect(setCanvasAdminRechargeTiers(input)).resolves.toEqual(settings)
     expect(mocks.put).toHaveBeenCalledWith(
-      '/canvas-api/v1/web/admin/recharge-purchase-notice',
+      '/canvas-api/v1/web/admin/recharge-tiers',
       input,
       { skipErrorHandler: true }
     )

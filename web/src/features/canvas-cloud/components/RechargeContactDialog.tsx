@@ -16,7 +16,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { Check, Copy, ExternalLink, Info } from 'lucide-react'
+import { Check, Copy, ExternalLink } from 'lucide-react'
 import { type Ref, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -31,56 +31,51 @@ import {
 } from '@/components/ui/dialog'
 
 import { copyText } from '../copy-text'
-import type { CanvasRechargePurchaseNotice } from '../types'
+import type { CanvasRechargeContact } from '../types'
 
 /**
- * 购买提示, asked before the recharge code shop opens. The title, body and contact are written in the admin and shown as
- * written; only 直接购买 opens the shop, and closing it (Esc, backdrop, 取消) leaves the shop closed.
+ * 联系客服 for a tier sold by message: shows the contact written in the admin. A number or text is copied; an https link
+ * opens in a new tab. The contact action takes focus, so Enter does what the customer came for.
  */
-export function RechargePurchaseNoticeDialog(props: {
-  notice: CanvasRechargePurchaseNotice
-  purchaseUrl: string
-  externalPurchase: boolean
+export function RechargeContactDialog(props: {
+  amount: string
+  contact: CanvasRechargeContact
   open: boolean
   onOpenChange: (open: boolean) => void
 }) {
   const { t } = useTranslation()
-  const { contact } = props.notice
-  // The safe answer takes focus, so Enter never buys by accident: the contact action, else 取消.
-  const safeActionRef = useRef<HTMLElement>(null)
+  const { contact } = props
+  const actionRef = useRef<HTMLElement>(null)
   const [copied, setCopied] = useState(false)
   const id = useId()
   const descriptionId = `${id}-description`
   const contactId = `${id}-contact`
-  const newTab = { target: '_blank', rel: 'noopener noreferrer' }
 
   return (
     <Dialog open={props.open} onOpenChange={props.onOpenChange}>
       <DialogContent
-        // With a contact there is no 取消, so the corner button is the way out for those without Esc.
-        showCloseButton={Boolean(contact)}
-        initialFocus={safeActionRef}
+        showCloseButton={false}
+        initialFocus={actionRef}
         className='sm:max-w-md'
-        // The number to copy is read out with the body, not only the button names.
+        // The number to copy is read out with the text, not only the button names.
         aria-describedby={
-          contact?.kind === 'text'
+          contact.kind === 'text'
             ? `${descriptionId} ${contactId}`
             : descriptionId
         }
       >
         <DialogHeader>
-          <DialogTitle className='flex items-center gap-2'>
-            <Info
-              className='size-5 shrink-0 text-amber-700 dark:text-amber-400'
-              aria-hidden='true'
-            />
-            {props.notice.title}
+          <DialogTitle>
+            {t('Contact support to buy ¥{{amount}}', {
+              amount: props.amount,
+              interpolation: { escapeValue: false },
+            })}
           </DialogTitle>
-          <DialogDescription id={descriptionId} className='whitespace-pre-line'>
-            {props.notice.body}
+          <DialogDescription id={descriptionId}>
+            {t('Message support to order and say which amount you want.')}
           </DialogDescription>
         </DialogHeader>
-        {contact?.kind === 'text' ? (
+        {contact.kind === 'text' ? (
           <p
             id={contactId}
             className='bg-muted/50 flex items-baseline gap-2 rounded-lg border px-3 py-2.5 text-sm'
@@ -92,28 +87,12 @@ export function RechargePurchaseNoticeDialog(props: {
           </p>
         ) : null}
         <DialogFooter>
-          {contact ? null : (
+          <Button variant='outline' onClick={() => props.onOpenChange(false)}>
+            {t('Close')}
+          </Button>
+          {contact.kind === 'text' ? (
             <Button
-              ref={safeActionRef as Ref<HTMLButtonElement>}
-              variant='outline'
-              onClick={() => props.onOpenChange(false)}
-            >
-              {t('Cancel')}
-            </Button>
-          )}
-          <a
-            className={buttonVariants({
-              variant: contact ? 'outline' : 'default',
-            })}
-            href={props.purchaseUrl}
-            {...(props.externalPurchase ? newTab : {})}
-            onClick={() => props.onOpenChange(false)}
-          >
-            {t('Buy directly')}
-          </a>
-          {contact?.kind === 'text' ? (
-            <Button
-              ref={safeActionRef as Ref<HTMLButtonElement>}
+              ref={actionRef as Ref<HTMLButtonElement>}
               onClick={async () => {
                 const done = await copyText(contact.value, {
                   copied: t('Copied'),
@@ -131,13 +110,13 @@ export function RechargePurchaseNoticeDialog(props: {
               )}
               {t('Copy')}
             </Button>
-          ) : null}
-          {contact?.kind === 'link' ? (
+          ) : (
             <a
-              ref={safeActionRef as Ref<HTMLAnchorElement>}
+              ref={actionRef as Ref<HTMLAnchorElement>}
               className={buttonVariants()}
               href={contact.value}
-              {...newTab}
+              target='_blank'
+              rel='noopener noreferrer'
             >
               <ExternalLink aria-hidden='true' />
               {t('Open {{label}}', {
@@ -145,7 +124,7 @@ export function RechargePurchaseNoticeDialog(props: {
                 interpolation: { escapeValue: false },
               })}
             </a>
-          ) : null}
+          )}
         </DialogFooter>
       </DialogContent>
     </Dialog>
