@@ -844,7 +844,8 @@ export function AdminTaskRecordDetails({ taskId }: { taskId: string }) {
   const [endTaskOpen, setEndTaskOpen] = useState(false)
   const [manualResultOpen, setManualResultOpen] = useState(false)
   const [refetchOpen, setRefetchOpen] = useState(false)
-  const locale = toIntlLocale(i18n.resolvedLanguage || i18n.language)
+  const language = i18n.resolvedLanguage || i18n.language
+  const locale = toIntlLocale(language)
   const query = useQuery({
     queryKey: ['canvas-cloud', 'task-record', taskId],
     queryFn: ({ signal }) => getCanvasAdminTaskRecord(taskId, signal),
@@ -947,23 +948,14 @@ export function AdminTaskRecordDetails({ taskId }: { taskId: string }) {
   const nodeStatus = customerNodeStatus(task, now)
   const deadline = customerDeadline(task, now)
   const points = customerPoints(task)
-  const errorMessage = customerErrorMessage(
-    task,
-    i18n.resolvedLanguage || i18n.language
-  )
+  const errorMessage = customerErrorMessage(task, language)
   const upstreamReason = customerUpstreamReason(task)
   const showCustomerError = nodeStatus.failed
-  const nodeReasonMessage = customerNodeReason(
-    task,
-    i18n.resolvedLanguage || i18n.language
-  )
+  const nodeReasonMessage = customerNodeReason(task, language)
   const shownMessage = (message: CustomerErrorMessage) =>
     message.kind === 'key' ? t(message.key) : message.text
   // Failed results with different reasons: the node and the error list one line per result, as the canvas does.
-  const differingReasons = customerDifferingResultReasons(
-    task,
-    i18n.resolvedLanguage || i18n.language
-  )
+  const differingReasons = customerDifferingResultReasons(task, language)
   const resultReasons =
     differingReasons
       ?.map(({ number, reason }) =>
