@@ -27,6 +27,7 @@ export declare function profileTemplateLocations(profile: unknown): Array<{ temp
 export declare function profileCredentialIssue(document: unknown, profile: unknown): string | undefined;
 export declare function modelLimitedFieldIssue(document: unknown, profile: unknown): string | undefined;
 export declare function modelMediaDeliveryIssue(capability: string, referenceLimits: unknown, profile: unknown): string | undefined;
+export declare function adaptiveAspectRatioIssue(document: unknown, profile: unknown, paramSchema: unknown): string | undefined;
 export declare function promptMinimumIssue(referenceLimits: unknown, location?: string): string | undefined;
 /** The first problem of a Profile's `advanced.request.pollBody`, or undefined when it is valid or absent. */
 export declare function pollBodyIssue(value: unknown, location?: string): string | undefined;

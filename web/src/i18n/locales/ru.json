@@ -10501,6 +10501,7 @@
     "The API contract limits the duration, which each model declares itself; import a Catalog without this limit": "Контракт API ограничивает длительность, которую объявляет каждая модель; импортируйте каталог без этого ограничения",
     "The API contract limits the number of reference materials, which each model declares itself; import a Catalog without this limit": "Контракт API ограничивает число референсных материалов, которое объявляет каждая модель; импортируйте каталог без этого ограничения",
     "The API contract limits the prompt length, which each model declares itself; import a Catalog without this limit": "Контракт API ограничивает длину промпта, которую объявляет каждая модель; импортируйте каталог без этого ограничения",
+    "Model {{model}} offers Adaptive, which sends no aspect ratio, but the API contract requires the aspect ratio field; import a Catalog whose contract makes it optional, or stop offering Adaptive": "Модель {{model}} предлагает «Адаптивно», при котором соотношение сторон не отправляется, но контракт API требует поле соотношения сторон; импортируйте каталог, где оно необязательно, или перестаньте предлагать «Адаптивно»",
     "The Channel code is generated after you choose an API provider": "Код интерфейса создаётся после выбора API-провайдера",
     "The catalog check did not pass: {{message}}": "Проверка каталога не пройдена: {{message}}",
     "The default is not one of the values": "Значение по умолчанию не входит в список",
@@ -10990,6 +10991,7 @@
     "points per image": "баллов за изображение",
     "Generated video": "Сгенерированное видео",
     "Generated images": "Сгенерированные изображения",
+    "Generated audio": "Сгенерированное аудио",
     "Pricing item": "Позиция тарифа",
     "Discount the surcharge too": "Скидка и на доплату",
     "When on, the reference-material surcharge is discounted at the base price ratio. When off, it is charged at the regular price.": "Если включено, доплата за опорные материалы снижается в той же пропорции, что и базовая цена. Если выключено, она взимается по обычной цене.",
@@ -11636,6 +11638,10 @@
     "No results": "Нет результатов",
     "{{start}} – now": "{{start}} – сейчас",
     "Failures caused by the request, such as content review rejections, are not counted": "Сбои по вине запроса, например отказ модерации контента, не учитываются",
-    "Success rate in the last 24 hours {{rate}}, average run time {{time}}": "Доля успешных за последние 24 часа {{rate}}, среднее время выполнения {{time}}"
+    "Success rate in the last 24 hours {{rate}}, average run time {{time}}": "Доля успешных за последние 24 часа {{rate}}, среднее время выполнения {{time}}",
+    "With reference video": "С референсным видео",
+    "Without reference video": "Обычный",
+    "Held seconds": "Резерв, секунд",
+    "Only for a model whose API service decides the length and bills the seconds it made: the hold covers this many seconds, and the task settles by the seconds billed. Leave it empty otherwise.": "Только для модели, у которой длительность определяет поставщик API и оплачиваются созданные секунды: резерв покрывает это число секунд, а расчёт идёт по оплаченным секундам. Для других моделей оставьте пустым."
   }
 }

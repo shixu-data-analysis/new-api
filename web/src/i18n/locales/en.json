@@ -10526,6 +10526,7 @@
     "The API contract limits the duration, which each model declares itself; import a Catalog without this limit": "The API contract limits the duration, which each model declares itself; import a Catalog without this limit",
     "The API contract limits the number of reference materials, which each model declares itself; import a Catalog without this limit": "The API contract limits the number of reference materials, which each model declares itself; import a Catalog without this limit",
     "The API contract limits the prompt length, which each model declares itself; import a Catalog without this limit": "The API contract limits the prompt length, which each model declares itself; import a Catalog without this limit",
+    "Model {{model}} offers Adaptive, which sends no aspect ratio, but the API contract requires the aspect ratio field; import a Catalog whose contract makes it optional, or stop offering Adaptive": "Model {{model}} offers Adaptive, which sends no aspect ratio, but the API contract requires the aspect ratio field; import a Catalog whose contract makes it optional, or stop offering Adaptive",
     "An image model that takes references must state camera angle and relight (both may be off)": "An image model that takes references must state camera angle and relight (both may be off)",
     "The catalog check did not pass: {{message}}": "The catalog check did not pass: {{message}}",
     "This call sends the request with the real API Key and costs money. It is not billed to any customer, and it is written to the audit trail.": "This call sends the request with the real API Key and costs money. It is not billed to any customer, and it is written to the audit trail.",
@@ -10990,6 +10991,7 @@
     "points per image": "points per image",
     "Generated video": "Generated video",
     "Generated images": "Generated images",
+    "Generated audio": "Generated audio",
     "Pricing item": "Pricing item",
     "Discount the surcharge too": "Discount the surcharge too",
     "When on, the reference-material surcharge is discounted at the base price ratio. When off, it is charged at the regular price.": "When on, the reference-material surcharge is discounted at the base price ratio. When off, it is charged at the regular price.",
@@ -11636,6 +11638,10 @@
     "No results": "No results",
     "{{start}} – now": "{{start}} – now",
     "Failures caused by the request, such as content review rejections, are not counted": "Failures caused by the request, such as content review rejections, are not counted",
-    "Success rate in the last 24 hours {{rate}}, average run time {{time}}": "Success rate in the last 24 hours {{rate}}, average run time {{time}}"
+    "Success rate in the last 24 hours {{rate}}, average run time {{time}}": "Success rate in the last 24 hours {{rate}}, average run time {{time}}",
+    "With reference video": "With reference video",
+    "Without reference video": "Without reference video",
+    "Held seconds": "Held seconds",
+    "Only for a model whose API service decides the length and bills the seconds it made: the hold covers this many seconds, and the task settles by the seconds billed. Leave it empty otherwise.": "Only for a model whose API service decides the length and bills the seconds it made: the hold covers this many seconds, and the task settles by the seconds billed. Leave it empty otherwise."
   }
 }

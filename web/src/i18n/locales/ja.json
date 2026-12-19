@@ -10501,6 +10501,7 @@
     "The API contract limits the duration, which each model declares itself; import a Catalog without this limit": "API 契約が長さを制限しています。長さは各モデルが宣言するため、この制限を外したカタログを取り込んでください",
     "The API contract limits the number of reference materials, which each model declares itself; import a Catalog without this limit": "API 契約が参照素材の数を制限しています。数は各モデルが宣言するため、この制限を外したカタログを取り込んでください",
     "The API contract limits the prompt length, which each model declares itself; import a Catalog without this limit": "API 契約がプロンプトの長さを制限しています。長さは各モデルが宣言するため、この制限を外したカタログを取り込んでください",
+    "Model {{model}} offers Adaptive, which sends no aspect ratio, but the API contract requires the aspect ratio field; import a Catalog whose contract makes it optional, or stop offering Adaptive": "モデル {{model}} は「自動調整」を提供しています。選ぶとアスペクト比を送りませんが、API 契約はアスペクト比のフィールドを必須にしています。任意にしたカタログを取り込むか、「自動調整」の提供をやめてください",
     "The Channel code is generated after you choose an API provider": "API プロバイダーを選ぶとインターフェースコードが生成されます",
     "The catalog check did not pass: {{message}}": "モデルカタログの検証に失敗しました：{{message}}",
     "The default is not one of the values": "既定値が選択肢にありません",
@@ -10990,6 +10991,7 @@
     "points per image": "ポイント／枚",
     "Generated video": "生成動画",
     "Generated images": "生成画像",
+    "Generated audio": "生成音声",
     "Pricing item": "価格項目",
     "Discount the surcharge too": "追加料金も割引",
     "When on, the reference-material surcharge is discounted at the base price ratio. When off, it is charged at the regular price.": "オンにすると、参照素材の追加料金も基本価格と同じ割合で割引します。オフのときは通常価格です。",
@@ -11636,6 +11638,10 @@
     "No results": "結果なし",
     "{{start}} – now": "{{start}} から現在",
     "Failures caused by the request, such as content review rejections, are not counted": "コンテンツ審査の不承認など、ユーザー側の原因による失敗は含めません",
-    "Success rate in the last 24 hours {{rate}}, average run time {{time}}": "直近24時間の成功率 {{rate}}、平均実行時間 {{time}}"
+    "Success rate in the last 24 hours {{rate}}, average run time {{time}}": "直近24時間の成功率 {{rate}}、平均実行時間 {{time}}",
+    "With reference video": "参照動画あり",
+    "Without reference video": "通常",
+    "Held seconds": "仮押さえ秒数",
+    "Only for a model whose API service decides the length and bills the seconds it made: the hold covers this many seconds, and the task settles by the seconds billed. Leave it empty otherwise.": "API サービス事業者が長さを決め、生成した秒数で課金するモデル専用です。この秒数分を仮押さえし、完了後に課金秒数で精算します。それ以外のモデルでは空欄にします。"
   }
 }

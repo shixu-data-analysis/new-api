@@ -152,6 +152,23 @@ describe('catalog check messages an administrator can cause', () => {
     }
   )
 
+  // CATALOG-PARAM-RULES-002: adaptive sends no aspect ratio, so a contract requiring that field refuses the model.
+  it('names a contract that requires the aspect ratio field of a model offering adaptive, and the model', () => {
+    const interpolate = ((key: string, options?: { model?: string }) =>
+      key.replace('{{model}}', options?.model ?? '')) as unknown as TFunction
+    expect(
+      catalogEditErrorText(
+        {
+          message:
+            'Model xm987.video.kling-4.5-preview offers the adaptive aspect ratio, which sends no aspect ratio, but operation createXm987VideoTask (POST /v1/videos) body.ratio is required; make it optional in the contract',
+        },
+        interpolate
+      )
+    ).toBe(
+      'Model xm987.video.kling-4.5-preview offers Adaptive, which sends no aspect ratio, but the API contract requires the aspect ratio field; import a Catalog whose contract makes it optional, or stop offering Adaptive'
+    )
+  })
+
   it('names a cap that must be above 0, whatever number was typed', () => {
     expect(
       catalogEditErrorText(

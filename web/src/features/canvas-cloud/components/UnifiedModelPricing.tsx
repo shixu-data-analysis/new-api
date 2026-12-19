@@ -74,6 +74,7 @@ import {
   usePricingPlanFilter,
 } from '../lib/model-pricing-filter'
 import {
+  pricedBySpecification,
   pricingRowLabel,
   pricingRowLabeling,
 } from '../lib/model-pricing-row-label'
@@ -826,6 +827,7 @@ export function UnifiedModelPricing(props: {
             onUnitChange={changeBillingUnit}
             inputSurcharge={state.inputSurcharge ?? null}
             onInputSurchargeChange={changeInputSurcharge}
+            pricedBySpecification={pricedBySpecification(pricing.pricingScopes)}
           />
           {calculationFailed ? (
             <div role='alert' className='flex items-center gap-3 text-sm'>

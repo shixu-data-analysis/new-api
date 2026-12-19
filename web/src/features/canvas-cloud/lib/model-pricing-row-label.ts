@@ -37,8 +37,23 @@ export interface PricingRowLabeling {
   tokenCategories: CanvasTokenRateKey[]
   /** How reference materials are charged, which names the surcharge rows (INPUT-ASSET-BILLING-001). */
   inputSurcharge: CanvasInputSurchargeSetting | null
-  /** Beside surcharge rows the base rows say what they price: "生成视频 · 720P" or "生成图片 · 1K". */
-  resultKey: 'Generated video' | 'Generated images'
+  /** Beside surcharge rows the base rows say what they price: "生成视频 · 720P", "生成图片 · 1K" or "生成音频 · 默认范围". */
+  resultKey: 'Generated video' | 'Generated images' | 'Generated audio'
+}
+
+const RESULT_KEYS: Record<string, PricingRowLabeling['resultKey']> = {
+  'video.generate': 'Generated video',
+  'audio.generate': 'Generated audio',
+}
+
+/**
+ * Whether prices follow a generated specification such as a quality. Without one the model has a single default
+ * scope, and a reference video charged "by the generated quality" has one price per second.
+ */
+export function pricedBySpecification(
+  scopes: ReadonlyArray<{ parameters: Record<string, unknown> }>
+): boolean {
+  return scopes.some((scope) => Object.keys(scope.parameters).length > 0)
 }
 
 export function pricingRowLabeling(
@@ -49,10 +64,7 @@ export function pricingRowLabeling(
   return {
     token,
     inputSurcharge,
-    resultKey:
-      detail.model.capability === 'video.generate'
-        ? 'Generated video'
-        : 'Generated images',
+    resultKey: RESULT_KEYS[detail.model.capability] ?? 'Generated images',
     qualityOnly:
       detail.pricingScopes.length > 0 &&
       detail.pricingScopes.every((scope) => {
@@ -97,8 +109,8 @@ export function pricingRowCombination(
   return labeling.multipleScopes ? `${scope} · ${category}` : category
 }
 
-// "参考视频 · 生成 720P 时", "参考视频 · 720P（短边 ≤ 720）" or "参考图 · 1 张以内免费，超出部分". Tier and image prices
-// are one price of the model, so they name no spec.
+// "参考视频 · 生成 720P 时", "参考视频 · 每秒" without a specification, "参考视频 · 720P（短边 ≤ 720）" or
+// "参考图 · 1 张以内免费，超出部分". Tier and image prices are one price of the model, so they name no spec.
 function surchargeRowCombination(
   row: PricingEditorRow,
   labeling: PricingRowLabeling,
@@ -110,7 +122,10 @@ function surchargeRowCombination(
     return `${t('Reference images')} · ${chargedReferenceImagesName(free, t)}`
   }
   if (row.field === 'surcharge:video') {
-    return `${t('Reference video')} · ${t('At generated {{quality}}', { quality: scope })}`
+    const rate = pricedBySpecification([row.scope])
+      ? t('At generated {{quality}}', { quality: scope })
+      : t('per second')
+    return `${t('Reference video')} · ${rate}`
   }
   const name = row.field.slice('surcharge:video:'.length)
   const video = labeling.inputSurcharge?.video

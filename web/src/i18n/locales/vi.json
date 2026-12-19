@@ -10501,6 +10501,7 @@
     "The API contract limits the duration, which each model declares itself; import a Catalog without this limit": "Hợp đồng API giới hạn thời lượng, vốn do từng mô hình tự khai báo; hãy nhập danh mục không có giới hạn này",
     "The API contract limits the number of reference materials, which each model declares itself; import a Catalog without this limit": "Hợp đồng API giới hạn số tư liệu tham chiếu, vốn do từng mô hình tự khai báo; hãy nhập danh mục không có giới hạn này",
     "The API contract limits the prompt length, which each model declares itself; import a Catalog without this limit": "Hợp đồng API giới hạn độ dài prompt, vốn do từng mô hình tự khai báo; hãy nhập danh mục không có giới hạn này",
+    "Model {{model}} offers Adaptive, which sends no aspect ratio, but the API contract requires the aspect ratio field; import a Catalog whose contract makes it optional, or stop offering Adaptive": "Mô hình {{model}} có lựa chọn “Tự thích ứng”, khi chọn sẽ không gửi tỷ lệ, nhưng hợp đồng API bắt buộc trường tỷ lệ; hãy nhập danh mục để trường này không bắt buộc, hoặc ngừng cung cấp “Tự thích ứng”",
     "The Channel code is generated after you choose an API provider": "Mã giao diện được tạo sau khi chọn nhà cung cấp API",
     "The catalog check did not pass: {{message}}": "Kiểm tra danh mục không đạt: {{message}}",
     "The default is not one of the values": "Giá trị mặc định không nằm trong các giá trị",
@@ -10990,6 +10991,7 @@
     "points per image": "điểm/ảnh",
     "Generated video": "Video tạo ra",
     "Generated images": "Ảnh tạo ra",
+    "Generated audio": "Âm thanh tạo ra",
     "Pricing item": "Hạng mục tính giá",
     "Discount the surcharge too": "Giảm giá cả phụ phí",
     "When on, the reference-material surcharge is discounted at the base price ratio. When off, it is charged at the regular price.": "Khi bật, phụ phí tài liệu tham chiếu được giảm theo cùng tỉ lệ với giá cơ bản. Khi tắt, phụ phí tính theo giá thường.",
@@ -11636,6 +11638,10 @@
     "No results": "Không có kết quả",
     "{{start}} – now": "{{start}} – hiện tại",
     "Failures caused by the request, such as content review rejections, are not counted": "Không tính các lỗi do yêu cầu gây ra, chẳng hạn bị từ chối kiểm duyệt nội dung",
-    "Success rate in the last 24 hours {{rate}}, average run time {{time}}": "Tỷ lệ thành công trong 24 giờ qua {{rate}}, thời gian chạy trung bình {{time}}"
+    "Success rate in the last 24 hours {{rate}}, average run time {{time}}": "Tỷ lệ thành công trong 24 giờ qua {{rate}}, thời gian chạy trung bình {{time}}",
+    "With reference video": "Có video tham chiếu",
+    "Without reference video": "Tiêu chuẩn",
+    "Held seconds": "Số giây tạm giữ",
+    "Only for a model whose API service decides the length and bills the seconds it made: the hold covers this many seconds, and the task settles by the seconds billed. Leave it empty otherwise.": "Chỉ dành cho mô hình mà nhà cung cấp API quyết định độ dài và tính phí theo số giây tạo ra: tạm giữ theo số giây này, sau đó quyết toán theo số giây được tính phí. Các mô hình khác để trống."
   }
 }

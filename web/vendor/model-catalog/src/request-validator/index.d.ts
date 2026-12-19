@@ -110,6 +110,14 @@ export declare function isAspectRatio(value: unknown): boolean;
 export declare function toolOperation(referenceLimits: unknown): ToolOperation | undefined;
 /** The tracks a separation's hold assumes: its estimatedTracks; undefined for any other model. */
 export declare function heldTracks(referenceLimits: unknown): number | undefined;
+/** The seconds a model settled by the upstream's billed seconds holds: its paramSchema.heldSeconds; undefined for any other model. */
+export declare function heldSeconds(paramSchema: unknown): number | undefined;
+/** The billing parameter that names whether a request carries a reference video. */
+export declare const REFERENCE_VIDEO_BILLING_PARAMETER: "referenceVideo";
+/** Whether a model is priced apart with and without a reference video: it holds seconds and takes a video. */
+export declare function pricedByReferenceVideo(interaction: unknown): boolean;
+/** The billing parameters a request adds from its references: { referenceVideo } for a model priced by reference video, else {}. */
+export declare function referenceBillingParameters(interaction: unknown, videoReferences: number): { referenceVideo?: boolean };
 export declare function videoQualityShortEdge(quality: unknown): number | undefined;
 export declare function toolSourceBilledSeconds(durationMs: unknown): number | undefined;
 /** A toolbar source's length as measured: its duration to a tenth of a second. */

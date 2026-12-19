@@ -10501,6 +10501,7 @@
     "The API contract limits the duration, which each model declares itself; import a Catalog without this limit": "Le contrat d’API limite la durée, que chaque modèle déclare lui-même ; importez un catalogue sans cette limite",
     "The API contract limits the number of reference materials, which each model declares itself; import a Catalog without this limit": "Le contrat d’API limite le nombre de références, que chaque modèle déclare lui-même ; importez un catalogue sans cette limite",
     "The API contract limits the prompt length, which each model declares itself; import a Catalog without this limit": "Le contrat d’API limite la longueur du prompt, que chaque modèle déclare lui-même ; importez un catalogue sans cette limite",
+    "Model {{model}} offers Adaptive, which sends no aspect ratio, but the API contract requires the aspect ratio field; import a Catalog whose contract makes it optional, or stop offering Adaptive": "Le modèle {{model}} propose « Adaptatif », qui n’envoie aucun format d’image, mais le contrat d’API exige le champ du format ; importez un catalogue qui le rend facultatif, ou ne proposez plus « Adaptatif »",
     "The Channel code is generated after you choose an API provider": "Le code d'interface est généré après le choix du fournisseur",
     "The catalog check did not pass: {{message}}": "La vérification du catalogue a échoué : {{message}}",
     "The default is not one of the values": "La valeur par défaut ne figure pas parmi les valeurs",
@@ -10990,6 +10991,7 @@
     "points per image": "points par image",
     "Generated video": "Vidéo générée",
     "Generated images": "Images générées",
+    "Generated audio": "Audio généré",
     "Pricing item": "Élément tarifé",
     "Discount the surcharge too": "Remiser aussi le supplément",
     "When on, the reference-material surcharge is discounted at the base price ratio. When off, it is charged at the regular price.": "Activé, le supplément des éléments de référence est remisé au même taux que le prix de base. Désactivé, il est facturé au prix normal.",
@@ -11636,6 +11638,10 @@
     "No results": "Aucun résultat",
     "{{start}} – now": "{{start}} – maintenant",
     "Failures caused by the request, such as content review rejections, are not counted": "Les échecs dus à la requête, comme un refus de modération du contenu, ne sont pas comptés",
-    "Success rate in the last 24 hours {{rate}}, average run time {{time}}": "Taux de réussite sur les dernières 24 heures {{rate}}, durée moyenne d'exécution {{time}}"
+    "Success rate in the last 24 hours {{rate}}, average run time {{time}}": "Taux de réussite sur les dernières 24 heures {{rate}}, durée moyenne d'exécution {{time}}",
+    "With reference video": "Avec vidéo de référence",
+    "Without reference video": "Standard",
+    "Held seconds": "Secondes retenues",
+    "Only for a model whose API service decides the length and bills the seconds it made: the hold covers this many seconds, and the task settles by the seconds billed. Leave it empty otherwise.": "Uniquement pour un modèle dont le fournisseur d'API décide la durée et facture les secondes produites : la retenue couvre ce nombre de secondes, puis la tâche est réglée selon les secondes facturées. Sinon, laissez vide."
   }
 }

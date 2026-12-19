@@ -51,6 +51,8 @@ const IMAGE_MODE_KEYS: Record<ImageMode, string> = {
 }
 
 export function InputSurchargeControls(props: {
+  /** False for a model with a single default scope: "by the generated quality" is then one price per second. */
+  pricedBySpecification: boolean
   availability:
     | NonNullable<CanvasModelPricingModel['inputSurcharge']>['availability']
     | undefined
@@ -87,6 +89,10 @@ export function InputSurchargeControls(props: {
     const { image: _image, ...rest } = value
     change(mode === 'NONE' ? rest : { ...rest, image: { freeCount } })
   }
+  const videoModeKey = (mode: VideoMode) =>
+    mode === 'OUTPUT_QUALITY' && !props.pricedBySpecification
+      ? 'per second'
+      : VIDEO_MODE_KEYS[mode]
   const tiers = value.video?.basis === 'INPUT_TIER' ? value.video.tiers : null
   const changeTiers = (next: CanvasReferenceVideoTier[]) =>
     change({ ...value, video: { basis: 'INPUT_TIER', tiers: next } })
@@ -108,7 +114,7 @@ export function InputSurchargeControls(props: {
               id='model-pricing-reference-video'
               className='h-8 w-48'
             >
-              <SelectValue>{t(VIDEO_MODE_KEYS[videoMode])}</SelectValue>
+              <SelectValue>{t(videoModeKey(videoMode))}</SelectValue>
             </SelectTrigger>
             <SelectContent>
               {(Object.keys(VIDEO_MODE_KEYS) as VideoMode[])
@@ -120,7 +126,7 @@ export function InputSurchargeControls(props: {
                 )
                 .map((mode) => (
                   <SelectItem key={mode} value={mode}>
-                    {t(VIDEO_MODE_KEYS[mode])}
+                    {t(videoModeKey(mode))}
                   </SelectItem>
                 ))}
             </SelectContent>
