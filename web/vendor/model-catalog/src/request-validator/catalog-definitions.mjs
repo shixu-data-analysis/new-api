@@ -755,6 +755,8 @@ function validateToolModel(productKey, capability, interaction, tool, profile) {
     const paths = profile.advanced?.response?.billedSecondsPaths;
     // Each path is one the Executor reads: the Profile's own check (responsePathsIssue) runs first.
     if (!Array.isArray(paths) || paths.length === 0) fail(`${location} but Profile ${profile.id} declares no advanced.response.billedSecondsPaths`);
+    // Its results are tracks split from the source, with no speech of their own to subtitle.
+    if (profile.advanced.response.subtitlePaths !== undefined) fail(`${location} but Profile ${profile.id} declares advanced.response.subtitlePaths; a separation returns no subtitles`);
   }
   // The panel offers a dub's one option as its target languages, one run each.
   if (tool.name === "dub" && !(Array.isArray(schema.options) && schema.options.length === 1 && schema.options[0]?.type === "enum")) {
@@ -1434,8 +1436,8 @@ export function businessCodeIssue(response, responseLocation = "advanced.respons
 /**
  * The first problem of the response paths of a Profile's `advanced.response` (named `responseLocation`), or undefined:
  * each of `outputPaths`, `errorPaths` and `billedSecondsPaths` lists at most RESPONSE_PATHS_MAX paths the Executor reads
- * (responsePathSegments). A path it refuses reads nothing, so a task would lose its results, its failure reason or the
- * seconds a separation settles by without a word.
+ * (responsePathSegments), and `subtitlePaths` names such paths (subtitlePathsIssue). A path it refuses reads nothing, so a
+ * task would lose its results, its failure reason, the seconds it settles by or its subtitles without a word.
  */
 export function responsePathsIssue(response, responseLocation = "advanced.response") {
   for (const field of ["outputPaths", "errorPaths", "billedSecondsPaths"]) {
@@ -1446,6 +1448,23 @@ export function responsePathsIssue(response, responseLocation = "advanced.respon
     const refused = paths.find((path) => !responsePathSegments(path));
     if (refused !== undefined) return `${location} has a path the Executor cannot read: ${String(refused).slice(0, 80)}`;
   }
+  return subtitlePathsIssue(response?.subtitlePaths, `${responseLocation}.subtitlePaths`);
+}
+
+/**
+ * The problem of a Profile's `subtitlePaths` (named `location`), or undefined (also when absent): where the response
+ * holds SRT subtitles the Executor downloads with the result and returns with it, one path each. `output` is the
+ * subtitles of the speech in the result itself (a dub's translated ones), `source` those of the source media's original
+ * speech (a dub only). Subtitles never change billing.
+ */
+function subtitlePathsIssue(value, location) {
+  if (value === undefined) return undefined;
+  if (!value || typeof value !== "object" || Array.isArray(value)) return `${location} must be an object with output and optional source`;
+  const extra = Object.keys(value).filter((key) => key !== "output" && key !== "source");
+  if (extra.length) return `${location} has unsupported fields: ${extra.join(", ")}`;
+  if (value.output === undefined) return `${location}.output is required`;
+  const refused = ["output", "source"].find((key) => value[key] !== undefined && !responsePathSegments(value[key]));
+  if (refused !== undefined) return `${location}.${refused} is a path the Executor cannot read: ${String(value[refused]).slice(0, 80)}`;
   return undefined;
 }
 
