@@ -66,14 +66,10 @@ export function ModelHealth(props: {
   const time =
     typeof seconds === 'number' ? formatElapsed(seconds * 1000, t) : '—'
   const rateLevel = healthLevel(percent)
-  const hours = Array.from(
-    { length: HOURS },
-    (_, index) => props.metrics?.hours[index] ?? { succeeded: 0, failed: 0 }
-  )
-  const clock = new Intl.DateTimeFormat(
-    toIntlLocale(i18n.resolvedLanguage || i18n.language),
-    { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }
-  )
+  const hours = Array.from({ length: HOURS }, (_, index) => {
+    const counts = props.metrics?.hours[index] ?? { succeeded: 0, failed: 0 }
+    return { ...counts, level: healthLevel(hourPercent(counts)) }
+  })
   const from = props.from ? Date.parse(props.from) : Number.NaN
 
   const hoveredCounts = hoveredHour === null ? undefined : hours[hoveredHour]
@@ -84,6 +80,11 @@ export function ModelHealth(props: {
     props.metrics &&
     !Number.isNaN(from)
   ) {
+    // Built for the hovered hour only: the cards re-render every minute, and a formatter per card each time is wasted.
+    const clock = new Intl.DateTimeFormat(
+      toIntlLocale(i18n.resolvedLanguage || i18n.language),
+      { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }
+    )
     const start = from + hoveredHour * HOUR_MS
     const title =
       hoveredHour === HOURS - 1
@@ -165,10 +166,10 @@ export function ModelHealth(props: {
                 // eslint-disable-next-line react/no-array-index-key
                 key={index}
                 data-hour={index}
-                data-level={healthLevel(hourPercent(hour))}
+                data-level={hour.level}
                 className={cn(
                   'w-[3px] shrink-0 rounded-[1px]',
-                  barClassName[healthLevel(hourPercent(hour))],
+                  barClassName[hour.level],
                   index === hoveredHour &&
                     'outline-foreground outline-1 outline-offset-1'
                 )}
