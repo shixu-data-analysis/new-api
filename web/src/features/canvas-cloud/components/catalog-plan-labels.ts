@@ -26,6 +26,7 @@ import {
   type CatalogSharedResourceType,
 } from '../catalog-plan-review'
 import type { ModelCatalogDiagnostic } from '../generated/model-catalog-import'
+import { recordedBillingUnitLabelKey } from '../lib/billing-unit-labels'
 
 /** A video mode's name as the canvas tabs name it; any other text stays as it is (CATALOG-PARAM-RULES-001). */
 export function catalogVideoModeLabel(t: TFunction, mode: string): string {
@@ -326,18 +327,21 @@ export function catalogPlanDiagnosticText(
           'Select the Bundle version of the administrator-changed objects, change the model the Bundle carries along, or change the Bundle.'
         ),
       }
-    case 'MODEL_PER_SECOND_PRICE_WITHOUT_DURATION':
+    case 'MODEL_PRICE_UNIT_NOT_ALLOWED': {
+      const unitKey = recordedBillingUnitLabelKey(String(params.billingUnit))
       return {
         message: t(
-          'Model {{key}} is priced per second but no longer declares a duration.',
+          'Model {{key}} is priced {{unit}}, which its new definition no longer allows.',
           {
             key: params.modelKey,
+            unit: unitKey ? t(unitKey) : params.billingUnit,
           }
         ),
         remedy: t(
-          'Change its billing unit on the pricing page first, or declare durations.'
+          'Change its billing unit on the pricing page first, or keep what that unit needs in the definition.'
         ),
       }
+    }
     case 'MODEL_KEY_RETIRED':
       return {
         message: t('Product key {{key}} belongs to a deleted model.', {
@@ -427,7 +431,7 @@ const KNOWN_DIAGNOSTICS: ReadonlySet<string> = new Set([
   'MODEL_ADMIN_EDITED',
   'MODEL_INPUT_STORAGE_UNAVAILABLE',
   'MODEL_KEY_RETIRED',
-  'MODEL_PER_SECOND_PRICE_WITHOUT_DURATION',
+  'MODEL_PRICE_UNIT_NOT_ALLOWED',
   'MODEL_UPSTREAM_ID_DUPLICATE',
   'PAYLOAD_TOO_LARGE',
   'PRICING_SOURCE_CONFLICT',

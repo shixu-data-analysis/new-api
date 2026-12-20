@@ -516,7 +516,7 @@ describe('catalog plan diagnostics', () => {
     ['MODEL_ADMIN_EDITED', { key: 'm' }],
     ['MODEL_UPSTREAM_ID_DUPLICATE', { upstreamModelId: 'u', usedBy: 'o' }],
     ['MODEL_KEY_RETIRED', { modelKey: 'm' }],
-    ['MODEL_PER_SECOND_PRICE_WITHOUT_DURATION', { modelKey: 'm' }],
+    ['MODEL_PRICE_UNIT_NOT_ALLOWED', { modelKey: 'm', billingUnit: 'REQUEST' }],
     ['CATALOG_COMBINED_INVALID', { detail: 'd' }],
     ['CATALOG_COMBINED_INVALID', { detail: 'd', modelKey: 'm' }],
     [
