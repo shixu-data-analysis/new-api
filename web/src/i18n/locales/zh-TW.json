@@ -10802,6 +10802,8 @@
     "Queried every {{ms}} ms.": "每 {{ms}} 毫秒查一次。",
     "Query request": "查詢請求",
     "Queued values (optional)": "排隊中的狀態值（選填）",
+    "Task ID and status (optional)": "任務 ID 與狀態（選填）",
+    "Fill them in when the response carries them: the task ID is kept for looking the task up with the upstream, and the status is checked against these values.": "回應中帶有時再填寫：任務 ID 會被保存，用於在上游查找任務；狀態會依這些值核對。",
     "Reading the result": "讀取結果",
     "Result address": "結果位址",
     "Sent before the task is submitted.": "提交任務前先發。",

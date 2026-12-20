@@ -10802,6 +10802,8 @@
     "Queried every {{ms}} ms.": "Queried every {{ms}} ms.",
     "Query request": "Query request",
     "Queued values (optional)": "Queued values (optional)",
+    "Task ID and status (optional)": "Task ID and status (optional)",
+    "Fill them in when the response carries them: the task ID is kept for looking the task up with the upstream, and the status is checked against these values.": "Fill them in when the response carries them: the task ID is kept for looking the task up with the upstream, and the status is checked against these values.",
     "Reading the result": "Reading the result",
     "Result address": "Result address",
     "Sent before the task is submitted.": "Sent before the task is submitted.",

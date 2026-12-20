@@ -211,7 +211,6 @@ export function sampleResponse(
   errorText: string
 ): SampleResponse {
   if (state === 'asset') return assetResponse(draft)
-  const polls = draft.workflow !== 'sync'
   if (
     draft.streaming &&
     draft.capability === 'chat.generate' &&
@@ -238,11 +237,12 @@ export function sampleResponse(
     state === 'succeeded' ? toList(draft.billedSecondsPaths) : []
   const answer: CatalogJson = {}
   const sources: ResponseSource[] = []
-  if (polls && taskIds[0]) {
+  // A sync answer carries them too when the form names them (the executor reads them from any answer).
+  if (taskIds[0]) {
     setPath(answer, taskIds[0], SAMPLE_TASK_ID)
     sources.push({ what: 'taskId', path: taskIds[0], fromSubmit })
   }
-  if (polls && statuses[0] && state !== 'submit') {
+  if (statuses[0] && state !== 'submit') {
     const value = toList(draft.states[state])[0] ?? ''
     setPath(answer, statuses[0], value)
     sources.push({ what: 'status', path: statuses[0], state, value })
@@ -263,8 +263,7 @@ export function sampleResponse(
     Object.assign(answer, SAMPLE_USAGE[draft.usageProtocol])
     sources.push({ what: 'usage' })
   }
-  const stateValues =
-    polls && state !== 'submit' ? toList(draft.states[state]) : []
+  const stateValues = state !== 'submit' ? toList(draft.states[state]) : []
   const alsoRead = (
     [
       ['state', stateValues],
@@ -401,7 +400,18 @@ export function readResponseSample(
     ]
   }
   const readings: ResponseReading[] = []
-  if (polls) {
+  // A sync answer's task ID is kept for looking the task up with the upstream when the Profile maps one.
+  if (!polls && operationTaskIdMapping(profile, 'submit') !== undefined) {
+    readings.push(
+      byPointer(
+        'taskId',
+        operationTaskIdMapping(profile, 'submit'),
+        (found) => typeof found === 'string'
+      )
+    )
+  }
+  // A poll always maps a status; a sync answer is read for one only when its Profile maps one, as the executor does.
+  if (polls || dotted(profile, 'map.response.status') !== undefined) {
     const status = byPointer(
       'status',
       dotted(profile, 'map.response.status'),

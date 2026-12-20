@@ -10802,6 +10802,8 @@
     "Queried every {{ms}} ms.": "Опрос каждые {{ms}} мс.",
     "Query request": "Запрос статуса",
     "Queued values (optional)": "Значения ожидания (необязательно)",
+    "Task ID and status (optional)": "ID задачи и статус (необязательно)",
+    "Fill them in when the response carries them: the task ID is kept for looking the task up with the upstream, and the status is checked against these values.": "Заполните, если ответ их содержит: ID задачи сохраняется, чтобы найти задачу у поставщика, а статус сверяется с этими значениями.",
     "Reading the result": "Чтение результата",
     "Result address": "Адрес результата",
     "Sent before the task is submitted.": "Отправляется до отправки задачи.",

@@ -636,6 +636,53 @@ describe('Channel form', () => {
   })
 
   // SEED-AUDIO-002: a separation reads the seconds the upstream billed.
+  // The executor reads a sync answer's task ID and status too (987XM audio), so editing such a Channel keeps them.
+  it("keeps a sync answer's task ID, status and state values, and the mapping keys the form does not edit", () => {
+    const { profile, contract } = catalogChannel('whatstoken-gpt-image')
+    expect(profile.workflow).toBe('sync')
+    profile.map = {
+      response: { taskId: ['/id'], status: ['/status'], usage: '/usage' },
+    }
+    profile.states = {
+      pending: ['queued'],
+      running: ['in_progress'],
+      succeeded: ['completed'],
+      failed: ['failed'],
+    }
+    const draft = channelDraftFrom(profile, contract)
+    const built = buildProfile(draft, profile, 'x')
+    expect(built.map).toEqual(profile.map)
+    expect(built.states).toEqual(profile.states)
+    draft.taskIdPath = 'data.id'
+    draft.statusPath = ''
+    draft.states = {
+      pending: '',
+      running: '',
+      succeeded: 'completed',
+      failed: '',
+    }
+    const edited = buildProfile(draft, profile, 'x')
+    expect(edited.map).toEqual({
+      response: { taskId: '/data/id', usage: '/usage' },
+    })
+    // A stored queued group stays, emptied, as for a poll.
+    expect(edited.states).toEqual({ pending: [], succeeded: ['completed'] })
+    expect(channelIssues(draft).map((issue) => issue.path)).not.toContain(
+      'statusPath'
+    )
+  })
+
+  it('writes no mapping or states for a sync answer that fills in none', () => {
+    const { profile, contract } = catalogChannel('whatstoken-gpt-image')
+    const built = buildProfile(
+      channelDraftFrom(profile, contract),
+      profile,
+      'x'
+    )
+    expect(built.map).toBeUndefined()
+    expect(built.states).toBeUndefined()
+  })
+
   it('keeps the billed seconds paths and leaves the field out once they are cleared', () => {
     const { profile, contract } = catalogChannel('hfsyapi-video')
     ;(

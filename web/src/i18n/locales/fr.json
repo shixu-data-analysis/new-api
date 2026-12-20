@@ -10802,6 +10802,8 @@
     "Queried every {{ms}} ms.": "Interrogée toutes les {{ms}} ms.",
     "Query request": "Requête d'interrogation",
     "Queued values (optional)": "Valeurs en attente (facultatif)",
+    "Task ID and status (optional)": "ID de tâche et statut (facultatif)",
+    "Fill them in when the response carries them: the task ID is kept for looking the task up with the upstream, and the status is checked against these values.": "Renseignez-les quand la réponse les contient : l’ID de tâche est conservé pour retrouver la tâche chez le fournisseur, et le statut est comparé à ces valeurs.",
     "Reading the result": "Lecture du résultat",
     "Result address": "Adresse du résultat",
     "Sent before the task is submitted.": "Envoyée avant l'envoi de la tâche.",

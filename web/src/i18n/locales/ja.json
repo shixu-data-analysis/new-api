@@ -10802,6 +10802,8 @@
     "Queried every {{ms}} ms.": "{{ms}} ミリ秒ごとに照会します。",
     "Query request": "照会リクエスト",
     "Queued values (optional)": "待機中の値（任意）",
+    "Task ID and status (optional)": "タスク ID とステータス（任意）",
+    "Fill them in when the response carries them: the task ID is kept for looking the task up with the upstream, and the status is checked against these values.": "レスポンスに含まれる場合に入力します。タスク ID は上流でタスクを調べるために保存され、ステータスはこれらの値と照合されます。",
     "Reading the result": "結果の読み取り",
     "Result address": "結果のアドレス",
     "Sent before the task is submitted.": "タスク送信の前に送ります。",

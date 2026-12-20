@@ -10802,6 +10802,8 @@
     "Queried every {{ms}} ms.": "每 {{ms}} 毫秒查一次。",
     "Query request": "查询请求",
     "Queued values (optional)": "排队中的状态值（可选）",
+    "Task ID and status (optional)": "任务 ID 与状态（可选）",
+    "Fill them in when the response carries them: the task ID is kept for looking the task up with the upstream, and the status is checked against these values.": "响应中带有时再填写：任务 ID 会被保存，用于在上游查找任务；状态会按这些值核对。",
     "Reading the result": "读取结果",
     "Result address": "结果地址",
     "Sent before the task is submitted.": "提交任务前先发。",

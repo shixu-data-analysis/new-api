@@ -131,6 +131,47 @@ export function ChannelResponseSection(props: {
       onChange={(value) => set({ states: { ...draft.states, [group]: value } })}
     />
   )
+  // The status of an answer and the values of each state: required for a poll, optional for a sync answer.
+  const statusFields = (
+    <>
+      <PathInput
+        label={t('Status path')}
+        help={props.statusPathHelp}
+        error={errorOf('statusPath')}
+        placeholder='data.status'
+        value={draft.statusPath}
+        onChange={(value) => set({ statusPath: value })}
+      />
+      {stateField('succeeded', t('Success values'), 'completed')}
+      {stateField('failed', t('Failure values'), 'failed')}
+      {stateField(
+        'running',
+        t('Generating values'),
+        'processing',
+        polls
+          ? t(
+              'Fill in at least one. A value not listed also counts as in progress, but is recorded as an unrecognized state.'
+            )
+          : undefined
+      )}
+      <Collapsible
+        className='md:col-span-2'
+        defaultOpen={Boolean(
+          draft.states.pending.trim() || errorOf('states.pending')
+        )}
+      >
+        <FoldTrigger>{t('Queued values (optional)')}</FoldTrigger>
+        <CollapsibleContent className='mt-2 max-w-sm'>
+          {stateField(
+            'pending',
+            t('Queued values'),
+            'queued, pending',
+            t('Left empty, they also count as in progress.')
+          )}
+        </CollapsibleContent>
+      </Collapsible>
+    </>
+  )
   const resultPlaceholder = {
     'chat.generate': 'choices[].message.content',
     'video.generate': 'video_url',
@@ -282,42 +323,27 @@ export function ChannelResponseSection(props: {
               'Every query reads the status. Fill in the raw values of the upstream, match their case, and separate several with commas. Once published, tasks already running also use these values for a status their earlier settings do not recognise.'
             )}
           />
-          <PathInput
-            label={t('Status path')}
-            help={props.statusPathHelp}
-            error={errorOf('statusPath')}
-            placeholder='data.status'
-            value={draft.statusPath}
-            onChange={(value) => set({ statusPath: value })}
-          />
-          {stateField('succeeded', t('Success values'), 'completed')}
-          {stateField('failed', t('Failure values'), 'failed')}
-          {stateField(
-            'running',
-            t('Generating values'),
-            'processing',
-            t(
-              'Fill in at least one. A value not listed also counts as in progress, but is recorded as an unrecognized state.'
-            )
-          )}
-          <Collapsible
-            className='md:col-span-2'
-            defaultOpen={Boolean(
-              draft.states.pending.trim() || errorOf('states.pending')
-            )}
-          >
-            <FoldTrigger>{t('Queued values (optional)')}</FoldTrigger>
-            <CollapsibleContent className='mt-2 max-w-sm'>
-              {stateField(
-                'pending',
-                t('Queued values'),
-                'queued, pending',
-                t('Left empty, they also count as in progress.')
-              )}
-            </CollapsibleContent>
-          </Collapsible>
+          {statusFields}
         </>
-      ) : null}
+      ) : (
+        <>
+          <SubHead
+            title={t('Task ID and status (optional)')}
+            note={t(
+              'Fill them in when the response carries them: the task ID is kept for looking the task up with the upstream, and the status is checked against these values.'
+            )}
+          />
+          <PathInput
+            label={t('Task ID path')}
+            help={taskPathHelp}
+            error={errorOf('taskIdPath')}
+            placeholder='data.id'
+            value={draft.taskIdPath}
+            onChange={(value) => set({ taskIdPath: value })}
+          />
+          {statusFields}
+        </>
+      )}
       <SubHead
         title={polls ? t('After the task ends') : t('Reading the result')}
         note={

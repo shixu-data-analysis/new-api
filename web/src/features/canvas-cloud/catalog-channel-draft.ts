@@ -1293,69 +1293,79 @@ export function buildProfile(
     }
   }
   profile.operations = operations
+  // The task ID, status and state values read an answer of any workflow: a poll needs them, and the executor reads them
+  // from a sync answer too, keeping its upstream task ID and checking its status. Keys this form does not edit, such as
+  // map.response.usage, are kept.
   const map = { ...((profile.map ?? {}) as CatalogJson) }
-  if (pollsTask) {
-    const taskIds = toList(draft.taskIdPath).map(pathToPointer)
-    const statuses = toList(draft.statusPath).map(pathToPointer)
-    const before = (map.response ?? {}) as CatalogJson
-    const beforeText = base
-      ? {
-          taskId: pointersAsPaths(before.taskId),
-          status: pointersAsPaths(before.status),
-        }
-      : null
-    if (
-      !beforeText ||
-      beforeText.taskId !== draft.taskIdPath ||
-      beforeText.status !== draft.statusPath
-    ) {
-      map.response = {
-        ...before,
-        taskId: taskIds.length > 1 ? taskIds : taskIds[0],
-        status: statuses.length > 1 ? statuses : statuses[0],
+  const taskIds = toList(draft.taskIdPath).map(pathToPointer)
+  const statuses = toList(draft.statusPath).map(pathToPointer)
+  const before = (map.response ?? {}) as CatalogJson
+  const beforeText = base
+    ? {
+        taskId: pointersAsPaths(before.taskId),
+        status: pointersAsPaths(before.status),
       }
-    }
-    const submitResponse = {
-      ...(toList(draft.submitTaskId).length
-        ? { taskId: toList(draft.submitTaskId).map(pathToPointer) }
+    : null
+  if (
+    !beforeText ||
+    beforeText.taskId !== draft.taskIdPath ||
+    beforeText.status !== draft.statusPath
+  ) {
+    const { taskId: _taskId, status: _status, ...kept } = before
+    map.response = {
+      ...kept,
+      ...(taskIds.length
+        ? { taskId: taskIds.length > 1 ? taskIds : taskIds[0] }
         : {}),
-      ...(toList(draft.submitStatus).length
-        ? { status: toList(draft.submitStatus).map(pathToPointer) }
+      ...(statuses.length
+        ? { status: statuses.length > 1 ? statuses : statuses[0] }
         : {}),
     }
-    const baseSubmit =
-      (before && (map.submitResponse as CatalogJson | undefined)) ?? undefined
-    if (Object.keys(submitResponse).length) {
-      if (
-        !baseSubmit ||
-        pointersAsPaths(baseSubmit.taskId) !== draft.submitTaskId ||
-        pointersAsPaths(baseSubmit.status) !== draft.submitStatus
-      ) {
-        map.submitResponse = submitResponse
-      }
-    } else delete map.submitResponse
-    profile.map = map
-    profile.states = Object.fromEntries(
-      ['pending', 'running', 'succeeded', 'failed']
-        .map((key) => [
-          key,
-          [...new Set(toList(draft.states[key as 'pending']))],
-        ])
-        .filter(
-          ([key, values]) => (values as string[]).length || key !== 'pending'
-        )
-    )
-    if (
-      base &&
-      (base.states as CatalogJson | undefined)?.pending &&
-      !(profile.states as CatalogJson).pending
-    ) {
-      ;(profile.states as CatalogJson).pending = []
-    }
-  } else {
-    delete profile.map
-    delete profile.states
   }
+  if (!Object.keys((map.response ?? {}) as CatalogJson).length) {
+    delete map.response
+  }
+  // Only a poll has a separate submit answer.
+  const submitResponse = {
+    ...(pollsTask && toList(draft.submitTaskId).length
+      ? { taskId: toList(draft.submitTaskId).map(pathToPointer) }
+      : {}),
+    ...(pollsTask && toList(draft.submitStatus).length
+      ? { status: toList(draft.submitStatus).map(pathToPointer) }
+      : {}),
+  }
+  const baseSubmit = map.submitResponse as CatalogJson | undefined
+  if (Object.keys(submitResponse).length) {
+    if (
+      !baseSubmit ||
+      pointersAsPaths(baseSubmit.taskId) !== draft.submitTaskId ||
+      pointersAsPaths(baseSubmit.status) !== draft.submitStatus
+    ) {
+      map.submitResponse = submitResponse
+    }
+  } else delete map.submitResponse
+  if (Object.keys(map).length) profile.map = map
+  else delete profile.map
+  // A poll keeps its running, succeeded and failed groups even when empty (the check asks for them); a sync answer keeps
+  // only the groups it fills in, and no states when it fills in none.
+  const states = Object.fromEntries(
+    ['pending', 'running', 'succeeded', 'failed']
+      .map((key) => [key, [...new Set(toList(draft.states[key as 'pending']))]])
+      .filter(
+        ([key, values]) =>
+          (values as string[]).length || (pollsTask && key !== 'pending')
+      )
+  )
+  if (
+    base &&
+    (base.states as CatalogJson | undefined)?.pending &&
+    !states.pending &&
+    Object.keys(states).length
+  ) {
+    states.pending = []
+  }
+  if (Object.keys(states).length) profile.states = states
+  else delete profile.states
   const advanced = (profile.advanced ??= {}) as CatalogJson
   const request = (advanced.request ??= {}) as CatalogJson
   request.body = requestTemplate(draft.rows, draft.wrap, draft.roleMap)

@@ -10802,6 +10802,8 @@
     "Queried every {{ms}} ms.": "Truy vấn mỗi {{ms}} ms.",
     "Query request": "Yêu cầu truy vấn",
     "Queued values (optional)": "Giá trị đang chờ (tùy chọn)",
+    "Task ID and status (optional)": "ID tác vụ và trạng thái (tùy chọn)",
+    "Fill them in when the response carries them: the task ID is kept for looking the task up with the upstream, and the status is checked against these values.": "Điền khi phản hồi có chúng: ID tác vụ được lưu để tra cứu tác vụ ở nhà cung cấp, còn trạng thái được đối chiếu với các giá trị này.",
     "Reading the result": "Đọc kết quả",
     "Result address": "Địa chỉ kết quả",
     "Sent before the task is submitted.": "Gửi trước khi gửi tác vụ.",
