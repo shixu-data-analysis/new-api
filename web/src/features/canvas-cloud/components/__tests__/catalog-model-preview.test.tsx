@@ -98,7 +98,6 @@ describe('Catalog model preview', () => {
           defaultParams: [],
           referenceLimits: [],
           mediaConstraints: [],
-          profile: [],
         },
       })
       renderPreview([marked])

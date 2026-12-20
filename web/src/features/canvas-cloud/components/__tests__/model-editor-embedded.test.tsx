@@ -38,7 +38,6 @@ vi.mock('../../catalog-edit-api', async (original) => ({
         defaultParams: [],
         referenceLimits: [],
         mediaConstraints: [],
-        profile: [],
       },
     }),
   getCatalogModelVersion: () => new Promise(() => {}),

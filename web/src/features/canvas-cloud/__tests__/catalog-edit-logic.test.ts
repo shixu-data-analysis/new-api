@@ -162,7 +162,6 @@ describe('fields without a form control', () => {
     defaultParams: ['aspectRatio'],
     referenceLimits: [],
     mediaConstraints: [],
-    profile: [],
   }
 
   it('marks unknown fields, not declared options or values the Channel reads', () => {
@@ -194,7 +193,6 @@ describe('fields without a form control, across a plan', () => {
     defaultParams: ['aspectRatio'],
     referenceLimits: [],
     mediaConstraints: [],
-    profile: [],
   }
   const definition = (
     paramSchema: Record<string, unknown>,

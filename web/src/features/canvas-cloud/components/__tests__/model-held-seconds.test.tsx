@@ -16,7 +16,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { render, screen } from '@testing-library/react'
+import { cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 import { describe, expect, it } from 'vitest'
@@ -106,6 +106,53 @@ describe('Held seconds of an audio model without a length', () => {
       })
     )
     expect(screen.queryByLabelText('Held seconds')).toBeNull()
+  })
+})
+
+// SEED-AUDIO-005: paramSchema.holdBasis, what such a model holds by instead of its held seconds.
+describe('Hold basis of an audio model that holds seconds', () => {
+  function videoAudioModel(paramSchema: Record<string, unknown>) {
+    const model = audioModel(paramSchema)
+    model.release.publicInteraction.referenceLimits = { maxVideoReferences: 1 }
+    return model
+  }
+
+  it('writes the reference video switch and the characters per second as one object, and leaves it out once both are cleared', async () => {
+    const user = userEvent.setup()
+    const view = renderParameters(
+      videoAudioModel({ maxBatchSize: 1, heldSeconds: 60 })
+    )
+    const reference = screen.getByRole('switch', {
+      name: 'Hold specs with a reference video by the reference video length',
+    })
+    await user.click(reference)
+    expect(view.schema().holdBasis).toEqual({ referenceVideo: true })
+    const rate = screen.getByLabelText(
+      'Hold by prompt characters: characters per second'
+    )
+    await user.type(rate, '4')
+    expect(view.schema().holdBasis).toEqual({
+      referenceVideo: true,
+      charactersPerSecond: 4,
+    })
+    await user.click(reference)
+    await user.clear(rate)
+    expect(view.schema()).not.toHaveProperty('holdBasis')
+  })
+
+  it('offers the reference video switch only to a model that takes a video, and nothing without held seconds', () => {
+    renderParameters(audioModel({ maxBatchSize: 1, heldSeconds: 60 }))
+    expect(screen.queryByRole('switch')).toBeNull()
+    expect(
+      screen.getByLabelText('Hold by prompt characters: characters per second')
+    ).toBeInTheDocument()
+    cleanup()
+    renderParameters(videoAudioModel({ maxBatchSize: 1 }))
+    expect(
+      screen.queryByLabelText(
+        'Hold by prompt characters: characters per second'
+      )
+    ).toBeNull()
   })
 })
 

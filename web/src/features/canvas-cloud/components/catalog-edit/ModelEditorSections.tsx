@@ -12,6 +12,8 @@ import {
   compareQualities,
 } from '@pixmiao/model-catalog/display-rules'
 import {
+  HOLD_RULE_MAX_CHARACTERS_PER_SECOND,
+  pricedByReferenceVideo,
   REQUEST_VALIDATOR_MEDIA_CONSTRAINT_FIELDS,
   toolOperation,
 } from '@pixmiao/model-catalog/request-validator'
@@ -927,21 +929,65 @@ export function ModelParametersSection(props: SectionProps) {
       })
     } else if (cap === 'audio.generate') {
       // A model whose upstream decides the length holds these seconds and settles by the seconds billed (SEED-AUDIO-003).
+      // holdBasis is what it holds by instead, which those seconds back up when it cannot be read (SEED-AUDIO-005); it is
+      // written whole, and left out once both of its fields are cleared.
+      const holdBasis = (schema.holdBasis ?? {}) as Record<string, unknown>
+      const setHoldBasis = (
+        key: 'referenceVideo' | 'charactersPerSecond',
+        value: unknown
+      ) => {
+        const next = { ...holdBasis, [key]: value }
+        if (value === undefined) delete next[key]
+        set(
+          ['paramSchema', 'holdBasis'],
+          Object.keys(next).length ? next : undefined
+        )
+      }
+      const holds =
+        schema.heldSeconds !== undefined || schema.holdBasis !== undefined
       rows.push({
         key: 'heldSeconds',
         name: t('Length'),
         sentTo: '',
         body: (
-          <NumberField
-            label={t('Held seconds')}
-            help={t(
-              'Only for a model whose API service decides the length and bills the seconds it made: the hold covers this many seconds, and the task settles by the seconds billed. Leave it empty otherwise.'
-            )}
-            value={schema.heldSeconds}
-            error={errorAt('paramSchema', 'heldSeconds')}
-            was={was(['paramSchema', 'heldSeconds'])}
-            onChange={(next) => set(['paramSchema', 'heldSeconds'], next)}
-          />
+          <>
+            <NumberField
+              label={t('Held seconds')}
+              help={t(
+                'Only for a model whose API service decides the length and bills the seconds it made: the hold covers this many seconds, and the task settles by the seconds billed. Leave it empty otherwise.'
+              )}
+              value={schema.heldSeconds}
+              error={errorAt('paramSchema', 'heldSeconds')}
+              was={was(['paramSchema', 'heldSeconds'])}
+              onChange={(next) => set(['paramSchema', 'heldSeconds'], next)}
+            />
+            {holds &&
+            (pricedByReferenceVideo(interaction) ||
+              holdBasis.referenceVideo !== undefined) ? (
+              <SwitchField
+                label={t(
+                  'Hold specs with a reference video by the reference video length'
+                )}
+                checked={holdBasis.referenceVideo === true}
+                onChange={(next) =>
+                  setHoldBasis('referenceVideo', next ? true : undefined)
+                }
+              />
+            ) : null}
+            {holds ? (
+              <NumberField
+                label={t('Hold by prompt characters: characters per second')}
+                help={t(
+                  'Holds the prompt characters ÷ this number, in seconds, except the specs held by the reference video; leave it empty to hold the seconds above. Above 0 and at most {{max}}, with one decimal at most.',
+                  { max: HOLD_RULE_MAX_CHARACTERS_PER_SECOND }
+                )}
+                value={holdBasis.charactersPerSecond}
+                error={errorAt('paramSchema', 'holdBasis')}
+                was={was(['paramSchema', 'holdBasis'])}
+                onChange={(next) => setHoldBasis('charactersPerSecond', next)}
+              />
+            ) : null}
+          </>
         ),
       })
     }

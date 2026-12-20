@@ -104,11 +104,7 @@ export interface CatalogEditorOptions {
     assetRetentionSeconds: number
   }
   supportedFields: Record<
-    | 'paramSchema'
-    | 'defaultParams'
-    | 'referenceLimits'
-    | 'mediaConstraints'
-    | 'profile',
+    'paramSchema' | 'defaultParams' | 'referenceLimits' | 'mediaConstraints',
     string[]
   >
 }
