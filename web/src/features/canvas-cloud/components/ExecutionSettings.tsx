@@ -1565,7 +1565,7 @@ function CredentialGroupSection(props: {
                 }
                 help={withDuration(
                   t(
-                    'No submission starts later than the execution deadline less this time, so the upstream can finish what it accepts. Empty follows the default; a synchronous interface then keeps its synchronous wait.'
+                    'No submission starts later than the execution deadline less this time, so the upstream can finish what it accepts. Empty follows the default; a synchronous interface computes it from its synchronous wait instead.'
                   ),
                   form.watch('submitReserveMs') ?? props.data.submitReserveMs,
                   t,

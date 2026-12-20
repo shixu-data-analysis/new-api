@@ -100,7 +100,6 @@ export interface CatalogEditorOptions {
   defaults: {
     pollIntervalMs: number
     maxMultipartBytes: number
-    syncRequestTimeoutMs: number
     assetRetentionSeconds: number
   }
   supportedFields: Record<

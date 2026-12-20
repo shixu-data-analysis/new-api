@@ -1260,11 +1260,11 @@ describe('execution settings', () => {
     const explanations = [
       [
         'Request timeout (milliseconds)',
-        'The maximum wait for one request to an asynchronous provider or one result download.',
+        'The maximum wait for one request to an asynchronous interface or one result download.',
       ],
       [
         'Synchronous interface wait (milliseconds)',
-        'A synchronous provider answers only after the whole generation: the maximum wait for that request and its result download. That is 10 minutes.',
+        'A synchronous interface answers only after the whole generation: the maximum wait for that request and its result download. That is 10 minutes.',
       ],
       [
         'Stream no-data timeout (milliseconds)',
@@ -2744,6 +2744,26 @@ describe('execution settings', () => {
       )
     })
 
+    it('shows the result retrieval wait default Cloud sends', async () => {
+      const base = await mocks.getCanvasCredentialGroupExecution()
+      mocks.getCanvasCredentialGroupExecution.mockResolvedValueOnce({
+        ...base,
+        group: {
+          ...base.group,
+          defaults: {
+            ...base.group.defaults,
+            outputRetrievalDeadlineMs: 50400000,
+          },
+        },
+      })
+      mount({ view: 'credentialGroup', credentialGroupId })
+      const wait = await screen.findByLabelText(
+        'Maximum result retrieval wait (milliseconds)'
+      )
+      expect(wait).toHaveAttribute('placeholder', 'Default 50400000')
+      expect(wait).toHaveAccessibleDescription(/14 hours/)
+    })
+
     // A synchronous upstream waits its own field, apart from the request timeout (SEED-AUDIO-005, 2026-12-21 confirmed).
     it('edits the synchronous wait apart from the request timeout and restores both to the defaults Cloud sends', async () => {
       const base = await mocks.getCanvasCredentialGroupExecution()
@@ -2764,10 +2784,10 @@ describe('execution settings', () => {
       expect(sync).toHaveValue(600000)
       expect(request).toHaveValue(180000)
       expect(sync).toHaveAccessibleDescription(
-        'A synchronous provider answers only after the whole generation: the maximum wait for that request and its result download. That is 10 minutes.'
+        'A synchronous interface answers only after the whole generation: the maximum wait for that request and its result download. That is 10 minutes.'
       )
       expect(request).toHaveAccessibleDescription(
-        'The maximum wait for one request to an asynchronous provider or one result download. That is 3 minutes.'
+        'The maximum wait for one request to an asynchronous interface or one result download. That is 3 minutes.'
       )
       fireEvent.change(sync, { target: { value: '0' } })
       fireEvent.click(

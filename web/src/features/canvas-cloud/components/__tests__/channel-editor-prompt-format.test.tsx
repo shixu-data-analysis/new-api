@@ -34,7 +34,6 @@ vi.mock('../../catalog-edit-api', async (original) => ({
       defaults: {
         pollIntervalMs: 1000,
         maxMultipartBytes: 1000,
-        syncRequestTimeoutMs: 1000,
         assetRetentionSeconds: 1000,
       },
       supportedFields: {
