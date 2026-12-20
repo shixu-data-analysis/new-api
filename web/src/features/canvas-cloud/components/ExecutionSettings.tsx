@@ -162,7 +162,7 @@ const globalSchema = z
 const channelSchema = z
   .object({
     requestTimeoutMs: integer(0, 604_800_000),
-    syncRequestTimeoutMs: integer(1_000, 604_800_000),
+    syncRequestTimeoutMs: integer(1, 604_800_000),
     streamIdleTimeoutMs: integer(1_000, 604_800_000),
     // Empty: the group follows the global default and the field is not saved.
     pollIntervalMs: integer(1_000, 3_600_000).optional(),

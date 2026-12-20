@@ -2769,12 +2769,12 @@ describe('execution settings', () => {
       expect(request).toHaveAccessibleDescription(
         'The maximum wait for one request to an asynchronous provider or one result download. That is 3 minutes.'
       )
-      fireEvent.change(sync, { target: { value: '999' } })
+      fireEvent.change(sync, { target: { value: '0' } })
       fireEvent.click(
         screen.getAllByRole('button', { name: 'Review publication' })[0]
       )
       expect(
-        await screen.findByText('Too small: expected number to be >=1000')
+        await screen.findByText('Too small: expected number to be >=1')
       ).toBeVisible()
       expect(mocks.publishCanvasExecutionPolicy).not.toHaveBeenCalled()
       fireEvent.click(
