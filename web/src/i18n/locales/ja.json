@@ -10831,6 +10831,7 @@
     "an image": "画像",
     "error path {{path}}": "エラーパス {{path}}",
     "matches no state value, so it stays in progress": "どの状態値にも一致しないため、進行中のままになります",
+    "matches no state value; the results decide the outcome": "どの状態値にも一致しないため、結果で成否を判断します",
     "material ID path {{path}}": "素材 ID パス {{path}}",
     "not filled in yet": "未入力",
     "parameter name": "パラメーター名",

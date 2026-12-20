@@ -10831,6 +10831,7 @@
     "an image": "an image",
     "error path {{path}}": "error path {{path}}",
     "matches no state value, so it stays in progress": "matches no state value, so it stays in progress",
+    "matches no state value; the results decide the outcome": "matches no state value; the results decide the outcome",
     "material ID path {{path}}": "material ID path {{path}}",
     "not filled in yet": "not filled in yet",
     "parameter name": "parameter name",

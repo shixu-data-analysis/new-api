@@ -10831,6 +10831,7 @@
     "an image": "une image",
     "error path {{path}}": "chemin d'erreur {{path}}",
     "matches no state value, so it stays in progress": "ne correspond à aucune valeur d'état, donc reste en cours",
+    "matches no state value; the results decide the outcome": "ne correspond à aucune valeur d'état ; les résultats décident de l'issue",
     "material ID path {{path}}": "chemin de l'ID du média {{path}}",
     "not filled in yet": "pas encore saisi",
     "parameter name": "nom du paramètre",

@@ -289,7 +289,10 @@ function ResponseCheck(props: {
     let shown = asText(reading.found[0])
     if (reading.what === 'result' && strings.length) shown = strings.join(', ')
     if (reading.what === 'status') {
-      shown = `${shown} → ${reading.state ? stateNames[reading.state] : t('matches no state value, so it stays in progress')}`
+      const unmatched = props.polls
+        ? t('matches no state value, so it stays in progress')
+        : t('matches no state value; the results decide the outcome')
+      shown = `${shown} → ${reading.state ? stateNames[reading.state] : unmatched}`
     }
     return t('{{value}} (from {{path}})', { value: shown, path: reading.path })
   }

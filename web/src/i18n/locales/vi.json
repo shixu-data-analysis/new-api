@@ -10831,6 +10831,7 @@
     "an image": "một hình ảnh",
     "error path {{path}}": "đường dẫn lỗi {{path}}",
     "matches no state value, so it stays in progress": "không khớp giá trị trạng thái nào nên vẫn là đang xử lý",
+    "matches no state value; the results decide the outcome": "không khớp giá trị trạng thái nào; kết quả quyết định thành công hay thất bại",
     "material ID path {{path}}": "đường dẫn ID tư liệu {{path}}",
     "not filled in yet": "chưa điền",
     "parameter name": "tên tham số",

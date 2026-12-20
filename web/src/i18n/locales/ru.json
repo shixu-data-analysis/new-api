@@ -10831,6 +10831,7 @@
     "an image": "изображение",
     "error path {{path}}": "путь ошибки {{path}}",
     "matches no state value, so it stays in progress": "не совпадает ни с одним значением статуса, поэтому остаётся «в процессе»",
+    "matches no state value; the results decide the outcome": "не совпадает ни с одним значением статуса; исход определяется результатами",
     "material ID path {{path}}": "путь ID материала {{path}}",
     "not filled in yet": "ещё не заполнено",
     "parameter name": "имя параметра",

@@ -1325,25 +1325,27 @@ export function buildProfile(
   if (!Object.keys((map.response ?? {}) as CatalogJson).length) {
     delete map.response
   }
-  // Only a poll has a separate submit answer.
-  const submitResponse = {
-    ...(pollsTask && toList(draft.submitTaskId).length
-      ? { taskId: toList(draft.submitTaskId).map(pathToPointer) }
-      : {}),
-    ...(pollsTask && toList(draft.submitStatus).length
-      ? { status: toList(draft.submitStatus).map(pathToPointer) }
-      : {}),
-  }
-  const baseSubmit = map.submitResponse as CatalogJson | undefined
-  if (Object.keys(submitResponse).length) {
-    if (
-      !baseSubmit ||
-      pointersAsPaths(baseSubmit.taskId) !== draft.submitTaskId ||
-      pointersAsPaths(baseSubmit.status) !== draft.submitStatus
-    ) {
-      map.submitResponse = submitResponse
+  // Only a poll's form edits a separate submit answer; a sync Profile keeps the one it has, which the executor reads first.
+  if (pollsTask) {
+    const submitResponse = {
+      ...(toList(draft.submitTaskId).length
+        ? { taskId: toList(draft.submitTaskId).map(pathToPointer) }
+        : {}),
+      ...(toList(draft.submitStatus).length
+        ? { status: toList(draft.submitStatus).map(pathToPointer) }
+        : {}),
     }
-  } else delete map.submitResponse
+    const baseSubmit = map.submitResponse as CatalogJson | undefined
+    if (Object.keys(submitResponse).length) {
+      if (
+        !baseSubmit ||
+        pointersAsPaths(baseSubmit.taskId) !== draft.submitTaskId ||
+        pointersAsPaths(baseSubmit.status) !== draft.submitStatus
+      ) {
+        map.submitResponse = submitResponse
+      }
+    } else delete map.submitResponse
+  }
   if (Object.keys(map).length) profile.map = map
   else delete profile.map
   // A poll keeps its running, succeeded and failed groups even when empty (the check asks for them); a sync answer keeps
@@ -1984,6 +1986,13 @@ export function channelIssues(
     if (!toList(draft.taskIdPath).length) {
       issues.push({ path: 'taskIdPath', key: 'Enter the task ID path' })
     }
+  }
+  // A poll needs the status and its states. A sync answer may leave them out, but Cloud takes states only whole: once a
+  // status path or any state value is filled in, the status path and the running, succeeded and failed groups are needed.
+  const fillsStatus =
+    toList(draft.statusPath).length > 0 ||
+    Object.values(draft.states).some((values) => toList(values).length)
+  if (draft.workflow !== 'sync' || fillsStatus) {
     if (!toList(draft.statusPath).length) {
       issues.push({ path: 'statusPath', key: 'Enter the status path' })
     }

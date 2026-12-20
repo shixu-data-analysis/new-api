@@ -375,11 +375,12 @@ export function readResponseSample(
   const byPointer = (
     what: 'taskId' | 'status',
     candidate: unknown,
-    usable: (found: unknown) => boolean
+    usable: (found: unknown) => boolean,
+    required = true
   ): ResponseReading => {
     const tried = pathList(candidate).map(shownPath)
     const match = pointerMatch(response, candidate)
-    if (!match) return { what, found: [], tried, bad: true }
+    if (!match) return { what, found: [], tried, bad: required }
     return {
       what,
       found: [match.value],
@@ -400,13 +401,15 @@ export function readResponseSample(
     ]
   }
   const readings: ResponseReading[] = []
-  // A sync answer's task ID is kept for looking the task up with the upstream when the Profile maps one.
+  // A sync answer's task ID is kept for looking the task up with the upstream when the Profile maps one; an answer
+  // without one still lands its results.
   if (!polls && operationTaskIdMapping(profile, 'submit') !== undefined) {
     readings.push(
       byPointer(
         'taskId',
         operationTaskIdMapping(profile, 'submit'),
-        (found) => typeof found === 'string'
+        (found) => typeof found === 'string',
+        false
       )
     )
   }
@@ -415,7 +418,8 @@ export function readResponseSample(
     const status = byPointer(
       'status',
       dotted(profile, 'map.response.status'),
-      () => true
+      () => true,
+      polls
     )
     if (status.found.length) {
       const states = (profile.states ?? {}) as CatalogJson
@@ -423,7 +427,9 @@ export function readResponseSample(
         TASK_STATES.find((group) =>
           pathList(states[group]).includes(String(status.found[0]))
         ) ?? null
-      status.bad = status.state === null
+      // A poll keeps querying a status that matches no state; a sync answer is judged by its results, and the executor
+      // only records the status.
+      status.bad = polls && status.state === null
     }
     readings.push(status)
   }

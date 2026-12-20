@@ -10831,6 +10831,7 @@
     "an image": "圖片",
     "error path {{path}}": "錯誤路徑 {{path}}",
     "matches no state value, so it stays in progress": "未匹配任何狀態，會一直當作進行中",
+    "matches no state value; the results decide the outcome": "未匹配任何狀態，依結果判斷成敗",
     "material ID path {{path}}": "素材 ID 路徑 {{path}}",
     "not filled in yet": "還沒有填寫",
     "parameter name": "參數名",

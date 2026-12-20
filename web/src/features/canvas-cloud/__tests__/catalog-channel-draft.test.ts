@@ -655,21 +655,39 @@ describe('Channel form', () => {
     expect(built.states).toEqual(profile.states)
     draft.taskIdPath = 'data.id'
     draft.statusPath = ''
-    draft.states = {
-      pending: '',
-      running: '',
-      succeeded: 'completed',
-      failed: '',
-    }
+    draft.states = { pending: '', running: '', succeeded: '', failed: '' }
     const edited = buildProfile(draft, profile, 'x')
     expect(edited.map).toEqual({
       response: { taskId: '/data/id', usage: '/usage' },
     })
-    // A stored queued group stays, emptied, as for a poll.
-    expect(edited.states).toEqual({ pending: [], succeeded: ['completed'] })
-    expect(channelIssues(draft).map((issue) => issue.path)).not.toContain(
-      'statusPath'
+    expect(edited.states).toBeUndefined()
+    const paths = (issues: ReturnType<typeof channelIssues>) =>
+      issues.map((issue) => issue.path)
+    expect(paths(channelIssues(draft))).not.toContain('statusPath')
+  })
+
+  // Cloud takes states only whole (bundle.ts): a sync answer that fills in any of them needs the status and all three groups.
+  it('asks a sync answer that fills in some state values for the status path and the other groups', () => {
+    const { profile, contract } = catalogChannel('whatstoken-gpt-image')
+    const draft = channelDraftFrom(profile, contract)
+    draft.states = { ...draft.states, succeeded: 'completed' }
+    const issues = channelIssues(draft).map((issue) => issue.path)
+    expect(issues).toEqual(
+      expect.arrayContaining(['statusPath', 'states.running', 'states.failed'])
     )
+    expect(issues).not.toContain('states.succeeded')
+    expect(issues).not.toContain('taskIdPath')
+  })
+
+  it("leaves a sync Profile's own submit answer mapping as it is", () => {
+    const { profile, contract } = catalogChannel('whatstoken-gpt-image')
+    profile.map = { submitResponse: { taskId: ['/job/id'] } }
+    const built = buildProfile(
+      channelDraftFrom(profile, contract),
+      profile,
+      'x'
+    )
+    expect(built.map).toEqual(profile.map)
   })
 
   it('writes no mapping or states for a sync answer that fills in none', () => {

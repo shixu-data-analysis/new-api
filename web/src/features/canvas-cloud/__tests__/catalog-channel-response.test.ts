@@ -83,6 +83,30 @@ describe('answers of a task', () => {
   })
 
   // hfsyapi.video: the submit answer holds the ID at /id, the query answer at /data/id.
+  // The executor keeps a sync answer without a task ID as null and records a status that matches no state.
+  it('does not mark a sync answer without a task ID or with an unknown status', () => {
+    const sync = profileOf({
+      ...videoTask(),
+      workflow: 'sync',
+      poll: { method: 'GET', path: '', taskIdIn: 'path', taskIdName: '' },
+    })
+    const readings = readResponseSample(
+      sync,
+      '{"data":{"status":"processing","video_url":"https://example.com/a.mp4"}}',
+      'query'
+    )
+    expect(
+      readings
+        .filter(({ what }) => what !== 'error')
+        .map(({ what, bad }) => [what, bad])
+    ).toEqual([
+      ['taskId', false],
+      ['status', false],
+      ['result', false],
+    ])
+    expect(readings[1].state).toBeNull()
+  })
+
   it('reads the task ID of a submit answer only, by the submit mapping', () => {
     const draft = videoTask()
     draft.submitTaskId = 'id'
