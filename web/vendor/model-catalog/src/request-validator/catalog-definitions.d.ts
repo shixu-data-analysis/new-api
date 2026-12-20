@@ -34,7 +34,6 @@ export declare function pollBodyIssue(value: unknown, location?: string): string
 /** The first problem of the `businessCode` of a Profile's `advanced.response`, streaming included, or undefined when it is valid or absent. */
 export declare function businessCodeIssue(response: unknown, responseLocation?: string): string | undefined;
 export declare function responsePathsIssue(response: unknown, responseLocation?: string): string | undefined;
-export declare const COMPANION_OUTPUT_KINDS: readonly ("video" | "audio")[];
 export type SubmitRetry = { maxRetries: number; delayMs: number; when: { anyBusinessCode?: true; businessCodes?: Array<string | number>; httpStatuses?: number[] } };
 /** The inclusive ranges of `submitRetry.maxRetries` and `submitRetry.delayMs`. */
 export declare const SUBMIT_RETRY_LIMITS: Readonly<{ maxRetries: [number, number]; delayMs: [number, number] }>;

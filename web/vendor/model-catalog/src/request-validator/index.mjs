@@ -653,6 +653,17 @@ export function catalogHoldRule(interaction, referenceVideo) {
 }
 
 /**
+ * The hold rule a request's priced specification holds by (SEED-AUDIO-005): the rule published on its price, else the
+ * Catalog's (catalogHoldRule) for the specification its billing parameters name; undefined for a model that holds no
+ * seconds. Cloud's Quote and the canvases' estimates choose the rule here.
+ */
+export function specificationHoldRule(interaction, parameters, publishedRule) {
+  const value = object(interaction);
+  if (heldSeconds(value.paramSchema) === undefined) return undefined;
+  return publishedRule ?? catalogHoldRule(value, object(parameters)[REFERENCE_VIDEO_BILLING_PARAMETER] === true);
+}
+
+/**
  * The problem of a hold rule an administrator sets on a priced specification (`referenceVideo`: the one with a reference
  * video), or undefined: a known basis, whole seconds from 1 to HOLD_RULE_MAX_SECONDS, `charactersPerSecond` (a number
  * above 0 up to HOLD_RULE_MAX_CHARACTERS_PER_SECOND, one decimal at most) exactly with PROMPT_CHARACTERS, and
@@ -673,7 +684,8 @@ export function holdRuleIssue(rule, referenceVideo) {
   return undefined;
 }
 
-function charactersPerSecondAccepts(value) {
+/** Whether a hold rule's characters per second are above 0, at most HOLD_RULE_MAX_CHARACTERS_PER_SECOND, one decimal at most. */
+export function charactersPerSecondAccepts(value) {
   return typeof value === "number" && Number.isFinite(value) && value > 0 && value <= HOLD_RULE_MAX_CHARACTERS_PER_SECOND && Math.round(value * 10) === value * 10;
 }
 

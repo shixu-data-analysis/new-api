@@ -1,5 +1,5 @@
 /** Catalog definition rules shared by the repository check and Cloud. */
-import { collapsePromptWhitespaceIssue, rewriteFramePromptReferencesIssue, MAX_INPUT_TIERS, CONVERSATION_PROTOCOLS, conversationProtocolOf, defaultParamsIssues, ADAPTIVE_ASPECT_RATIO, PARAM_RULE_MODES, PARAM_RULE_SET_FIELDS, paramSchemaVariants, offeredAspectRatios, credentialHeaderName, declaresDuration, idempotencyHeaderIssue, imageTokenEstimateIssue, isAspectRatio, isPromptReferenceFormat, profileStatesIssue, responsePathSegments, RESPONSE_PATHS_MAX, videoTokenEstimateIssue, VIDEO_ESTIMATE_METHODS, IMAGE_OUTPUT_ESTIMATE_METHODS, IMAGE_REFERENCE_ESTIMATE_METHODS, PROMPT_TOKENIZERS, REQUEST_VALIDATOR_DURATION_FIELDS, REQUEST_VALIDATOR_MEDIA_CONSTRAINT_FIELDS, REQUEST_VALIDATOR_OPTION_FIELDS, REQUEST_VALIDATOR_OPTION_TYPES, REQUEST_VALIDATOR_OPTION_VALUE_FIELDS, REQUEST_VALIDATOR_PARAM_SCHEMA_FIELDS, REQUEST_VALIDATOR_REFERENCE_LIMIT_FIELDS, TOKEN_USAGE_CATEGORIES, videoQualityShortEdge, toolOperation, TOOL_OPERATIONS, heldSeconds, holdRuleIssue, pricedByReferenceVideo, promptIssues, modelTakesMedia, OPTION_LABEL_MAX_LENGTH, TEXT_OPTION_MAX_LENGTH, optionLabelAccepts, textOptionAccepts, textOptionMaxLengthAccepts, numberOptionAccepts, numberOptionRangeIssue, audioSlotsIssue, audioSlotsOf, mappedMediaRole, HINT_MAX_LENGTH, hintAccepts, MEDIA_FORMATS, canonicalMediaFormat } from "./index.mjs";
+import { collapsePromptWhitespaceIssue, rewriteFramePromptReferencesIssue, MAX_INPUT_TIERS, CONVERSATION_PROTOCOLS, conversationProtocolOf, defaultParamsIssues, ADAPTIVE_ASPECT_RATIO, PARAM_RULE_MODES, PARAM_RULE_SET_FIELDS, paramSchemaVariants, offeredAspectRatios, credentialHeaderName, declaresDuration, idempotencyHeaderIssue, imageTokenEstimateIssue, isAspectRatio, isPromptReferenceFormat, profileStatesIssue, responsePathSegments, RESPONSE_PATHS_MAX, videoTokenEstimateIssue, VIDEO_ESTIMATE_METHODS, IMAGE_OUTPUT_ESTIMATE_METHODS, IMAGE_REFERENCE_ESTIMATE_METHODS, PROMPT_TOKENIZERS, REQUEST_VALIDATOR_DURATION_FIELDS, REQUEST_VALIDATOR_MEDIA_CONSTRAINT_FIELDS, REQUEST_VALIDATOR_OPTION_FIELDS, REQUEST_VALIDATOR_OPTION_TYPES, REQUEST_VALIDATOR_OPTION_VALUE_FIELDS, REQUEST_VALIDATOR_PARAM_SCHEMA_FIELDS, REQUEST_VALIDATOR_REFERENCE_LIMIT_FIELDS, TOKEN_USAGE_CATEGORIES, videoQualityShortEdge, toolOperation, TOOL_OPERATIONS, heldSeconds, charactersPerSecondAccepts, HOLD_RULE_MAX_CHARACTERS_PER_SECOND, pricedByReferenceVideo, promptIssues, modelTakesMedia, OPTION_LABEL_MAX_LENGTH, TEXT_OPTION_MAX_LENGTH, optionLabelAccepts, textOptionAccepts, textOptionMaxLengthAccepts, numberOptionAccepts, numberOptionRangeIssue, audioSlotsIssue, audioSlotsOf, mappedMediaRole, HINT_MAX_LENGTH, hintAccepts, MEDIA_FORMATS, canonicalMediaFormat } from "./index.mjs";
 
 const ID = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
 const PROFILE_ID = /^[a-z0-9]+(?:[.-][a-z0-9]+)*$/;
@@ -798,10 +798,7 @@ function validateHoldBasis(schema, location) {
   exactKeys(basis, ["referenceVideo", "charactersPerSecond"], location);
   if (Object.keys(basis).length === 0) fail(`${location} must set referenceVideo or charactersPerSecond`);
   if (basis.referenceVideo !== undefined && basis.referenceVideo !== true) fail(`${location}.referenceVideo must be true when set`);
-  if (basis.charactersPerSecond !== undefined) {
-    const issue = holdRuleIssue({ basis: "PROMPT_CHARACTERS", seconds: 1, charactersPerSecond: basis.charactersPerSecond }, false);
-    if (issue) fail(`${location}.charactersPerSecond must be above 0 and at most 50, with one decimal at most`);
-  }
+  if (basis.charactersPerSecond !== undefined && !charactersPerSecondAccepts(basis.charactersPerSecond)) fail(`${location}.charactersPerSecond must be above 0 and at most ${HOLD_RULE_MAX_CHARACTERS_PER_SECOND}, with one decimal at most`);
   if (schema.heldSeconds === undefined) fail(`${location} needs paramSchema.heldSeconds, which a hold rule holds when its basis cannot be read`);
 }
 
@@ -1474,13 +1471,14 @@ export function responsePathsIssue(response, responseLocation = "advanced.respon
 }
 
 /** The media kinds a result may carry beside its own (SEED-AUDIO-005). */
-export const COMPANION_OUTPUT_KINDS = Object.freeze(["video", "audio"]);
+const COMPANION_OUTPUT_KINDS = Object.freeze(["video", "audio"]);
 
 /**
  * The problem of a Profile's `companionOutputPaths` (named `location`), or undefined (also when absent): where the
  * response holds media of another kind that comes with the result, one path per kind (`video`, `audio`), such as the
  * video a Seed Audio generation with a reference video returns with its sound laid on it. The Executor stores each beside
- * the result; a companion never changes the result's status or billing.
+ * the result and retrieves it like the result: one that cannot be stored fails the position as the result would. It
+ * never changes the billing.
  */
 function companionOutputPathsIssue(value, location) {
   if (value === undefined) return undefined;
