@@ -15,7 +15,7 @@ import type { CanvasModelPricingDetail } from '../types'
 type PricingScope = CanvasModelPricingDetail['pricingScopes'][number]
 type Translate = (key: string, options?: Record<string, unknown>) => string
 
-// What a rule holds, in words: the Catalog's rule beside "Catalog default", and the summary of a spec.
+// What a rule holds, in words: inside the "follow the catalog" choice, and in the summary of a spec.
 export function holdRuleText(rule: HoldRule, t: Translate): string {
   if (rule.basis === 'REFERENCE_VIDEO') {
     return t('The reference video length; {{seconds}} s when it is unknown', {
@@ -28,7 +28,15 @@ export function holdRuleText(rule: HoldRule, t: Translate): string {
       { rate: rule.charactersPerSecond, seconds: rule.seconds }
     )
   }
-  return t('{{seconds}} s', { seconds: rule.seconds })
+  return t('Fixed {{seconds}} s', { seconds: rule.seconds })
+}
+
+/** The choice of holding by the Catalog entry, named with what that entry holds. */
+export function catalogChoiceText(scope: PricingScope, t: Translate): string {
+  if (!scope.catalogHoldRule) return t('Follow the catalog')
+  return t('Follow the catalog ({{rule}})', {
+    rule: holdRuleText(scope.catalogHoldRule, t),
+  })
 }
 
 /** The confirmation's lines for the specs whose hold rule changes: "published → new". */
@@ -40,13 +48,8 @@ export function holdRuleChangeLines(
   return scopes.flatMap((scope) => {
     const next = changes[scope.parameterCombinationId]
     if (next === undefined) return []
-    const text = (rule: HoldRule | null | undefined) => {
-      if (rule) return holdRuleText(rule, t)
-      if (!scope.catalogHoldRule) return t('Catalog default')
-      return t('Catalog default: {{rule}}', {
-        rule: holdRuleText(scope.catalogHoldRule, t),
-      })
-    }
+    const text = (rule: HoldRule | null | undefined) =>
+      rule ? holdRuleText(rule, t) : catalogChoiceText(scope, t)
     return [
       {
         label: pricingSpecName(scope.parameters, t),

@@ -9880,6 +9880,7 @@
     "Boxes use a marked image by default. Turn on coordinates only when the model documents bbox support.": "По умолчанию рамки используют размеченное изображение. Включайте координаты, только если документация модели указывает поддержку bbox.",
     "By resolution": "По разрешению",
     "Call method": "Способ вызова",
+    "Submitting the request": "Отправка запроса",
     "Call the upstream for real": "Реально вызвать вышестоящий сервис",
     "Call the upstream for real?": "Реально вызвать вышестоящий сервис?",
     "Camera angle": "Ракурс",
@@ -10429,6 +10430,7 @@
     "Generated from the form": "Создано из формы",
     "How the upstream is called, and where the submit request goes.": "Как вызывается поставщик и куда идёт запрос на отправку.",
     "How to create": "Способ создания",
+    "Where to start": "С чего начать",
     "How user materials reach the upstream; choose from the upstream documents.": "Как материалы пользователя передаются поставщику; выбирайте по его документации.",
     "If you leave, these changes are not kept.": "Если уйти, эти изменения не сохранятся.",
     "Integer": "Целое",
@@ -11659,7 +11661,8 @@
     "Companion audio path": "Путь к сопутствующей аудиодорожке",
     "Only for an upstream that returns a file of the other media kind with the result, such as the video a sound was laid under or the audio track of a dub; it is stored beside the result, comes free and never changes billing.": "Только для сервиса, который вместе с результатом возвращает файл другого типа, например видео с наложенным звуком или аудиодорожку дубляжа; он сохраняется рядом с результатом, бесплатно и никогда не меняет оплату.",
     "A separation model returns no companion files; clear the companion path of its interface configuration": "Модель разделения не возвращает сопутствующих файлов; очистите путь к сопутствующему файлу в её конфигурации интерфейса",
-    "Catalog default": "По умолчанию из каталога",
+    "Follow the catalog": "Как в каталоге",
+    "Follow the catalog ({{rule}})": "Как в каталоге ({{rule}})",
     "Fixed seconds": "Фиксированные секунды",
     "Reference video length": "Длительность референсного видео",
     "Prompt characters": "Символы промпта",
@@ -11675,7 +11678,7 @@
     "Fix the hold rules marked in red first": "Сначала исправьте правила резерва, отмеченные красным",
     "{{summary}}; hold rules changed": "{{summary}}; правила резерва изменены",
     "Hold rules changed": "Правила резерва изменены",
-    "Catalog default: {{rule}}": "По умолчанию из каталога: {{rule}}",
+    "Fixed {{seconds}} s": "Фиксированно {{seconds}} с",
     "Hold rule: {{spec}}": "Правило резерва: {{spec}}"
   }
 }

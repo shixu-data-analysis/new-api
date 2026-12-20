@@ -9880,6 +9880,7 @@
     "Boxes use a marked image by default. Turn on coordinates only when the model documents bbox support.": "ボックスは既定でマーク画像を使います。モデルの文書に bbox 対応と明記されている場合のみ座標を有効にしてください。",
     "By resolution": "解像度別",
     "Call method": "呼び出し方式",
+    "Submitting the request": "リクエストの送信",
     "Call the upstream for real": "上流を実際に呼び出す",
     "Call the upstream for real?": "上流を実際に呼び出しますか？",
     "Camera angle": "アングル",
@@ -10429,6 +10430,7 @@
     "Generated from the form": "フォームから生成",
     "How the upstream is called, and where the submit request goes.": "上流の呼び出し方と、送信要求の送り先です。",
     "How to create": "作成方法",
+    "Where to start": "作成の出発点",
     "How user materials reach the upstream; choose from the upstream documents.": "ユーザーの素材を上流へ渡す方法です。上流の文書に従って選びます。",
     "If you leave, these changes are not kept.": "移動すると、今回の変更は保持されません。",
     "Integer": "整数",
@@ -11659,7 +11661,8 @@
     "Companion audio path": "付随音声トラックのパス",
     "Only for an upstream that returns a file of the other media kind with the result, such as the video a sound was laid under or the audio track of a dub; it is stored beside the result, comes free and never changes billing.": "結果と一緒に別の種類のファイルを返す上流専用です。例：音を付けた動画、吹き替えの音声トラック。結果と一緒に保存され、追加料金はなく、課金も変わりません。",
     "A separation model returns no companion files; clear the companion path of its interface configuration": "分離モデルは付随ファイルを返しません。インターフェース設定の付随ファイルのパスを空にしてください",
-    "Catalog default": "モデルカタログの既定",
+    "Follow the catalog": "モデルカタログに従う",
+    "Follow the catalog ({{rule}})": "モデルカタログに従う（{{rule}}）",
     "Fixed seconds": "固定秒数",
     "Reference video length": "参照動画の長さ",
     "Prompt characters": "プロンプトの文字数",
@@ -11675,7 +11678,7 @@
     "Fix the hold rules marked in red first": "先に赤く表示された仮押さえルールを修正してください",
     "{{summary}}; hold rules changed": "{{summary}}；仮押さえルールを変更しました",
     "Hold rules changed": "仮押さえルールを変更しました",
-    "Catalog default: {{rule}}": "モデルカタログの既定：{{rule}}",
+    "Fixed {{seconds}} s": "固定 {{seconds}} 秒",
     "Hold rule: {{spec}}": "仮押さえルール：{{spec}}"
   }
 }

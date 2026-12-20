@@ -1088,7 +1088,7 @@ function LoadedChannelEditor(props: {
             <div className='grid min-w-0 gap-4'>
               {!isEdit ? (
                 <EditSection
-                  title={t('How to create')}
+                  title={t('Where to start')}
                   description={t(
                     'Copy the closest Channel configuration and change only what differs; it is usually the fastest.'
                   )}
@@ -1448,7 +1448,7 @@ function LoadedChannelEditor(props: {
               {ready ? (
                 <>
                   <EditSection
-                    title={t('Call method')}
+                    title={t('Submitting the request')}
                     description={t(
                       'How the upstream is called, and where the submit request goes.'
                     )}

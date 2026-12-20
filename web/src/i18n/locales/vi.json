@@ -9880,6 +9880,7 @@
     "Boxes use a marked image by default. Turn on coordinates only when the model documents bbox support.": "Khung mặc định dùng ảnh đánh dấu. Chỉ bật tọa độ khi tài liệu mô hình ghi rõ hỗ trợ bbox.",
     "By resolution": "Theo độ phân giải",
     "Call method": "Cách gọi",
+    "Submitting the request": "Gửi yêu cầu",
     "Call the upstream for real": "Gọi thật lên thượng nguồn",
     "Call the upstream for real?": "Gọi thật lên thượng nguồn?",
     "Camera angle": "Góc máy",
@@ -10429,6 +10430,7 @@
     "Generated from the form": "Tạo từ biểu mẫu",
     "How the upstream is called, and where the submit request goes.": "Cách gọi thượng nguồn và nơi nhận yêu cầu gửi.",
     "How to create": "Cách tạo",
+    "Where to start": "Bắt đầu từ đâu",
     "How user materials reach the upstream; choose from the upstream documents.": "Cách đưa tư liệu của người dùng đến thượng nguồn; chọn theo tài liệu của thượng nguồn.",
     "If you leave, these changes are not kept.": "Nếu rời đi, các thay đổi này sẽ không được giữ.",
     "Integer": "Số nguyên",
@@ -11659,7 +11661,8 @@
     "Companion audio path": "Đường dẫn rãnh âm thanh kèm theo",
     "Only for an upstream that returns a file of the other media kind with the result, such as the video a sound was laid under or the audio track of a dub; it is stored beside the result, comes free and never changes billing.": "Chỉ dành cho dịch vụ trả về kèm kết quả một tệp thuộc loại phương tiện khác, như video đã ghép âm thanh hoặc rãnh âm thanh lồng tiếng; tệp được lưu cùng kết quả, miễn phí và không bao giờ thay đổi cách tính phí.",
     "A separation model returns no companion files; clear the companion path of its interface configuration": "Mô hình tách rãnh không trả về tệp kèm theo; hãy xóa đường dẫn tệp kèm theo trong cấu hình giao diện của nó",
-    "Catalog default": "Mặc định của danh mục",
+    "Follow the catalog": "Theo danh mục mô hình",
+    "Follow the catalog ({{rule}})": "Theo danh mục mô hình ({{rule}})",
     "Fixed seconds": "Số giây cố định",
     "Reference video length": "Độ dài video tham chiếu",
     "Prompt characters": "Số ký tự của prompt",
@@ -11675,7 +11678,7 @@
     "Fix the hold rules marked in red first": "Hãy sửa các quy tắc tạm giữ được đánh dấu đỏ trước",
     "{{summary}}; hold rules changed": "{{summary}}; đã thay đổi quy tắc tạm giữ",
     "Hold rules changed": "Đã thay đổi quy tắc tạm giữ",
-    "Catalog default: {{rule}}": "Mặc định của danh mục: {{rule}}",
+    "Fixed {{seconds}} s": "Cố định {{seconds}} giây",
     "Hold rule: {{spec}}": "Quy tắc tạm giữ: {{spec}}"
   }
 }

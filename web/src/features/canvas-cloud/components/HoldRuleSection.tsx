@@ -28,12 +28,11 @@ import {
 import { pricingSpecName } from '../pricing-scope-label'
 import type { CanvasModelPricingDetail } from '../types'
 import { CanvasLocalizedSelectValue } from './CanvasLocalizedSelectValue'
-import { holdRuleText } from './hold-rule-text'
+import { catalogChoiceText } from './hold-rule-text'
 
 type PricingScope = CanvasModelPricingDetail['pricingScopes'][number]
 
-const CHOICE_KEYS: Record<HoldRuleChoice, string> = {
-  CATALOG: 'Catalog default',
+const CHOICE_KEYS: Record<Exclude<HoldRuleChoice, 'CATALOG'>, string> = {
   FIXED: 'Fixed seconds',
   REFERENCE_VIDEO: 'Reference video length',
   PROMPT_CHARACTERS: 'Prompt characters',
@@ -110,6 +109,11 @@ function HoldRuleRow(props: {
     .join(t('; '))
   const set = (change: Partial<HoldRuleDraft>) =>
     props.onChange({ ...props.draft, ...change, touched: true })
+  const choiceText = (choice: HoldRuleChoice) =>
+    choice === 'CATALOG'
+      ? catalogChoiceText(props.scope, t)
+      : t(CHOICE_KEYS[choice])
+  const catalog = props.draft.choice === 'CATALOG'
   const secondsLabel =
     props.draft.choice === 'FIXED'
       ? t('Held seconds')
@@ -119,7 +123,8 @@ function HoldRuleRow(props: {
       <span id={`${id}-name`} className='font-medium md:pb-2'>
         {name}
       </span>
-      <div className='grid gap-1'>
+      {/* The Catalog choice names its rule and has no inputs, so it takes their columns too. */}
+      <div className={catalog ? 'grid gap-1 md:col-span-3' : 'grid gap-1'}>
         <Label htmlFor={`${id}-basis`}>{t('Hold by')}</Label>
         <Select
           value={props.draft.choice}
@@ -134,25 +139,19 @@ function HoldRuleRow(props: {
           >
             <CanvasLocalizedSelectValue
               value={props.draft.choice}
-              displayValue={t(CHOICE_KEYS[props.draft.choice])}
+              displayValue={choiceText(props.draft.choice)}
             />
           </SelectTrigger>
           <SelectContent>
             {holdRuleChoices(props.scope).map((choice) => (
               <SelectItem key={choice} value={choice}>
-                {t(CHOICE_KEYS[choice])}
+                {choiceText(choice)}
               </SelectItem>
             ))}
           </SelectContent>
         </Select>
       </div>
-      {props.draft.choice === 'CATALOG' ? (
-        <p className='text-muted-foreground md:col-span-2 md:pb-2'>
-          {props.scope.catalogHoldRule
-            ? holdRuleText(props.scope.catalogHoldRule, t)
-            : null}
-        </p>
-      ) : (
+      {catalog ? null : (
         <>
           <div className='grid gap-1'>
             <Label htmlFor={`${id}-seconds`}>{secondsLabel}</Label>

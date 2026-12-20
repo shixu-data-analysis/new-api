@@ -9880,6 +9880,7 @@
     "Boxes use a marked image by default. Turn on coordinates only when the model documents bbox support.": "Les cadres utilisent par défaut une image annotée. Activez les coordonnées seulement si la documentation du modèle indique la prise en charge de bbox.",
     "By resolution": "Par résolution",
     "Call method": "Mode d'appel",
+    "Submitting the request": "Envoi de la requête",
     "Call the upstream for real": "Appeler réellement l'amont",
     "Call the upstream for real?": "Appeler réellement l'amont ?",
     "Camera angle": "Angle de caméra",
@@ -10429,6 +10430,7 @@
     "Generated from the form": "Généré depuis le formulaire",
     "How the upstream is called, and where the submit request goes.": "Comment l'amont est appelé et où va la requête d'envoi.",
     "How to create": "Mode de création",
+    "Where to start": "Point de départ",
     "How user materials reach the upstream; choose from the upstream documents.": "Comment les médias de l'utilisateur parviennent à l'amont ; choisissez selon sa documentation.",
     "If you leave, these changes are not kept.": "Si vous partez, ces modifications ne sont pas conservées.",
     "Integer": "Entier",
@@ -11659,7 +11661,8 @@
     "Companion audio path": "Chemin de la piste audio jointe",
     "Only for an upstream that returns a file of the other media kind with the result, such as the video a sound was laid under or the audio track of a dub; it is stored beside the result, comes free and never changes billing.": "Uniquement pour un service amont qui renvoie avec le résultat un fichier d’un autre type de média, comme la vidéo sur laquelle un son a été posé ou la piste audio d’un doublage ; il est conservé avec le résultat, sans frais, et ne change jamais la facturation.",
     "A separation model returns no companion files; clear the companion path of its interface configuration": "Un modèle de séparation ne renvoie aucun fichier joint ; videz le chemin du fichier joint de sa configuration d’interface",
-    "Catalog default": "Valeur par défaut du catalogue",
+    "Follow the catalog": "Suivre le catalogue",
+    "Follow the catalog ({{rule}})": "Suivre le catalogue ({{rule}})",
     "Fixed seconds": "Secondes fixes",
     "Reference video length": "Durée de la vidéo de référence",
     "Prompt characters": "Caractères de l’invite",
@@ -11675,7 +11678,7 @@
     "Fix the hold rules marked in red first": "Corrigez d’abord les règles de retenue signalées en rouge",
     "{{summary}}; hold rules changed": "{{summary}} ; règles de retenue modifiées",
     "Hold rules changed": "Règles de retenue modifiées",
-    "Catalog default: {{rule}}": "Valeur par défaut du catalogue : {{rule}}",
+    "Fixed {{seconds}} s": "{{seconds}} s fixes",
     "Hold rule: {{spec}}": "Règle de retenue : {{spec}}"
   }
 }

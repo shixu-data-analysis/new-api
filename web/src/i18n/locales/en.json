@@ -9879,6 +9879,7 @@
     "Boxes use a marked image by default. Turn on coordinates only when the model documents bbox support.": "Boxes use a marked image by default. Turn on coordinates only when the model documents bbox support.",
     "By resolution": "By resolution",
     "Call method": "Call method",
+    "Submitting the request": "Submitting the request",
     "Call the upstream for real": "Call the upstream for real",
     "Call the upstream for real?": "Call the upstream for real?",
     "Camera angle": "Camera angle",
@@ -10388,6 +10389,7 @@
     "Generated from the form": "Generated from the form",
     "How the upstream is called, and where the submit request goes.": "How the upstream is called, and where the submit request goes.",
     "How to create": "How to create",
+    "Where to start": "Where to start",
     "How user materials reach the upstream; choose from the upstream documents.": "How user materials reach the upstream; choose from the upstream documents.",
     "Integer": "Integer",
     "Integer (as it is)": "Integer (as it is)",
@@ -11659,7 +11661,8 @@
     "Companion audio path": "Companion audio path",
     "Only for an upstream that returns a file of the other media kind with the result, such as the video a sound was laid under or the audio track of a dub; it is stored beside the result, comes free and never changes billing.": "Only for an upstream that returns a file of the other media kind with the result, such as the video a sound was laid under or the audio track of a dub; it is stored beside the result, comes free and never changes billing.",
     "A separation model returns no companion files; clear the companion path of its interface configuration": "A separation model returns no companion files; clear the companion path of its interface configuration",
-    "Catalog default": "Catalog default",
+    "Follow the catalog": "Follow the catalog",
+    "Follow the catalog ({{rule}})": "Follow the catalog ({{rule}})",
     "Fixed seconds": "Fixed seconds",
     "Reference video length": "Reference video length",
     "Prompt characters": "Prompt characters",
@@ -11675,7 +11678,7 @@
     "Fix the hold rules marked in red first": "Fix the hold rules marked in red first",
     "{{summary}}; hold rules changed": "{{summary}}; hold rules changed",
     "Hold rules changed": "Hold rules changed",
-    "Catalog default: {{rule}}": "Catalog default: {{rule}}",
+    "Fixed {{seconds}} s": "Fixed {{seconds}} s",
     "Hold rule: {{spec}}": "Hold rule: {{spec}}"
   }
 }

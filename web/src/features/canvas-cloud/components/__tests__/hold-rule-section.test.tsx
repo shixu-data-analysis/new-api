@@ -48,14 +48,13 @@ function Harness(props: { attempted?: boolean }) {
 }
 
 describe('hold rule section (SEED-AUDIO-005)', () => {
-  it('shows the Catalog rule of a spec that holds by its Catalog entry, without inputs', () => {
+  it('names the Catalog rule in the choice of a spec that holds by its Catalog entry, without inputs', () => {
     render(<Harness />)
-    expect(
-      screen.getByRole('combobox', { name: 'Hold by' })
-    ).toHaveAccessibleDescription('With reference video')
-    expect(
-      screen.getByText('The reference video length; 60 s when it is unknown')
-    ).toBeInTheDocument()
+    const choice = screen.getByRole('combobox', { name: 'Hold by' })
+    expect(choice).toHaveAccessibleDescription('With reference video')
+    expect(choice).toHaveTextContent(
+      'Follow the catalog (The reference video length; 60 s when it is unknown)'
+    )
     expect(screen.queryByLabelText('Held seconds')).toBeNull()
   })
 
@@ -65,7 +64,11 @@ describe('hold rule section (SEED-AUDIO-005)', () => {
     await user.click(screen.getByRole('combobox', { name: 'Hold by' }))
     expect(
       screen.getAllByRole('option').map((option) => option.textContent)
-    ).toEqual(['Catalog default', 'Reference video length', 'Fixed seconds'])
+    ).toEqual([
+      'Follow the catalog (The reference video length; 60 s when it is unknown)',
+      'Reference video length',
+      'Fixed seconds',
+    ])
   })
 
   it('marks seconds out of range once edited and keeps the typed value in the draft', async () => {
