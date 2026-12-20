@@ -126,9 +126,11 @@ export declare const HOLD_RULE_MAX_SECONDS: number;
 export declare const HOLD_RULE_MAX_CHARACTERS_PER_SECOND: number;
 /** The Catalog's hold rule for a specification (referenceVideo: the one with a reference video) of a model that holds seconds; undefined for any other model. */
 export declare function catalogHoldRule(interaction: unknown, referenceVideo: boolean): HoldRule | undefined;
-/** The problem of an administrator's hold rule for a specification, or undefined. */
+/** The hold rule a priced specification holds by: the one published on its price, else the Catalog's; undefined for a model that holds no seconds. */
 export declare function specificationHoldRule(interaction: unknown, parameters: unknown, publishedRule?: HoldRule | null): HoldRule | undefined;
+/** The problem of an administrator's hold rule for a specification, or undefined. */
 export declare function holdRuleIssue(rule: unknown, referenceVideo: boolean): string | undefined;
+/** Whether a hold rule's characters per second are above 0, at most HOLD_RULE_MAX_CHARACTERS_PER_SECOND, one decimal at most. */
 export declare function charactersPerSecondAccepts(value: unknown): value is number;
 /** What a request holds under a hold rule: the seconds and the basis read (FIXED when the rule's basis cannot be read), with the prompt's characters for PROMPT_CHARACTERS. */
 export type RequestHold = { seconds: number; basis: "FIXED" | "REFERENCE_VIDEO" } | { seconds: number; basis: "PROMPT_CHARACTERS"; characters: number };
