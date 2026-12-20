@@ -303,9 +303,23 @@ beforeEach(async () => {
       configured: {},
       effective: {
         requestTimeoutMs: 0,
+        syncRequestTimeoutMs: 600000,
         streamIdleTimeoutMs: 300000,
         pollIntervalMs: 15000,
         deadlineMs: 14400000,
+        unknownReleaseMs: 600000,
+        submitReserveMs: 600000,
+        requestConcurrency: 16,
+        asyncInFlightLimit: 30,
+        downloadRetryStatusCodes: [429, 500, 502, 503, 504],
+      },
+      defaults: {
+        requestTimeoutMs: 120000,
+        syncRequestTimeoutMs: 600000,
+        streamIdleTimeoutMs: 300000,
+        pollIntervalMs: 20000,
+        deadlineMs: 14400000,
+        outputRetrievalDeadlineMs: 43200000,
         unknownReleaseMs: 600000,
         submitReserveMs: 600000,
         requestConcurrency: 16,
@@ -1246,7 +1260,11 @@ describe('execution settings', () => {
     const explanations = [
       [
         'Request timeout (milliseconds)',
-        'The maximum wait for one non-streaming provider request or result download.',
+        'The maximum wait for one request to an asynchronous provider or one result download.',
+      ],
+      [
+        'Synchronous interface wait (milliseconds)',
+        'A synchronous provider answers only after the whole generation: the maximum wait for that request and its result download. That is 10 minutes.',
       ],
       [
         'Stream no-data timeout (milliseconds)',
@@ -1322,7 +1340,12 @@ describe('execution settings', () => {
     expect(
       screen.getByLabelText('请求超时（毫秒）')
     ).toHaveAccessibleDescription(
-      '单次非流式服务商请求及结果下载的最长等待时间。'
+      '异步接口单次服务商请求或结果下载的最长等待时间。'
+    )
+    expect(
+      screen.getByLabelText('同步接口等待时间（毫秒）')
+    ).toHaveAccessibleDescription(
+      '同步接口要等整个生成完成才返回：这次请求及其结果下载的最长等待时间。即 10 分钟。'
     )
     expect(
       screen.getByLabelText('最长处理时间（毫秒）')
@@ -2718,6 +2741,58 @@ describe('execution settings', () => {
           mocks.publishCanvasExecutionPolicy.mock.calls[0]?.[0].config
             .outputRetrievalDeadlineMs
         ).toBe(43200000)
+      )
+    })
+
+    // A synchronous upstream waits its own field, apart from the request timeout (SEED-AUDIO-005, 2026-12-21 confirmed).
+    it('edits the synchronous wait apart from the request timeout and restores both to the defaults Cloud sends', async () => {
+      const base = await mocks.getCanvasCredentialGroupExecution()
+      mocks.getCanvasCredentialGroupExecution.mockResolvedValueOnce({
+        ...base,
+        group: {
+          ...base.group,
+          configured: { requestTimeoutMs: 180000 },
+          effective: { ...base.group.effective, requestTimeoutMs: 180000 },
+          defaults: { ...base.group.defaults, syncRequestTimeoutMs: 700000 },
+        },
+      })
+      mount({ view: 'credentialGroup', credentialGroupId })
+      const sync = await screen.findByLabelText(
+        'Synchronous interface wait (milliseconds)'
+      )
+      const request = screen.getByLabelText('Request timeout (milliseconds)')
+      expect(sync).toHaveValue(600000)
+      expect(request).toHaveValue(180000)
+      expect(sync).toHaveAccessibleDescription(
+        'A synchronous provider answers only after the whole generation: the maximum wait for that request and its result download. That is 10 minutes.'
+      )
+      expect(request).toHaveAccessibleDescription(
+        'The maximum wait for one request to an asynchronous provider or one result download. That is 3 minutes.'
+      )
+      fireEvent.change(sync, { target: { value: '999' } })
+      fireEvent.click(
+        screen.getAllByRole('button', { name: 'Review publication' })[0]
+      )
+      expect(
+        await screen.findByText('Too small: expected number to be >=1000')
+      ).toBeVisible()
+      expect(mocks.publishCanvasExecutionPolicy).not.toHaveBeenCalled()
+      fireEvent.click(
+        screen.getAllByRole('button', { name: 'Restore defaults' })[0]
+      )
+      expect(sync).toHaveValue(700000)
+      expect(request).toHaveValue(120000)
+      fireEvent.change(sync, { target: { value: '900000' } })
+      fireEvent.click(
+        screen.getAllByRole('button', { name: 'Review publication' })[0]
+      )
+      const dialog = await screen.findByRole('alertdialog')
+      expect(dialog).toHaveTextContent('180000 → Default')
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Publish' }))
+      await waitFor(() =>
+        expect(
+          mocks.publishCanvasExecutionPolicy.mock.calls[0]?.[0].config
+        ).toEqual({ syncRequestTimeoutMs: 900000 })
       )
     })
 

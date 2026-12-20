@@ -110,7 +110,7 @@ import { ModelIdentityTooltip } from './ModelIdentityTooltip'
 import { PricingActionConfirmation } from './PricingActionConfirmation'
 
 // The API Key group fields left empty to follow their default: the poll interval and the download retry status codes follow
-// the global default, the submit reserve Cloud's (a synchronous upstream's is its request timeout), the result retrieval
+// the global default, the submit reserve Cloud's (a synchronous upstream's is its synchronous wait), the result retrieval
 // deadline Cloud's 12 hours or the group's longer execution deadline.
 const followDefaultFields = [
   'pollIntervalMs',
@@ -118,21 +118,16 @@ const followDefaultFields = [
   'outputRetrievalDeadlineMs',
   'downloadRetryStatusCodes',
 ] as const
-// Cloud's defaults of an API Key group, shown in the form by "Restore defaults"; the other fields are emptied.
-const credentialGroupDefaults: Omit<
-  ChannelExecutionConfig,
-  (typeof followDefaultFields)[number]
-> = {
-  requestTimeoutMs: 120_000,
-  streamIdleTimeoutMs: 300_000,
-  deadlineMs: 14_400_000,
-  unknownReleaseMs: 600_000,
-  requestConcurrency: 16,
-  asyncInFlightLimit: 30,
-}
-
-// Cloud's result retrieval deadline of a group that sets none, unless its execution deadline is longer.
-const defaultOutputRetrievalDeadlineMs = 43_200_000
+// The fields "Restore defaults" sets to Cloud's defaults; the fields that follow a default are emptied.
+const restoredDefaultFields = [
+  'requestTimeoutMs',
+  'syncRequestTimeoutMs',
+  'streamIdleTimeoutMs',
+  'deadlineMs',
+  'unknownReleaseMs',
+  'requestConcurrency',
+  'asyncInFlightLimit',
+] as const
 
 const executorModeLabelKeys: Record<string, string> = {
   MOCK: 'Mock mode',
@@ -167,6 +162,7 @@ const globalSchema = z
 const channelSchema = z
   .object({
     requestTimeoutMs: integer(0, 604_800_000),
+    syncRequestTimeoutMs: integer(1_000, 604_800_000),
     streamIdleTimeoutMs: integer(1_000, 604_800_000),
     // Empty: the group follows the global default and the field is not saved.
     pollIntervalMs: integer(1_000, 3_600_000).optional(),
@@ -868,6 +864,7 @@ export function ExecutionSettings(
             <CredentialGroupSection
               data={group.data.group.effective}
               configured={group.data.group.configured}
+              defaults={group.data.group.defaults}
               globalDefaultPollIntervalMs={
                 group.data.global.effective.defaultPollIntervalMs
               }
@@ -1357,6 +1354,7 @@ function WaitingAreaUsage(props: { area: ExecutionInstance['waitingArea'] }) {
 function CredentialGroupSection(props: {
   data: ChannelExecutionConfig
   configured: Partial<ChannelExecutionConfig>
+  defaults: Required<ChannelExecutionConfig>
   globalDefaultPollIntervalMs: number
   globalDefaultDownloadRetryStatusCodes: number[]
   models: PollIntervalModel[]
@@ -1399,8 +1397,7 @@ function CredentialGroupSection(props: {
     restored &&
     ((followDefaultFields as readonly string[]).includes(name)
       ? value === undefined
-      : value ===
-        credentialGroupDefaults[name as keyof typeof credentialGroupDefaults])
+      : value === props.defaults[name as keyof ChannelExecutionConfig])
   useEffect(() => {
     onDirtyChange(form.formState.isDirty)
   }, [form.formState.isDirty, onDirtyChange])
@@ -1507,6 +1504,7 @@ function CredentialGroupSection(props: {
         {(
           [
             'requestTimeoutMs',
+            'syncRequestTimeoutMs',
             'streamIdleTimeoutMs',
             'pollIntervalMs',
             'deadlineMs',
@@ -1567,7 +1565,7 @@ function CredentialGroupSection(props: {
                 }
                 help={withDuration(
                   t(
-                    'No submission starts later than the execution deadline less this time, so the upstream can finish what it accepts. Empty follows the default; a synchronous interface then keeps its request timeout.'
+                    'No submission starts later than the execution deadline less this time, so the upstream can finish what it accepts. Empty follows the default; a synchronous interface then keeps its synchronous wait.'
                   ),
                   form.watch('submitReserveMs') ?? props.data.submitReserveMs,
                   t,
@@ -1578,7 +1576,7 @@ function CredentialGroupSection(props: {
           }
           if (name === 'outputRetrievalDeadlineMs') {
             const retrievalDeadlineDefault = Math.max(
-              defaultOutputRetrievalDeadlineMs,
+              props.defaults.outputRetrievalDeadlineMs,
               form.watch('deadlineMs')
             )
             return (
@@ -1636,9 +1634,18 @@ function CredentialGroupSection(props: {
           if (name === 'requestTimeoutMs') {
             help = withDuration(
               t(
-                'The maximum wait for one non-streaming upstream request or result download.'
+                'The maximum wait for one request to an asynchronous upstream or one result download.'
               ),
               form.watch('requestTimeoutMs'),
+              t,
+              durationLocale
+            )
+          } else if (name === 'syncRequestTimeoutMs') {
+            help = withDuration(
+              t(
+                'A synchronous upstream returns only after the whole generation: the maximum wait for that request and its result download.'
+              ),
+              form.watch('syncRequestTimeoutMs'),
               t,
               durationLocale
             )
@@ -1763,10 +1770,8 @@ function CredentialGroupSection(props: {
           disabled={props.pending}
           onClick={() => {
             // Only the form changes; the defaults take effect when the reviewed publication is confirmed.
-            for (const [name, value] of Object.entries(
-              credentialGroupDefaults
-            )) {
-              form.setValue(name as keyof ChannelForm, value, {
+            for (const name of restoredDefaultFields) {
+              form.setValue(name, props.defaults[name], {
                 shouldDirty: true,
                 shouldValidate: true,
               })

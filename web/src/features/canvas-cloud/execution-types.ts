@@ -33,7 +33,10 @@ export interface GlobalExecutionConfig {
 }
 
 export interface ChannelExecutionConfig {
+  /** One request to an asynchronous upstream (submission, query) or one result download. */
   requestTimeoutMs: number
+  /** A synchronous upstream's request, held for the whole generation, and its result downloads. */
+  syncRequestTimeoutMs: number
   streamIdleTimeoutMs: number
   pollIntervalMs: number
   deadlineMs: number
@@ -135,7 +138,10 @@ export type GlobalPolicy = PolicyResolution<
 export type ChannelPolicy = PolicyResolution<
   Partial<ChannelExecutionConfig>,
   ChannelExecutionConfig
->
+> & {
+  /** Cloud's value of each field for a group that sets none. */
+  defaults: Required<ChannelExecutionConfig>
+}
 export type ErrorPolicy = PolicyResolution<
   { rules?: ErrorRule[]; showSafeErrorDetailsToCustomer?: boolean },
   { rules: ErrorRule[]; showSafeErrorDetailsToCustomer: boolean }
