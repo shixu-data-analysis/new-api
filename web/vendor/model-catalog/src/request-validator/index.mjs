@@ -1,5 +1,5 @@
 /** Catalog-driven request validation shared by browser and server runtimes. */
-export const REQUEST_VALIDATOR_VERSION = "1.33.0";
+export const REQUEST_VALIDATOR_VERSION = "1.34.0";
 export const REQUEST_VALIDATOR_VECTORS_SHA256 = "75affc0400b6f7b1fd4e447e46ba8e524c311edf870af818beeb563da98923e9";
 
 export const CatalogRequestIssueCode = Object.freeze({
@@ -625,6 +625,80 @@ export function pricedByReferenceVideo(interaction) {
 export function referenceBillingParameters(interaction, videoReferences) {
   if (!pricedByReferenceVideo(interaction)) return {};
   return { [REFERENCE_VIDEO_BILLING_PARAMETER]: Number(videoReferences) > 0 };
+}
+
+/** What a hold is computed from (SEED-AUDIO-005): fixed seconds, the reference videos' length, or the prompt's characters. */
+export const HOLD_BASES = Object.freeze(["FIXED", "REFERENCE_VIDEO", "PROMPT_CHARACTERS"]);
+/** The longest hold a rule may fix, in seconds: one hour. */
+export const HOLD_RULE_MAX_SECONDS = 3600;
+/** The fastest speech a characters rule may assume, in characters per second. */
+export const HOLD_RULE_MAX_CHARACTERS_PER_SECOND = 50;
+
+/**
+ * The hold rule the Catalog gives a priced specification of a model that holds seconds (heldSeconds), or undefined for
+ * any other model (SEED-AUDIO-005). `referenceVideo` names the specification with a reference video of a model priced by
+ * it (pricedByReferenceVideo). paramSchema.holdBasis chooses: `referenceVideo` holds the video's length on that
+ * specification, `charactersPerSecond` the prompt's characters over it on the others; else the declared seconds. The
+ * seconds are always heldSeconds, also what a rule holds when its basis cannot be read. Administrators may replace the
+ * rule of a specification in its price (holdRuleIssue).
+ */
+export function catalogHoldRule(interaction, referenceVideo) {
+  const value = object(interaction);
+  const seconds = heldSeconds(value.paramSchema);
+  if (seconds === undefined) return undefined;
+  const basis = object(object(value.paramSchema).holdBasis);
+  if (referenceVideo && basis.referenceVideo === true && pricedByReferenceVideo(value)) return { basis: "REFERENCE_VIDEO", seconds };
+  if (!referenceVideo && charactersPerSecondAccepts(basis.charactersPerSecond)) return { basis: "PROMPT_CHARACTERS", seconds, charactersPerSecond: basis.charactersPerSecond };
+  return { basis: "FIXED", seconds };
+}
+
+/**
+ * The problem of a hold rule an administrator sets on a priced specification (`referenceVideo`: the one with a reference
+ * video), or undefined: a known basis, whole seconds from 1 to HOLD_RULE_MAX_SECONDS, `charactersPerSecond` (a number
+ * above 0 up to HOLD_RULE_MAX_CHARACTERS_PER_SECOND, one decimal at most) exactly with PROMPT_CHARACTERS, and
+ * REFERENCE_VIDEO only on the specification with a reference video. A specification without one has no video to read,
+ * and one with a video bills its seconds, so it never holds by the prompt.
+ */
+export function holdRuleIssue(rule, referenceVideo) {
+  const value = rule && typeof rule === "object" && !Array.isArray(rule) ? rule : undefined;
+  if (!value) return "The hold rule must be an object";
+  const extra = Object.keys(value).filter((key) => !["basis", "seconds", "charactersPerSecond"].includes(key));
+  if (extra.length) return `The hold rule has unsupported fields: ${extra.join(", ")}`;
+  if (!HOLD_BASES.includes(value.basis)) return `The hold rule basis must be one of ${HOLD_BASES.join(", ")}`;
+  if (!Number.isSafeInteger(value.seconds) || value.seconds < 1 || value.seconds > HOLD_RULE_MAX_SECONDS) return `The hold rule seconds must be a whole number from 1 to ${HOLD_RULE_MAX_SECONDS}`;
+  if (value.basis === "PROMPT_CHARACTERS" && !charactersPerSecondAccepts(value.charactersPerSecond)) return `The hold rule charactersPerSecond must be above 0 and at most ${HOLD_RULE_MAX_CHARACTERS_PER_SECOND}, with one decimal at most`;
+  if (value.basis !== "PROMPT_CHARACTERS" && value.charactersPerSecond !== undefined) return "Only a PROMPT_CHARACTERS hold rule sets charactersPerSecond";
+  if (value.basis === "REFERENCE_VIDEO" && !referenceVideo) return "Only the specification with a reference video holds by its length";
+  if (value.basis === "PROMPT_CHARACTERS" && referenceVideo) return "The specification with a reference video holds by the video or fixed seconds";
+  return undefined;
+}
+
+function charactersPerSecondAccepts(value) {
+  return typeof value === "number" && Number.isFinite(value) && value > 0 && value <= HOLD_RULE_MAX_CHARACTERS_PER_SECOND && Math.round(value * 10) === value * 10;
+}
+
+/**
+ * The seconds a request holds under a hold rule (SEED-AUDIO-005). REFERENCE_VIDEO: the reference videos' measured lengths
+ * (0.1 s steps, as a toolbar source's) added up and rounded up to whole seconds, at least 1; PROMPT_CHARACTERS: the
+ * prompt's characters (billedCharacters) over the rule's characters per second, rounded up, at least 1; FIXED, and a basis
+ * that cannot be read (no video, a video of unknown length, no prompt): the rule's seconds. Cloud's Quote and the
+ * canvases' estimate read this one rule.
+ */
+export function requestHeldSeconds(rule, input = {}) {
+  const value = object(rule);
+  const seconds = value.seconds;
+  if (value.basis === "REFERENCE_VIDEO") {
+    const durations = Array.isArray(input.videoDurationsMs) ? input.videoDurationsMs : [];
+    const measured = durations.map(toolSourceMeasuredSeconds);
+    if (measured.length === 0 || measured.some((entry) => entry === undefined)) return seconds;
+    return Math.max(1, Math.ceil(Math.round(measured.reduce((sum, entry) => sum + entry, 0) * 10) / 10));
+  }
+  if (value.basis === "PROMPT_CHARACTERS") {
+    const characters = billedCharacters(input.prompt);
+    if (characters === 0) return seconds;
+    return Math.max(1, Math.ceil((characters * 10) / Math.round(value.charactersPerSecond * 10)));
+  }
+  return seconds;
 }
 
 /** The most paths one response path list of a Profile holds (`outputPaths`, `errorPaths`, `billedSecondsPaths`). */

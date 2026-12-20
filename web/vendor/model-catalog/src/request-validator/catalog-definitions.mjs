@@ -1,5 +1,5 @@
 /** Catalog definition rules shared by the repository check and Cloud. */
-import { collapsePromptWhitespaceIssue, rewriteFramePromptReferencesIssue, MAX_INPUT_TIERS, CONVERSATION_PROTOCOLS, conversationProtocolOf, defaultParamsIssues, ADAPTIVE_ASPECT_RATIO, PARAM_RULE_MODES, PARAM_RULE_SET_FIELDS, paramSchemaVariants, offeredAspectRatios, credentialHeaderName, declaresDuration, idempotencyHeaderIssue, imageTokenEstimateIssue, isAspectRatio, isPromptReferenceFormat, profileStatesIssue, responsePathSegments, RESPONSE_PATHS_MAX, videoTokenEstimateIssue, VIDEO_ESTIMATE_METHODS, IMAGE_OUTPUT_ESTIMATE_METHODS, IMAGE_REFERENCE_ESTIMATE_METHODS, PROMPT_TOKENIZERS, REQUEST_VALIDATOR_DURATION_FIELDS, REQUEST_VALIDATOR_MEDIA_CONSTRAINT_FIELDS, REQUEST_VALIDATOR_OPTION_FIELDS, REQUEST_VALIDATOR_OPTION_TYPES, REQUEST_VALIDATOR_OPTION_VALUE_FIELDS, REQUEST_VALIDATOR_PARAM_SCHEMA_FIELDS, REQUEST_VALIDATOR_REFERENCE_LIMIT_FIELDS, TOKEN_USAGE_CATEGORIES, videoQualityShortEdge, toolOperation, TOOL_OPERATIONS, heldSeconds, pricedByReferenceVideo, promptIssues, modelTakesMedia, OPTION_LABEL_MAX_LENGTH, TEXT_OPTION_MAX_LENGTH, optionLabelAccepts, textOptionAccepts, textOptionMaxLengthAccepts, numberOptionAccepts, numberOptionRangeIssue, audioSlotsIssue, audioSlotsOf, mappedMediaRole, HINT_MAX_LENGTH, hintAccepts, MEDIA_FORMATS, canonicalMediaFormat } from "./index.mjs";
+import { collapsePromptWhitespaceIssue, rewriteFramePromptReferencesIssue, MAX_INPUT_TIERS, CONVERSATION_PROTOCOLS, conversationProtocolOf, defaultParamsIssues, ADAPTIVE_ASPECT_RATIO, PARAM_RULE_MODES, PARAM_RULE_SET_FIELDS, paramSchemaVariants, offeredAspectRatios, credentialHeaderName, declaresDuration, idempotencyHeaderIssue, imageTokenEstimateIssue, isAspectRatio, isPromptReferenceFormat, profileStatesIssue, responsePathSegments, RESPONSE_PATHS_MAX, videoTokenEstimateIssue, VIDEO_ESTIMATE_METHODS, IMAGE_OUTPUT_ESTIMATE_METHODS, IMAGE_REFERENCE_ESTIMATE_METHODS, PROMPT_TOKENIZERS, REQUEST_VALIDATOR_DURATION_FIELDS, REQUEST_VALIDATOR_MEDIA_CONSTRAINT_FIELDS, REQUEST_VALIDATOR_OPTION_FIELDS, REQUEST_VALIDATOR_OPTION_TYPES, REQUEST_VALIDATOR_OPTION_VALUE_FIELDS, REQUEST_VALIDATOR_PARAM_SCHEMA_FIELDS, REQUEST_VALIDATOR_REFERENCE_LIMIT_FIELDS, TOKEN_USAGE_CATEGORIES, videoQualityShortEdge, toolOperation, TOOL_OPERATIONS, heldSeconds, holdRuleIssue, pricedByReferenceVideo, promptIssues, modelTakesMedia, OPTION_LABEL_MAX_LENGTH, TEXT_OPTION_MAX_LENGTH, optionLabelAccepts, textOptionAccepts, textOptionMaxLengthAccepts, numberOptionAccepts, numberOptionRangeIssue, audioSlotsIssue, audioSlotsOf, mappedMediaRole, HINT_MAX_LENGTH, hintAccepts, MEDIA_FORMATS, canonicalMediaFormat } from "./index.mjs";
 
 const ID = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
 const PROFILE_ID = /^[a-z0-9]+(?:[.-][a-z0-9]+)*$/;
@@ -218,6 +218,9 @@ function validateProfile(profile, location) {
   if (codeIssue) fail(codeIssue);
   const pathsIssue = profile.advanced?.response === undefined ? undefined : responsePathsIssue(profile.advanced.response, `${location}.advanced.response`);
   if (pathsIssue) fail(pathsIssue);
+  const companions = profile.advanced?.response?.companionOutputPaths;
+  const ownKind = String(profile.kind).split(".")[0];
+  if (companions && Object.hasOwn(companions, ownKind)) fail(`${location}.advanced.response.companionOutputPaths.${ownKind} is the result's own kind; companions are media of another kind`);
   const pollIntervalMs = profile.advanced?.status === undefined ? undefined : object(profile.advanced.status, `${location}.advanced.status`).pollIntervalMs;
   // The Cloud Executor applies the same range when it imports the Bundle and when it runs a frozen Profile.
   if (pollIntervalMs !== undefined && (!Number.isSafeInteger(pollIntervalMs) || pollIntervalMs < 1000 || pollIntervalMs > 3600000)) {
@@ -336,7 +339,8 @@ const VIDEO_TOKEN_PARAM_SCHEMA_FIELDS = ["tokenUsageCategories", "usageEstimate"
 // What the canvas calls an audio model's prompt, such as 要朗读的台词 or 音乐描述 (AUDIO-EMOTION-001), and the prompt it
 // fills in for the customer to change, such as a separation's 分轨要求 (SEED-AUDIO-002); display only. heldSeconds: the
 // seconds a model whose upstream decides the length holds before it settles by the billed seconds (SEED-AUDIO-003).
-const AUDIO_PARAM_SCHEMA_FIELDS = ["promptLabel", "defaultPrompt", "heldSeconds"];
+// holdBasis: what such a model holds by on default instead of those seconds (SEED-AUDIO-005, catalogHoldRule).
+const AUDIO_PARAM_SCHEMA_FIELDS = ["promptLabel", "defaultPrompt", "heldSeconds", "holdBasis"];
 // The usage formats Cloud reads; Token-billed models need their Profile to declare one.
 const USAGE_PROTOCOLS = ["OPENAI_CHAT", "OPENAI_RESPONSES", "OPENAI_IMAGES", "ANTHROPIC", "GEMINI", "ARK_VIDEO_TASK"];
 
@@ -468,6 +472,7 @@ function validateParamSchema(raw, location, capability) {
   if (schema.promptLabel !== undefined && !optionLabelAccepts(schema.promptLabel)) fail(`${location}.promptLabel must be a non-empty string of at most ${OPTION_LABEL_MAX_LENGTH} characters`);
   if (schema.defaultPrompt !== undefined && (typeof schema.defaultPrompt !== "string" || !schema.defaultPrompt.trim())) fail(`${location}.defaultPrompt must be a non-empty string`);
   if (schema.heldSeconds !== undefined) positiveNumber(schema.heldSeconds, `${location}.heldSeconds`, true);
+  if (schema.holdBasis !== undefined) validateHoldBasis(schema, `${location}.holdBasis`);
   if (text) validateTextParamSchema(schema, location);
   if ((image || video) && (schema.tokenUsageCategories !== undefined || schema.usageEstimate !== undefined)) {
     if (schema.tokenUsageCategories === undefined || schema.usageEstimate === undefined) fail(`${location} must declare tokenUsageCategories and usageEstimate together`);
@@ -757,6 +762,7 @@ function validateToolModel(productKey, capability, interaction, tool, profile) {
     if (!Array.isArray(paths) || paths.length === 0) fail(`${location} but Profile ${profile.id} declares no advanced.response.billedSecondsPaths`);
     // Its results are tracks split from the source, with no speech of their own to subtitle.
     if (profile.advanced.response.subtitlePaths !== undefined) fail(`${location} but Profile ${profile.id} declares advanced.response.subtitlePaths; a separation returns no subtitles`);
+    if (profile.advanced.response.companionOutputPaths !== undefined) fail(`${location} but Profile ${profile.id} declares advanced.response.companionOutputPaths; a separation's results are its tracks`);
   }
   // The panel offers a dub's one option as its target languages, one run each.
   if (tool.name === "dub" && !(Array.isArray(schema.options) && schema.options.length === 1 && schema.options[0]?.type === "enum")) {
@@ -784,6 +790,21 @@ function validateToolModel(productKey, capability, interaction, tool, profile) {
   if (limits.maxTotalAudioVideoDurationMs !== undefined) fail(`${location}; it must not set referenceLimits.maxTotalAudioVideoDurationMs, since durationRange limits the source's length`);
 }
 
+// The Catalog's default hold basis of a model that holds seconds (SEED-AUDIO-005): `referenceVideo: true` holds the
+// reference videos' length on its specification with one, `charactersPerSecond` the prompt's characters over it on the
+// others; each at least once, and only beside heldSeconds, which a rule holds when its basis cannot be read.
+function validateHoldBasis(schema, location) {
+  const basis = object(schema.holdBasis, location);
+  exactKeys(basis, ["referenceVideo", "charactersPerSecond"], location);
+  if (Object.keys(basis).length === 0) fail(`${location} must set referenceVideo or charactersPerSecond`);
+  if (basis.referenceVideo !== undefined && basis.referenceVideo !== true) fail(`${location}.referenceVideo must be true when set`);
+  if (basis.charactersPerSecond !== undefined) {
+    const issue = holdRuleIssue({ basis: "PROMPT_CHARACTERS", seconds: 1, charactersPerSecond: basis.charactersPerSecond }, false);
+    if (issue) fail(`${location}.charactersPerSecond must be above 0 and at most 50, with one decimal at most`);
+  }
+  if (schema.heldSeconds === undefined) fail(`${location} needs paramSchema.heldSeconds, which a hold rule holds when its basis cannot be read`);
+}
+
 // A generation model whose upstream decides the length and bills the seconds it made holds heldSeconds at the Quote and
 // settles by the seconds its Profile reads (SEED-AUDIO-003): it names no length, makes one result a request, and its
 // Profile reads the billed seconds. A Profile that reads them serves only models settled by them: a separation or this.
@@ -801,6 +822,7 @@ function validateBilledSecondsSettlement(productKey, interaction, tool, profile)
   if (!reads) fail(`${location} but Profile ${profile.id} declares no advanced.response.billedSecondsPaths`);
   // Cloud prices it by whether a request carries a reference video (pricedByReferenceVideo), not by quality.
   if (pricedByReferenceVideo(interaction) && interaction.paramSchema.qualities !== undefined) fail(`${location} and takes a video, so it is priced by reference video and must not declare qualities`);
+  if (interaction.paramSchema.holdBasis?.referenceVideo === true && !pricedByReferenceVideo(interaction)) fail(`${location} and holdBasis.referenceVideo, but takes no reference video`);
 }
 
 const SOURCE_LENGTH_MEDIA_FIELDS = ["minDurationMs", "maxDurationMs", "maxTotalDurationMs", "totalDurationWithinOutput", "maxTotalDurationWithOutputMs"];
@@ -1448,7 +1470,26 @@ export function responsePathsIssue(response, responseLocation = "advanced.respon
     const refused = paths.find((path) => !responsePathSegments(path));
     if (refused !== undefined) return `${location} has a path the Executor cannot read: ${String(refused).slice(0, 80)}`;
   }
-  return subtitlePathsIssue(response?.subtitlePaths, `${responseLocation}.subtitlePaths`);
+  return subtitlePathsIssue(response?.subtitlePaths, `${responseLocation}.subtitlePaths`) ?? companionOutputPathsIssue(response?.companionOutputPaths, `${responseLocation}.companionOutputPaths`);
+}
+
+/** The media kinds a result may carry beside its own (SEED-AUDIO-005). */
+export const COMPANION_OUTPUT_KINDS = Object.freeze(["video", "audio"]);
+
+/**
+ * The problem of a Profile's `companionOutputPaths` (named `location`), or undefined (also when absent): where the
+ * response holds media of another kind that comes with the result, one path per kind (`video`, `audio`), such as the
+ * video a Seed Audio generation with a reference video returns with its sound laid on it. The Executor stores each beside
+ * the result; a companion never changes the result's status or billing.
+ */
+function companionOutputPathsIssue(value, location) {
+  if (value === undefined) return undefined;
+  if (!value || typeof value !== "object" || Array.isArray(value) || Object.keys(value).length === 0) return `${location} must be an object with video or audio`;
+  const extra = Object.keys(value).filter((key) => !COMPANION_OUTPUT_KINDS.includes(key));
+  if (extra.length) return `${location} has unsupported fields: ${extra.join(", ")}`;
+  const refused = COMPANION_OUTPUT_KINDS.find((key) => value[key] !== undefined && !responsePathSegments(value[key]));
+  if (refused !== undefined) return `${location}.${refused} is a path the Executor cannot read: ${String(value[refused]).slice(0, 80)}`;
+  return undefined;
 }
 
 /**

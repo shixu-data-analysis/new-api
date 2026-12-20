@@ -118,6 +118,18 @@ export declare const REFERENCE_VIDEO_BILLING_PARAMETER: "referenceVideo";
 export declare function pricedByReferenceVideo(interaction: unknown): boolean;
 /** The billing parameters a request adds from its references: { referenceVideo } for a model priced by reference video, else {}. */
 export declare function referenceBillingParameters(interaction: unknown, videoReferences: number): { referenceVideo?: boolean };
+export type HoldBasis = "FIXED" | "REFERENCE_VIDEO" | "PROMPT_CHARACTERS";
+/** What a priced specification of a model that holds seconds holds: fixed seconds, the reference videos' length or the prompt's characters; seconds is also the fallback. */
+export interface HoldRule { basis: HoldBasis; seconds: number; charactersPerSecond?: number }
+export declare const HOLD_BASES: readonly HoldBasis[];
+export declare const HOLD_RULE_MAX_SECONDS: number;
+export declare const HOLD_RULE_MAX_CHARACTERS_PER_SECOND: number;
+/** The Catalog's hold rule for a specification (referenceVideo: the one with a reference video) of a model that holds seconds; undefined for any other model. */
+export declare function catalogHoldRule(interaction: unknown, referenceVideo: boolean): HoldRule | undefined;
+/** The problem of an administrator's hold rule for a specification, or undefined. */
+export declare function holdRuleIssue(rule: unknown, referenceVideo: boolean): string | undefined;
+/** The seconds a request holds under a hold rule, from its reference videos' lengths or its prompt. */
+export declare function requestHeldSeconds(rule: unknown, input?: { videoDurationsMs?: ReadonlyArray<number | null | undefined>; prompt?: unknown }): number | undefined;
 export declare function videoQualityShortEdge(quality: unknown): number | undefined;
 export declare function toolSourceBilledSeconds(durationMs: unknown): number | undefined;
 /** A toolbar source's length as measured: its duration to a tenth of a second. */
