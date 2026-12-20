@@ -9,6 +9,9 @@ License, or (at your option) any later version.
 // SEED-AUDIO-005: what each spec of a model that holds seconds holds by, as the pricing page edits it. Cloud checks the rule
 // with the same shared check (holdRuleIssue); the page shows its problems by field before it asks for a preview.
 import {
+  charactersPerSecondAccepts,
+  HOLD_RULE_MAX_CHARACTERS_PER_SECOND,
+  HOLD_RULE_MAX_SECONDS,
   holdRuleIssue,
   REFERENCE_VIDEO_BILLING_PARAMETER,
   type HoldBasis,
@@ -29,8 +32,13 @@ export interface HoldRuleDraft {
   touched?: boolean
 }
 export type HoldRuleDrafts = Record<string, HoldRuleDraft>
+/** A field's problem: the message to translate and the limit it names. */
+export interface HoldRuleDraftError {
+  message: string
+  max: number
+}
 export type HoldRuleDraftErrors = Partial<
-  Record<'seconds' | 'charactersPerSecond', string>
+  Record<'seconds' | 'charactersPerSecond', HoldRuleDraftError>
 >
 
 /** Whether the spec is the one priced with a reference video, whose rule may hold by the video's length. */
@@ -96,24 +104,34 @@ export function holdRuleFromDraft(draft: HoldRuleDraft): HoldRule | null {
   }
 }
 
-/** The draft's problems by field, by the shared check; none for the Catalog's rule. */
+/**
+ * The draft's problem by field, by the shared check; none for the Catalog's rule. The page offers each spec only the bases
+ * it accepts, so a refused rule has refused characters per second or seconds.
+ */
 export function holdRuleDraftErrors(
   scope: PricingScope,
   draft: HoldRuleDraft
 ): HoldRuleDraftErrors {
-  if (draft.choice === 'CATALOG') return {}
-  const issue = holdRuleIssue(
-    holdRuleFromDraft(draft),
-    holdsReferenceVideo(scope)
-  )
-  if (!issue) return {}
-  if (issue.includes('charactersPerSecond')) {
+  const rule = holdRuleFromDraft(draft)
+  if (!rule || !holdRuleIssue(rule, holdsReferenceVideo(scope))) return {}
+  if (
+    rule.basis === 'PROMPT_CHARACTERS' &&
+    !charactersPerSecondAccepts(rule.charactersPerSecond)
+  ) {
     return {
-      charactersPerSecond:
-        'Enter 0.1 to 50 characters per second, with one decimal at most',
+      charactersPerSecond: {
+        message:
+          'Enter 0.1 to {{max}} characters per second, with one decimal at most',
+        max: HOLD_RULE_MAX_CHARACTERS_PER_SECOND,
+      },
     }
   }
-  return { seconds: 'Enter a whole number of seconds from 1 to 3600' }
+  return {
+    seconds: {
+      message: 'Enter a whole number of seconds from 1 to {{max}}',
+      max: HOLD_RULE_MAX_SECONDS,
+    },
+  }
 }
 
 const sameRule = (left: HoldRule | null, right: HoldRule | null) =>

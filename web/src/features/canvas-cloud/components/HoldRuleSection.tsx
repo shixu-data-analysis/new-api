@@ -22,6 +22,7 @@ import {
   holdRuleDraftErrors,
   type HoldRuleChoice,
   type HoldRuleDraft,
+  type HoldRuleDraftError,
   type HoldRuleDrafts,
 } from '../lib/hold-rule-draft'
 import { pricingSpecName } from '../pricing-scope-label'
@@ -104,8 +105,8 @@ function HoldRuleRow(props: {
       ? holdRuleDraftErrors(props.scope, props.draft)
       : {}
   const errorText = [errors.seconds, errors.charactersPerSecond]
-    .filter((error): error is string => Boolean(error))
-    .map((error) => t(error))
+    .filter((error): error is HoldRuleDraftError => Boolean(error))
+    .map((error) => t(error.message, { max: error.max }))
     .join(t('; '))
   const set = (change: Partial<HoldRuleDraft>) =>
     props.onChange({ ...props.draft, ...change, touched: true })

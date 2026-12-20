@@ -85,7 +85,12 @@ describe('hold rule drafts (SEED-AUDIO-005)', () => {
         seconds: '0',
         charactersPerSecond: '',
       })
-    ).toEqual({ seconds: 'Enter a whole number of seconds from 1 to 3600' })
+    ).toEqual({
+      seconds: {
+        message: 'Enter a whole number of seconds from 1 to {{max}}',
+        max: 3600,
+      },
+    })
     expect(
       holdRuleDraftErrors(scope('plain'), {
         choice: 'FIXED',
@@ -100,8 +105,11 @@ describe('hold rule drafts (SEED-AUDIO-005)', () => {
         charactersPerSecond: '4.55',
       })
     ).toEqual({
-      charactersPerSecond:
-        'Enter 0.1 to 50 characters per second, with one decimal at most',
+      charactersPerSecond: {
+        message:
+          'Enter 0.1 to {{max}} characters per second, with one decimal at most',
+        max: 50,
+      },
     })
     expect(
       holdRuleDraftErrors(scope('plain'), {
