@@ -114,6 +114,23 @@ export function subtitleMatches(response: unknown, subtitlePaths: unknown): Arra
   return matches;
 }
 
+/**
+ * The companion files the response names at the Profile's companion paths (advanced.response.companionOutputPaths,
+ * SEED-AUDIO-005): for `video` and `audio` (the Catalog's COMPANION_OUTPUT_KINDS), in that order, the first value its path reads. A kind the Profile names no path
+ * for, or whose path reads nothing, is left out. The Executor stores each with the result it comes with.
+ */
+export function companionMatches(response: unknown, companionPaths: unknown): Array<{ kind: "video" | "audio"; value: unknown; path: string }> {
+  if (!companionPaths || typeof companionPaths !== "object" || Array.isArray(companionPaths)) return [];
+  const matches: Array<{ kind: "video" | "audio"; value: unknown; path: string }> = [];
+  for (const kind of ["video", "audio"] as const) {
+    const path = (companionPaths as JsonObject)[kind];
+    if (typeof path !== "string") continue;
+    const value = restrictedJsonPath(response, path)?.find((found) => found !== undefined && found !== null && found !== "");
+    if (value !== undefined) matches.push({ kind, value, path });
+  }
+  return matches;
+}
+
 // The first of the paths, in order, that reads a value the test accepts; a path the Executor refuses reads nothing.
 function firstPathMatch<T>(response: unknown, paths: unknown, accepts: (value: unknown) => value is T): { value: T; path: string } | undefined {
   if (!Array.isArray(paths)) return undefined;

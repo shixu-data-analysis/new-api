@@ -6,6 +6,7 @@ it under the terms of the GNU Affero General Public License as
 published by the Free Software Foundation, either version 3 of the
 License, or (at your option) any later version.
 */
+import type { HoldRule } from '@pixmiao/model-catalog/request-validator'
 import type { SortingState } from '@tanstack/react-table'
 
 import type {
@@ -167,6 +168,11 @@ export interface PricingEditorState {
    */
   timeOfDayChange?: { schedule: CanvasTimeOfDaySchedule | null }
   /**
+   * SEED-AUDIO-005: the specs whose hold rule changes, with the rule (null returns to the Catalog's). Every price of a spec
+   * carries its rule, so every priced plan of such a spec is published with it.
+   */
+  holdRuleChanges?: Record<string, HoldRule | null>
+  /**
    * A Token-billed image with one price for the whole model (IMAGE-TOKEN-BILLING-001): every edit is written for every
    * spec, so the usual rules publish the specs alike, and the page shows one spec's rows (shownRows).
    */
@@ -175,6 +181,10 @@ export interface PricingEditorState {
   inputSurcharge?: CanvasInputSurchargeSetting | null
   /** The drafts charge reference materials differently from the published prices: every price is re-entered. */
   surchargeChange?: boolean
+}
+
+function holdRuleChanged(state: PricingEditorState, scopeId: string): boolean {
+  return state.holdRuleChanges?.[scopeId] !== undefined
 }
 
 // A unit or surcharge change re-enters every price the API requires, like a unit switch.
@@ -627,6 +637,7 @@ export function isRowIncluded(
   if (!row.price.current) return isPlanFilled(state, row)
   return (
     Boolean(state.timeOfDayChange) ||
+    holdRuleChanged(state, row.scope.parameterCombinationId) ||
     isSideChanged(state, row, 'provider') ||
     isSideChanged(state, row, 'inviter') ||
     isSideChanged(state, row, 'customer')
@@ -932,11 +943,12 @@ function scopesOf(
           (state.drafts[scopeId]?.provider[field] ?? '') !==
             (state.originals[scopeId]?.provider[field] ?? '')
       )
+    const holdChanged = holdRuleChanged(state, scopeId)
     const groupIds = new Set(rows.map((row) => row.price.priceGroupId))
     const prices = scope.prices.filter(
       (price) =>
         groupIds.has(price.priceGroupId) ||
-        (costChanged && Boolean(price.current))
+        ((costChanged || holdChanged) && Boolean(price.current))
     )
     const draft = state.drafts[scopeId]
     return [
@@ -949,6 +961,9 @@ function scopesOf(
         ),
         ...(state.timeOfDayChange
           ? { timeOfDaySchedule: state.timeOfDayChange.schedule }
+          : {}),
+        ...(holdChanged
+          ? { holdRule: state.holdRuleChanges?.[scopeId] ?? null }
           : {}),
         prices: prices.map((price) => ({
           priceGroupId: price.priceGroupId,

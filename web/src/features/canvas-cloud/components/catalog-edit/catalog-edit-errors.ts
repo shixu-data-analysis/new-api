@@ -271,6 +271,14 @@ function catalogDefinitionMessage(message: string, t: TFunction): string {
           'A separation model returns no subtitles; clear the subtitle paths of its interface configuration'
         ),
     ],
+    // SEED-AUDIO-005: a separation's results are its tracks; it returns no companion files.
+    [
+      /declares audioOperations\.separate but Profile .*companionOutputPaths/,
+      () =>
+        t(
+          'A separation model returns no companion files; clear the companion path of its interface configuration'
+        ),
+    ],
     [
       /declares audioOperations\.separate/,
       () =>

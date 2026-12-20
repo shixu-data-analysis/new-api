@@ -41,6 +41,13 @@ import {
 } from '../api'
 import { billingUnitLabelKey } from '../lib/billing-unit-labels'
 import {
+  holdRuleChanges,
+  holdRuleDraftsInvalid,
+  holdRuleScopes,
+  originalHoldRuleDrafts,
+  type HoldRuleDrafts,
+} from '../lib/hold-rule-draft'
+import {
   onlyTiersChanged,
   sameInputSurcharge,
   withoutChangedSurchargeGroups,
@@ -99,6 +106,8 @@ import {
   CanvasManagementTabsList,
   CanvasManagementTabsTrigger,
 } from './CanvasManagementTabs'
+import { holdRuleChangeLines } from './hold-rule-text'
+import { HoldRuleSection } from './HoldRuleSection'
 import { ModelIdentityTooltip } from './ModelIdentityTooltip'
 import {
   ModelPricingEditorTable,
@@ -174,6 +183,7 @@ export function UnifiedModelPricing(props: {
     useState<CanvasInputSurchargeSetting | null>(null)
   const [unitChosen, setUnitChosen] = useState(true)
   const [drafts, setDrafts] = useState<PricingDrafts>({})
+  const [holdRules, setHoldRules] = useState<HoldRuleDrafts>({})
   const [attempted, setAttempted] = useState(false)
   const [barError, setBarError] = useState('')
   const [conflicts, setConflicts] = useState<
@@ -236,6 +246,7 @@ export function UnifiedModelPricing(props: {
     setPricing(latest)
     setPricingChanged(false)
     setDrafts(originalPricingDrafts(latest))
+    setHoldRules(originalHoldRuleDrafts(latest))
     setInputSurcharge(model.inputSurcharge?.setting ?? null)
     const copied = model.copiedPricingStructure
     setTimeOfDay(
@@ -343,17 +354,27 @@ export function UnifiedModelPricing(props: {
     timeOfDayAvailable && !sameSchedule(draftSchedule, startingSchedule)
   // Price edits alone: the table, the summary and the confirmation list them; the schedule is named on its own.
   const includedRows = shown.rows.filter((row) => isRowIncluded(state, row))
-  const publicationState: PricingEditorState =
-    timeOfDayChanged && !timeOfDayInvalid
-      ? { ...state, timeOfDayChange: { schedule: draftSchedule } }
-      : state
+  // SEED-AUDIO-005: each spec's hold rule, named on its own like the schedule and published with every priced plan of it.
+  const holdScopes =
+    pricing && unitChosen ? holdRuleScopes(pricing, billingUnit) : []
+  const holdChanges = holdRuleChanges(holdScopes, holdRules)
+  const holdInvalid = holdRuleDraftsInvalid(holdScopes, holdRules)
+  const holdEdited = Object.keys(holdChanges).length > 0 || holdInvalid
+  const publicationState: PricingEditorState = {
+    ...state,
+    ...(timeOfDayChanged && !timeOfDayInvalid
+      ? { timeOfDayChange: { schedule: draftSchedule } }
+      : {}),
+    holdRuleChanges: holdChanges,
+  }
   // Unpublished pricing edits: prices, a unit change or the time-of-day schedule. A refresh to newer versions then keeps
   // them and asks to discard instead of replacing them, and the publish bar counts them.
   const hasPricingEdits =
     includedRows.length > 0 ||
     state.unitChange ||
     Boolean(state.surchargeChange) ||
-    timeOfDayEdited
+    timeOfDayEdited ||
+    holdEdited
   useEffect(() => {
     hasEdits.current = hasPricingEdits
   })
@@ -576,6 +597,15 @@ export function UnifiedModelPricing(props: {
     setAttempted(true)
     const revision = ++previewRevision.current
     setConflicts([])
+    if (holdInvalid) {
+      setBarError(t('Fix the hold rules marked in red first'))
+      requestAnimationFrame(() =>
+        document
+          .querySelector<HTMLElement>('[data-hold-rule] [aria-invalid="true"]')
+          ?.focus()
+      )
+      return
+    }
     if (timeOfDayInvalid) {
       setBarError(t('Fix the time-of-day multipliers marked in red first'))
       requestAnimationFrame(() =>
@@ -739,6 +769,12 @@ export function UnifiedModelPricing(props: {
       ? t('{{summary}}; time-of-day multipliers changed', { summary })
       : t('Time-of-day multipliers changed')
   }
+  if (holdEdited) {
+    summary =
+      includedRows.length || timeOfDayEdited
+        ? t('{{summary}}; hold rules changed', { summary })
+        : t('Hold rules changed')
+  }
   const scheduledRate = pricing.pricingScopes.find(
     (scope) => scope.scheduledProviderRate
   )?.scheduledProviderRate
@@ -898,6 +934,18 @@ export function UnifiedModelPricing(props: {
               }}
             />
           ) : null}
+          {holdScopes.length ? (
+            <HoldRuleSection
+              scopes={holdScopes}
+              drafts={holdRules}
+              changed={holdEdited}
+              attempted={attempted}
+              onChange={(scopeId, next) => {
+                invalidatePreview()
+                setHoldRules((current) => ({ ...current, [scopeId]: next }))
+              }}
+            />
+          ) : null}
           <ModelPricingEditorTable
             detail={pricing}
             state={shown}
@@ -978,6 +1026,7 @@ export function UnifiedModelPricing(props: {
             ? `${timeOfDayScheduleText(publishedSchedule, t, i18n.language)} → ${timeOfDayScheduleText(draftSchedule, t, i18n.language)}`
             : undefined
         }
+        holdRuleChanges={holdRuleChangeLines(holdScopes, holdChanges, t)}
         onConfirm={() => {
           if (!preview.data?.canPublish || !previewId || !publishKey) return
           if (

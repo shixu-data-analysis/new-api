@@ -233,6 +233,44 @@ describe('time-of-day schedule publication', () => {
   })
 })
 
+describe('hold rule publication (SEED-AUDIO-005)', () => {
+  it('publishes every priced plan of a spec whose hold rule changed with the rule, and leaves the other spec out', () => {
+    const state = {
+      ...editor(multiPlanDetail()),
+      holdRuleChanges: { '4K': { basis: 'FIXED' as const, seconds: 90 } },
+    }
+    expect(
+      publicationScopes(state).map((scope) => [
+        scope.parameterCombinationId,
+        scope.prices.map((price) => price.priceGroupId),
+        scope.holdRule,
+      ])
+    ).toEqual([['4K', ['standard', 'vip'], { basis: 'FIXED', seconds: 90 }]])
+  })
+
+  it('sends null to return a spec to its Catalog rule, and no rule for a spec whose rule did not change', () => {
+    const back = {
+      ...editor(multiPlanDetail()),
+      holdRuleChanges: { '2K': null },
+    }
+    expect(
+      publicationScopes(back).map((scope) => [
+        scope.parameterCombinationId,
+        scope.holdRule,
+      ])
+    ).toEqual([['2K', null]])
+    const priceOnly = edit(
+      editor(multiPlanDetail()),
+      '4K:scalar:vip',
+      'customer',
+      '0.2800'
+    )
+    expect(
+      publicationScopes(priceOnly).every((scope) => !('holdRule' in scope))
+    ).toBe(true)
+  })
+})
+
 describe('model pricing editor rules', () => {
   it('publishes every priced plan of a scope whose shared cost changed, but not its unpriced plan', () => {
     const state = edit(

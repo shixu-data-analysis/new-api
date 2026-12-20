@@ -433,6 +433,11 @@ export interface ChannelDraft {
   subtitleOutputPath: string
   /** Where it holds those of the source's original speech, for a dub (advanced.response.subtitlePaths.source). */
   subtitleSourcePath: string
+  /**
+   * Where the response holds the file of the other media kind that comes with the result (advanced.response.companionOutputPaths,
+   * SEED-AUDIO-005): the video of an audio model, the audio track of a video model; dotted, empty when none.
+   */
+  companionPath: string
   /** Where an upstream that refuses with HTTP 200 puts its code (advanced.response.businessCode), dotted; empty when none. */
   refusalCodePath: string
   /** The codes of an accepted request, comma separated. */
@@ -777,6 +782,47 @@ function subtitlePathIssues(draft: ChannelDraft): ChannelIssue[] {
   )
 }
 
+/**
+ * The media kind a model of `capability` may return beside its result (SEED-AUDIO-005): a video beside a sound, an audio
+ * track beside a video; undefined for the others, which the form offers no companion for.
+ */
+export function companionKindOf(
+  capability: string
+): 'video' | 'audio' | undefined {
+  if (capability === 'audio.generate') return 'video'
+  if (capability === 'video.generate') return 'audio'
+  return undefined
+}
+
+// The companion path of a Profile's response for the kind its capability allows; '' when none.
+function companionPathOf(capability: string, response: CatalogJson): string {
+  const kind = companionKindOf(capability)
+  const paths = response.companionOutputPaths as
+    | Record<string, unknown>
+    | undefined
+  const path = kind ? paths?.[kind] : undefined
+  return typeof path === 'string' ? path : ''
+}
+
+// One path, as the shared check reads it.
+function companionPathIssues(draft: ChannelDraft): ChannelIssue[] {
+  const path = draft.companionPath.trim()
+  if (
+    !path ||
+    !companionKindOf(draft.capability) ||
+    responsePathSegments(path)
+  ) {
+    return []
+  }
+  return [
+    {
+      path: 'companionPath',
+      key: 'A real call cannot read this path: {{path}}',
+      values: { path },
+    },
+  ]
+}
+
 /** advanced.response.subtitlePaths: `output` is required in a valid Profile; the form also holds a source alone, to refuse it. */
 interface SubtitlePaths {
   output?: string
@@ -1049,6 +1095,7 @@ export function blankChannelDraft(capability: string): ChannelDraft {
     billedSecondsPaths: '',
     subtitleOutputPath: '',
     subtitleSourcePath: '',
+    companionPath: '',
     refusalCodePath: '',
     successCodes: '',
     retryTimes: '',
@@ -1169,6 +1216,7 @@ export function channelDraftFrom(
     ),
     subtitleOutputPath: subtitlePaths?.output ?? '',
     subtitleSourcePath: subtitlePaths?.source ?? '',
+    companionPath: companionPathOf(String(profile.kind), response),
     refusalCodePath: businessCode ? pointerToPath(businessCode.path) : '',
     successCodes: businessCode ? businessCode.success.join(', ') : '',
     retryTimes: submitRetry ? String(submitRetry.maxRetries) : '',
@@ -1430,6 +1478,11 @@ export function buildProfile(
   const subtitlePaths = subtitlePathsOf(draft)
   if (subtitlePaths) response.subtitlePaths = subtitlePaths
   else delete response.subtitlePaths
+  const companionKind = companionKindOf(draft.capability)
+  const companionPath = draft.companionPath.trim()
+  if (companionKind && companionPath) {
+    response.companionOutputPaths = { [companionKind]: companionPath }
+  } else delete response.companionOutputPaths
   const businessCode = businessCodeOf(draft, base)
   if (businessCode) response.businessCode = businessCode
   else delete response.businessCode
@@ -1854,7 +1907,8 @@ export function channelIssues(
     ...businessCodeIssues(draft),
     ...submitRetryIssues(draft),
     ...responsePathIssues(draft),
-    ...subtitlePathIssues(draft)
+    ...subtitlePathIssues(draft),
+    ...companionPathIssues(draft)
   )
   if (draft.workflow !== 'sync') {
     if (!/^\/\S*$/.test(draft.poll.path.trim())) {
@@ -2451,6 +2505,7 @@ const PROFILE_FIELDS_WITH_CONTROLS: KnownFields = {
       errorPaths: true,
       billedSecondsPaths: true,
       subtitlePaths: true,
+      companionOutputPaths: true,
       businessCode: true,
       streaming: true,
       imageEvents: true,

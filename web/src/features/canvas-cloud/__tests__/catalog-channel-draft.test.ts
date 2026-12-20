@@ -169,6 +169,26 @@ describe('Channel form', () => {
     ])
   })
 
+  // SEED-AUDIO-005: the companion path is read like the result paths.
+  it('refuses a companion path a real call cannot read', () => {
+    const draft = blankChannelDraft('audio.generate')
+    draft.workflow = 'sync'
+    draft.submit.path = '/v1/audio'
+    draft.outputPaths = 'artifacts[type=audio].url'
+    const companionIssues = () =>
+      channelIssues(draft).filter((issue) => issue.path === 'companionPath')
+    draft.companionPath = 'artifacts[type=video].url'
+    expect(companionIssues()).toEqual([])
+    draft.companionPath = '$.video'
+    expect(companionIssues()).toEqual([
+      {
+        path: 'companionPath',
+        key: 'A real call cannot read this path: {{path}}',
+        values: { path: '$.video' },
+      },
+    ])
+  })
+
   it('changes only the operation the form changed, and keeps what the form cannot show', () => {
     const contract = {
       openapi: '3.1.0',
@@ -663,6 +683,27 @@ describe('Channel form', () => {
     expect(subtitles(buildProfile(draft, profile, 'x'))).toBeUndefined()
     expect(unsupportedProfileFields(profile)).not.toContain(
       'advanced.response.subtitlePaths'
+    )
+  })
+
+  // SEED-AUDIO-005: a video model's companion is the audio track of its answer.
+  it("keeps a video model's companion audio path, and leaves the field out once it is cleared", () => {
+    const { profile, contract } = catalogChannel('hfsyapi-video')
+    ;(
+      profile.advanced as { response: Record<string, unknown> }
+    ).response.companionOutputPaths = { audio: 'artifacts[type=audio].url' }
+    const companions = (built: Record<string, unknown>) =>
+      (built.advanced as { response: Record<string, unknown> }).response
+        .companionOutputPaths
+    const draft = channelDraftFrom(profile, contract)
+    expect(draft.companionPath).toBe('artifacts[type=audio].url')
+    expect(companions(buildProfile(draft, profile, 'x'))).toEqual({
+      audio: 'artifacts[type=audio].url',
+    })
+    draft.companionPath = ' '
+    expect(companions(buildProfile(draft, profile, 'x'))).toBeUndefined()
+    expect(unsupportedProfileFields(profile)).not.toContain(
+      'advanced.response.companionOutputPaths'
     )
   })
 })

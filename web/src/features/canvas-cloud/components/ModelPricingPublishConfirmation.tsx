@@ -52,6 +52,8 @@ export function ModelPricingPublishConfirmation(props: {
   pending: boolean
   /** "old → new" of a changed time-of-day schedule. */
   timeOfDayChange?: string
+  /** SEED-AUDIO-005: "old → new" of each spec whose hold rule changes. */
+  holdRuleChanges?: Array<{ label: string; value: string }>
   onConfirm: () => void
 }) {
   const { t } = useTranslation()
@@ -135,6 +137,11 @@ export function ModelPricingPublishConfirmation(props: {
     ...(props.timeOfDayChange
       ? [{ label: t('Time-of-day multipliers'), value: props.timeOfDayChange }]
       : []),
+    ...(props.holdRuleChanges ?? []).map((change) => ({
+      key: `hold-rule-${change.label}`,
+      label: t('Hold rule: {{spec}}', { spec: change.label }),
+      value: change.value,
+    })),
     {
       label: t('Effective mode'),
       value:

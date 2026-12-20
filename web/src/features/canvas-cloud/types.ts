@@ -16,6 +16,8 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
+import type { HoldRule } from '@pixmiao/model-catalog/request-validator'
+
 export type CanvasPrincipalType = 'CUSTOMER' | 'PLATFORM_ADMIN' | 'SUPER_ADMIN'
 
 export interface CanvasSession {
@@ -1531,6 +1533,8 @@ export interface CanvasModelPricingCnyScope {
   providerSurchargeCny?: CanvasInputSurchargeCny
   /** Sent only when the schedule changes: null removes it; omitted keeps the published one. */
   timeOfDaySchedule?: CanvasTimeOfDaySchedule | null
+  /** SEED-AUDIO-005, sent only when the spec's hold rule changes: null returns to the Catalog's; omitted keeps the published one. */
+  holdRule?: HoldRule | null
   prices: Array<{
     priceGroupId: string
     sourcePriceVersionId?: string
@@ -1627,6 +1631,10 @@ export interface CanvasModelPricingDetail {
     enabled: boolean
     /** False when an administrator disabled this specification; it stays priceable. */
     controlEnabled: boolean
+    /** SEED-AUDIO-005: what a spec of a model that holds seconds holds by from its Catalog entry; null for other models. */
+    catalogHoldRule?: HoldRule | null
+    /** The spec's own published hold rule, replacing the Catalog's; null when it holds by the Catalog's. */
+    holdRule?: HoldRule | null
     currentProviderRate: CanvasModelPricingProviderRate | null
     scheduledProviderRate: CanvasModelPricingProviderRate | null
     originalProviderSuccessPriceCny?: CanvasModelPricingCnyValue | null

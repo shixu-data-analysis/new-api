@@ -196,3 +196,36 @@ describe('subtitle paths', () => {
     expect(screen.queryByLabelText('Subtitle path (source)')).toBeNull()
   })
 })
+
+// SEED-AUDIO-005: the file of the other media kind an answer returns beside its result.
+describe('companion path', () => {
+  it('offers a video interface the companion audio path and writes it to the draft', async () => {
+    render(<Harness />)
+    expect(screen.queryByLabelText('Companion video path')).toBeNull()
+    await userEvent.type(
+      screen.getByLabelText('Companion audio path'),
+      'data.audio_url'
+    )
+    expect(latest.companionPath).toBe('data.audio_url')
+  })
+
+  it('offers an audio interface the companion video path', () => {
+    render(
+      <Harness
+        start={() => ({ ...videoTask(), capability: 'audio.generate' })}
+      />
+    )
+    expect(screen.getByLabelText('Companion video path')).toBeInTheDocument()
+    expect(screen.queryByLabelText('Companion audio path')).toBeNull()
+  })
+
+  it('offers an image interface no companion path', () => {
+    render(
+      <Harness
+        start={() => ({ ...videoTask(), capability: 'image.generate' })}
+      />
+    )
+    expect(screen.queryByLabelText('Companion video path')).toBeNull()
+    expect(screen.queryByLabelText('Companion audio path')).toBeNull()
+  })
+})

@@ -15,6 +15,7 @@ import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { Textarea } from '@/components/ui/textarea'
 
 import {
+  companionKindOf,
   movePollTaskId,
   reasoningLevelsIssue,
   speaksConversation,
@@ -83,6 +84,8 @@ export function ChannelResponseSection(props: {
   const readsSubtitles =
     draft.capability === 'audio.generate' ||
     draft.capability === 'video.generate'
+  // SEED-AUDIO-005: the file of the other media kind an answer may return beside the result.
+  const companionKind = companionKindOf(draft.capability)
   // Rare: the poll answer keeps the task ID somewhere else than the submit answer.
   const [ownPollId, setOwnPollId] = useState(
     () =>
@@ -356,6 +359,22 @@ export function ChannelResponseSection(props: {
             onChange={(value) => set({ subtitleSourcePath: value })}
           />
         </>
+      ) : null}
+      {companionKind ? (
+        <PathInput
+          label={
+            companionKind === 'video'
+              ? t('Companion video path')
+              : t('Companion audio path')
+          }
+          help={t(
+            'Only for an upstream that returns a file of the other media kind with the result, such as the video a sound was laid under or the audio track of a dub; it is stored beside the result, comes free and never changes billing.'
+          )}
+          error={errorOf('companionPath')}
+          placeholder={`artifacts[type=${companionKind}].url`}
+          value={draft.companionPath}
+          onChange={(value) => set({ companionPath: value })}
+        />
       ) : null}
       <PathInput
         label={t('Error paths')}
