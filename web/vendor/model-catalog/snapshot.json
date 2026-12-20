@@ -6,7 +6,7 @@
   "validatorVersion": "1.34.0",
   "vectorsSha256": "75affc0400b6f7b1fd4e447e46ba8e524c311edf870af818beeb563da98923e9",
   "generatorSha256": "e9d8cd8c823f074880a9b1e36f963b4b8738a301deecdb8654c2de2ca0aadfb4",
-  "runtimeSha256": "d60f73e425faba9c24c3735756b930e5713b3f8de80412576ba934d403f69da3",
+  "runtimeSha256": "7c4f67f43906dc1270b61feae769420df31528cadb14b407a0630a3a2415870a",
   "files": {
     "index.mjs": "4e29f5e4dea8aceb38eac0fd813d6f3bf149371e44c74cbd49cd41d0f380b5c6",
     "package.json": "6f8bff25e8b304e05fb75d426a08a848feca8ec5e69516b0ada48721a6488c72",
@@ -14,8 +14,8 @@
     "src/display-rules/index.mjs": "316f0f50fb827ffafae9630347bde71bd2e9bd772dde2072362dfe5a6e29c306",
     "src/request-validator/catalog-definitions.d.ts": "ad4ff6234ff86ff78e69f29beae4c51a72b95e51254ada6b7bbda61b7de824a7",
     "src/request-validator/catalog-definitions.mjs": "64e356bac0c2c1dcb06876cb7ba83a000b1aaad364e9823c1824a306a1494e4e",
-    "src/request-validator/index.d.ts": "946e8c898dffbac8b9622ae9b5fc58a1141f74d0d9f2f3b9e71ed9d87b2b4a1a",
-    "src/request-validator/index.mjs": "d60f73e425faba9c24c3735756b930e5713b3f8de80412576ba934d403f69da3",
+    "src/request-validator/index.d.ts": "70d06fe968c5fc1d5887a4a74df99e499945e1f7eab5a34da103b93b4df39e1d",
+    "src/request-validator/index.mjs": "7c4f67f43906dc1270b61feae769420df31528cadb14b407a0630a3a2415870a",
     "test-vectors.mjs": "aba3e22a13f7daf1e80a17806fa741d6c340cacd3a7cdbb0d5e7abce46653d09",
     "tests/request-validator-vectors.json": "75affc0400b6f7b1fd4e447e46ba8e524c311edf870af818beeb563da98923e9",
     "verify-snapshot.mjs": "2ba39ae10d58418ddd127589b878b06aa0fe4085cb329b71e64f720a3eaa65ba"

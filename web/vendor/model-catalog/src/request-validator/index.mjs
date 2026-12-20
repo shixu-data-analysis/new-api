@@ -678,27 +678,28 @@ function charactersPerSecondAccepts(value) {
 }
 
 /**
- * The seconds a request holds under a hold rule (SEED-AUDIO-005). REFERENCE_VIDEO: the reference videos' measured lengths
- * (0.1 s steps, as a toolbar source's) added up and rounded up to whole seconds, at least 1; PROMPT_CHARACTERS: the
- * prompt's characters (billedCharacters) over the rule's characters per second, rounded up, at least 1; FIXED, and a basis
- * that cannot be read (no video, a video of unknown length, no prompt): the rule's seconds. Cloud's Quote and the
- * canvases' estimate read this one rule.
+ * What a request holds under a hold rule (SEED-AUDIO-005): the seconds and the basis they were read by. REFERENCE_VIDEO:
+ * the reference videos' measured lengths (0.1 s steps, as a toolbar source's) added up and rounded up to whole seconds, at
+ * least 1; PROMPT_CHARACTERS: the prompt's characters (billedCharacters) over the rule's characters per second, rounded
+ * up, at least 1, with the characters counted; FIXED, and a basis that cannot be read (no video, a video of unknown
+ * length, no prompt): the rule's seconds, basis FIXED. Cloud's Quote holds the seconds and the canvases estimate and
+ * explain them from this one rule.
  */
-export function requestHeldSeconds(rule, input = {}) {
+export function requestHold(rule, input = {}) {
   const value = object(rule);
-  const seconds = value.seconds;
+  const fixed = { seconds: value.seconds, basis: "FIXED" };
   if (value.basis === "REFERENCE_VIDEO") {
     const durations = Array.isArray(input.videoDurationsMs) ? input.videoDurationsMs : [];
     const measured = durations.map(toolSourceMeasuredSeconds);
-    if (measured.length === 0 || measured.some((entry) => entry === undefined)) return seconds;
-    return Math.max(1, Math.ceil(Math.round(measured.reduce((sum, entry) => sum + entry, 0) * 10) / 10));
+    if (measured.length === 0 || measured.some((entry) => entry === undefined)) return fixed;
+    return { seconds: Math.max(1, Math.ceil(Math.round(measured.reduce((sum, entry) => sum + entry, 0) * 10) / 10)), basis: "REFERENCE_VIDEO" };
   }
   if (value.basis === "PROMPT_CHARACTERS") {
     const characters = billedCharacters(input.prompt);
-    if (characters === 0) return seconds;
-    return Math.max(1, Math.ceil((characters * 10) / Math.round(value.charactersPerSecond * 10)));
+    if (characters === 0) return fixed;
+    return { seconds: Math.max(1, Math.ceil((characters * 10) / Math.round(value.charactersPerSecond * 10))), basis: "PROMPT_CHARACTERS", characters };
   }
-  return seconds;
+  return fixed;
 }
 
 /** The most paths one response path list of a Profile holds (`outputPaths`, `errorPaths`, `billedSecondsPaths`). */

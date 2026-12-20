@@ -128,8 +128,9 @@ export declare const HOLD_RULE_MAX_CHARACTERS_PER_SECOND: number;
 export declare function catalogHoldRule(interaction: unknown, referenceVideo: boolean): HoldRule | undefined;
 /** The problem of an administrator's hold rule for a specification, or undefined. */
 export declare function holdRuleIssue(rule: unknown, referenceVideo: boolean): string | undefined;
-/** The seconds a request holds under a hold rule, from its reference videos' lengths or its prompt. */
-export declare function requestHeldSeconds(rule: unknown, input?: { videoDurationsMs?: ReadonlyArray<number | null | undefined>; prompt?: unknown }): number | undefined;
+/** What a request holds under a hold rule: the seconds and the basis read (FIXED when the rule's basis cannot be read), with the prompt's characters for PROMPT_CHARACTERS. */
+export type RequestHold = { seconds: number; basis: "FIXED" | "REFERENCE_VIDEO" } | { seconds: number; basis: "PROMPT_CHARACTERS"; characters: number };
+export declare function requestHold(rule: HoldRule, input?: { videoDurationsMs?: ReadonlyArray<number | null | undefined>; prompt?: unknown }): RequestHold;
 export declare function videoQualityShortEdge(quality: unknown): number | undefined;
 export declare function toolSourceBilledSeconds(durationMs: unknown): number | undefined;
 /** A toolbar source's length as measured: its duration to a tenth of a second. */
