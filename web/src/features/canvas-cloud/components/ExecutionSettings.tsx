@@ -1597,7 +1597,7 @@ function CredentialGroupSection(props: {
                 }
                 help={withDuration(
                   t(
-                    'Measured from task acceptance. When the upstream has returned a result that cannot be downloaded or stored yet, retries go on until this time at the latest instead of the execution deadline; a failure that counts stops sooner, after five tries. Empty uses 12 hours, or the execution deadline when that is longer.'
+                    'Measured from task acceptance. After a result download or save fails, retries go on until this time at the latest; a counted failure, such as an expired address, stops after five tries. Empty uses 12 hours, or the execution deadline when that is longer.'
                   ),
                   form.watch('outputRetrievalDeadlineMs') ??
                     retrievalDeadlineDefault,

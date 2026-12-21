@@ -11587,7 +11587,7 @@
     "A result download that times out, loses its connection or answers with one of these statuses is tried again until the result retrieval deadline; other statuses fail after five tries. Used when an API Key group sets none; empty retries only timeouts and lost connections.": "下载结果时超时、断连，或返回这些状态码，会持续重试到结果取回最长等待时间；其他状态码试满 5 次即失败。API Key 组未设置时使用；留空时只对超时和断连持续重试。",
     "A result download that times out, loses its connection or answers with one of these statuses is tried again until the result retrieval deadline; other statuses fail after five tries. Empty follows the global default.": "下载结果时超时、断连，或返回这些状态码，会持续重试到结果取回最长等待时间；其他状态码试满 5 次即失败。留空跟随全局默认。",
     "outputRetrievalDeadlineMs": "结果取回最长等待时间（毫秒）",
-    "Measured from task acceptance. When the upstream has returned a result that cannot be downloaded or stored yet, retries go on until this time at the latest instead of the execution deadline; a failure that counts stops sooner, after five tries. Empty uses 12 hours, or the execution deadline when that is longer.": "从受理开始计算。服务商已返回结果、但暂时无法下载或保存时，重试最晚持续到这个时间，而不是最长处理时间；计次的失败满 5 次会提前失败。留空为 12 小时；最长处理时间更长时，等于最长处理时间。",
+    "Measured from task acceptance. After a result download or save fails, retries go on until this time at the latest; a counted failure, such as an expired address, stops after five tries. Empty uses 12 hours, or the execution deadline when that is longer.": "从受理开始计算。下载或保存失败后，最晚重试到这个时间；地址失效等计次的失败试满 5 次就停止。留空为 12 小时；最长处理时间更长时，等于最长处理时间。",
     "Wait at least as long as the execution deadline": "不能短于最长处理时间",
     "Enter HTTP statuses from 400 to 599, separated by commas": "填写 400 到 599 之间的 HTTP 状态码，用逗号分隔",
     "Fetch result again": "重新取回结果",
