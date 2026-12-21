@@ -1597,7 +1597,7 @@ function CredentialGroupSection(props: {
                 }
                 help={withDuration(
                   t(
-                    'Measured from task acceptance. When the upstream has returned a result that cannot be downloaded or stored yet, the task keeps trying until this time instead of the execution deadline. Empty uses 12 hours, or the execution deadline when that is longer.'
+                    'Measured from task acceptance. When the upstream has returned a result that cannot be downloaded or stored yet, retries go on until this time at the latest instead of the execution deadline; a failure that counts stops sooner, after five tries. Empty uses 12 hours, or the execution deadline when that is longer.'
                   ),
                   form.watch('outputRetrievalDeadlineMs') ??
                     retrievalDeadlineDefault,
@@ -1634,7 +1634,7 @@ function CredentialGroupSection(props: {
           if (name === 'requestTimeoutMs') {
             help = withDuration(
               t(
-                'The maximum wait for one request to an asynchronous upstream or one result download.'
+                'The maximum wait for one request (a submission, a query and the like) to an asynchronous interface. A result download waits this long only for the provider to start answering; while it transfers, the stream no-data timeout applies.'
               ),
               form.watch('requestTimeoutMs'),
               t,
@@ -1643,7 +1643,7 @@ function CredentialGroupSection(props: {
           } else if (name === 'syncRequestTimeoutMs') {
             help = withDuration(
               t(
-                'A synchronous upstream returns only after the whole generation: the maximum wait for that request and its result download.'
+                'A synchronous interface answers only after the whole generation: the maximum wait for that request. A result download waits this long only for the provider to start answering; while it transfers, the stream no-data timeout applies.'
               ),
               form.watch('syncRequestTimeoutMs'),
               t,
@@ -1652,7 +1652,7 @@ function CredentialGroupSection(props: {
           } else if (name === 'streamIdleTimeoutMs') {
             help = withDuration(
               t(
-                'The maximum time a streaming response may go without new data.'
+                'The maximum time a streaming response or a result download may go without new data.'
               ),
               form.watch('streamIdleTimeoutMs'),
               t,

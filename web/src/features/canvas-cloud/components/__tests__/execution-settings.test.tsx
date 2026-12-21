@@ -1260,15 +1260,15 @@ describe('execution settings', () => {
     const explanations = [
       [
         'Request timeout (milliseconds)',
-        'The maximum wait for one request to an asynchronous interface or one result download.',
+        'The maximum wait for one request (a submission, a query and the like) to an asynchronous interface. A result download waits this long only for the provider to start answering; while it transfers, the stream no-data timeout applies.',
       ],
       [
         'Synchronous interface wait (milliseconds)',
-        'A synchronous interface answers only after the whole generation: the maximum wait for that request and its result download. That is 10 minutes.',
+        'A synchronous interface answers only after the whole generation: the maximum wait for that request. A result download waits this long only for the provider to start answering; while it transfers, the stream no-data timeout applies. That is 10 minutes.',
       ],
       [
         'Stream no-data timeout (milliseconds)',
-        'The maximum time a streaming response may go without new data. That is 5 minutes.',
+        'The maximum time a streaming response or a result download may go without new data. That is 5 minutes.',
       ],
       [
         'Poll interval (milliseconds)',
@@ -1340,12 +1340,12 @@ describe('execution settings', () => {
     expect(
       screen.getByLabelText('请求超时（毫秒）')
     ).toHaveAccessibleDescription(
-      '异步接口单次服务商请求或结果下载的最长等待时间。'
+      '异步接口单次请求（提交、查询等）的最长等待时间。下载结果时只限制等到服务商开始返回的时间，传输中按“流式无数据超时”判断。'
     )
     expect(
       screen.getByLabelText('同步接口等待时间（毫秒）')
     ).toHaveAccessibleDescription(
-      '同步接口要等整个生成完成才返回：这次请求及其结果下载的最长等待时间。即 10 分钟。'
+      '同步接口要等整个生成完成才返回：这次请求的最长等待时间。下载结果时只限制等到服务商开始返回的时间，传输中按“流式无数据超时”判断。即 10 分钟。'
     )
     expect(
       screen.getByLabelText('最长处理时间（毫秒）')
@@ -2784,10 +2784,10 @@ describe('execution settings', () => {
       expect(sync).toHaveValue(600000)
       expect(request).toHaveValue(180000)
       expect(sync).toHaveAccessibleDescription(
-        'A synchronous interface answers only after the whole generation: the maximum wait for that request and its result download. That is 10 minutes.'
+        'A synchronous interface answers only after the whole generation: the maximum wait for that request. A result download waits this long only for the provider to start answering; while it transfers, the stream no-data timeout applies. That is 10 minutes.'
       )
       expect(request).toHaveAccessibleDescription(
-        'The maximum wait for one request to an asynchronous interface or one result download. That is 3 minutes.'
+        'The maximum wait for one request (a submission, a query and the like) to an asynchronous interface. A result download waits this long only for the provider to start answering; while it transfers, the stream no-data timeout applies. That is 3 minutes.'
       )
       fireEvent.change(sync, { target: { value: '0' } })
       fireEvent.click(
