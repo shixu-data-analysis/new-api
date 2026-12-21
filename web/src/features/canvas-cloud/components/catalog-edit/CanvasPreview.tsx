@@ -20,7 +20,10 @@ import { Textarea } from '@/components/ui/textarea'
 
 import type { SentFields } from '../../catalog-edit-logic'
 import type { CatalogModelDefinition } from '../../catalog-edit-types'
-import { catalogVideoModeLabel } from '../catalog-plan-labels'
+import {
+  catalogAspectRatioLabel,
+  catalogVideoModeLabel,
+} from '../catalog-plan-labels'
 import { CanvasPreviewSegmented } from './CanvasPreviewSegmented'
 import { CanvasToolSourcePreview } from './CanvasToolSourcePreview'
 import { CanvasUpscalePreview } from './CanvasUpscalePreview'
@@ -173,9 +176,13 @@ export function CanvasPreview(props: {
   const batch = pick('batch', rules.defaultBatchSize ?? rules.batchOptions[0])
   const summary = (
     video
-      ? [ratio, durations.length ? `${duration}S` : '', `x${batch || 1}`]
+      ? [
+          ratio && catalogAspectRatioLabel(t, ratio),
+          durations.length ? `${duration}S` : '',
+          `x${batch || 1}`,
+        ]
       : [
-          ratio,
+          ratio && catalogAspectRatioLabel(t, ratio),
           rules.qualities.length ? quality : '',
           rules.apiQualities.length
             ? (apiQualityLabels[apiQuality] ?? apiQuality)
@@ -212,7 +219,7 @@ export function CanvasPreview(props: {
             onClick={() => set('ratio')(value)}
           >
             <span className='ratioIcon' style={ratioSize(value)} />
-            <span>{value === 'adaptive' ? t('Adaptive') : value}</span>
+            <span>{catalogAspectRatioLabel(t, value)}</span>
           </button>
         ))}
       </div>

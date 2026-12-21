@@ -13,7 +13,10 @@ import { useTranslation } from 'react-i18next'
 import { Input } from '@/components/ui/input'
 
 import type { ParamRule } from '../../catalog-edit-logic'
-import { catalogVideoModeLabel } from '../catalog-plan-labels'
+import {
+  catalogAspectRatioLabel,
+  catalogVideoModeLabel,
+} from '../catalog-plan-labels'
 import { EditField, ValuePills } from './EditFields'
 
 function toggled<T>(list: T[], value: T): T[] {
@@ -68,8 +71,10 @@ export function ParamRulesField(props: {
   const modeLabels = Object.fromEntries(
     PARAM_RULE_MODES.map((mode) => [mode, catalogVideoModeLabel(t, mode)])
   )
-  const ratioLabels = { adaptive: t('Adaptive') }
   const ratioOptions = [...props.ratioChoices, 'adaptive']
+  const ratioLabels = Object.fromEntries(
+    ratioOptions.map((ratio) => [ratio, catalogAspectRatioLabel(t, ratio)])
+  )
   const durationOptions = (rule: ParamRule) =>
     withRuleValues(props.durationChoices, rule.set.durations).sort(
       (left, right) => left - right
@@ -84,7 +89,7 @@ export function ParamRulesField(props: {
     )
   return (
     <EditField
-      label={t('Choices by mode or resolution')}
+      label={t('Rules')}
       wide
       help={t(
         'Optional. A rule changes the aspect ratios or the length for the modes or resolutions it names; leave a part empty to keep the model’s own. A later rule wins.'

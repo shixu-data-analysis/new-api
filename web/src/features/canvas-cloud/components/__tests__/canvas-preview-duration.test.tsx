@@ -79,6 +79,8 @@ describe('Canvas preview duration', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Image to video' }))
     expect(screen.getByRole('button', { name: 'Adaptive' })).toBeVisible()
     expect(screen.queryByRole('button', { name: '9:16' })).toBeNull()
+    // The summary above the panel names the ratio as its button does, not by its catalog value.
+    expect(screen.getByText('Adaptive · x1')).toBeVisible()
   })
 
   it('lights the nearest fixed choice when the default is not one of them', () => {

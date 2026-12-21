@@ -39,6 +39,11 @@ export function catalogVideoModeLabel(t: TFunction, mode: string): string {
   return labels[mode] ?? mode
 }
 
+/** An aspect ratio as the canvas names it: `adaptive` (the output follows the first frame) reads 自适应; a ratio like 16:9 stays as it is. */
+export function catalogAspectRatioLabel(t: TFunction, ratio: string): string {
+  return ratio === 'adaptive' ? t('Adaptive') : ratio
+}
+
 export function catalogListText(t: TFunction, items: string[]): string {
   return items.join(t(', '))
 }

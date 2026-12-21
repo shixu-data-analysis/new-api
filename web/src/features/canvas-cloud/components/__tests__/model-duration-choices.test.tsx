@@ -99,6 +99,29 @@ const choiceButton = (seconds: number) =>
     name: `${seconds} s`,
   })
 
+describe('Rules row', () => {
+  it('names the row once and its list of rules as Rules', () => {
+    renderLength(
+      videoModel(
+        {
+          aspectRatios: ['16:9'],
+          durationRange: { min: 5, max: 15, step: 5 },
+          rules: [
+            {
+              when: { mode: ['image-to-video'] },
+              set: { aspectRatios: ['adaptive'] },
+            },
+          ],
+        },
+        { durationSeconds: 5 }
+      )
+    )
+    expect(screen.getAllByText('Choices by mode or resolution')).toHaveLength(1)
+    expect(screen.getByText('Rules')).toBeVisible()
+    expect(screen.getByRole('group', { name: 'Rule 1' })).toBeVisible()
+  })
+})
+
 describe('Length row with fixed choices', () => {
   it('turns a range into its values, and keeps only the aspect ratios of the rules', async () => {
     const view = renderLength(
