@@ -309,7 +309,8 @@ export function AdminTaskLogs() {
       taskTrigger.current?.focus()
     })
   }
-  const selected = query.data?.items.find((task) => task.id === selection?.task)
+  const selected =
+    selection && query.data?.items.find((task) => task.id === selection.task)
   const message = selected?.upstreamTasks.some(
     (call) =>
       call.upstreamTaskId === selection?.id &&

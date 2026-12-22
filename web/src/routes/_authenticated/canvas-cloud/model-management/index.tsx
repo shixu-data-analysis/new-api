@@ -11,8 +11,10 @@ import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 import z from 'zod'
 
+import { EmptyState } from '@/components/empty-state'
 import { ErrorState } from '@/components/error-state'
 import { LoadingState } from '@/components/loading-state'
+import { Button } from '@/components/ui/button'
 import { getCurrentCatalog } from '@/features/canvas-cloud/catalog-edit-api'
 import { AdminModelCatalog } from '@/features/canvas-cloud/components/AdminModelCatalog'
 import { ChannelEditor } from '@/features/canvas-cloud/components/catalog-edit/ChannelEditor'
@@ -166,5 +168,19 @@ function TaskCatalogEditor() {
       />
     )
   }
-  return <ErrorState title={t('Invalid model-management link')} />
+  return (
+    <EmptyState
+      title={t('Not available')}
+      description={
+        editChannel
+          ? `${t('Channel configuration')} · ${editChannel}`
+          : `${t('Model')} · ${editModel}`
+      }
+      action={
+        <Button variant='outline' onClick={onClose}>
+          {t('Model management')}
+        </Button>
+      }
+    />
+  )
 }

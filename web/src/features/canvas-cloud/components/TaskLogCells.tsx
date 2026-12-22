@@ -68,42 +68,43 @@ export function TaskUpstreamIdsCell({
       </div>
       {!upstreamTasks.length && '—'}
       <ul className='space-y-0.5'>
-        {upstreamTasks.map((upstreamTask) => (
-          <li
-            key={upstreamTask.upstreamTaskId}
-            className='flex items-center gap-1'
-          >
-            <CanvasTooltip content={upstreamTask.upstreamTaskId}>
-              <span
-                className={
-                  upstreamTaskFailed(upstreamTask, task.outputSummaries)
-                    ? 'text-destructive font-mono'
-                    : 'font-mono'
-                }
-              >
-                {shortUpstreamTaskId(upstreamTask.upstreamTaskId)}
-              </span>
-            </CanvasTooltip>
-            <CopyableText value={upstreamTask.upstreamTaskId} hideValue />
-            {upstreamTaskFailed(upstreamTask, task.outputSummaries) && (
-              <button
-                type='button'
-                className='hover:bg-muted rounded-full p-1'
-                aria-expanded={expandedId === upstreamTask.upstreamTaskId}
-                aria-label={`${t('Provider calls')} ${upstreamTask.upstreamTaskId}`}
-                onClick={() => toggle(upstreamTask.upstreamTaskId)}
-              >
-                <ChevronDown
+        {upstreamTasks.map((upstreamTask) => {
+          const failed = upstreamTaskFailed(upstreamTask, task.outputSummaries)
+          return (
+            <li
+              key={upstreamTask.upstreamTaskId}
+              className='flex items-center gap-1'
+            >
+              <CanvasTooltip content={upstreamTask.upstreamTaskId}>
+                <span
                   className={
-                    expandedId === upstreamTask.upstreamTaskId
-                      ? 'size-4 rotate-180'
-                      : 'size-4'
+                    failed ? 'text-destructive font-mono' : 'font-mono'
                   }
-                />
-              </button>
-            )}
-          </li>
-        ))}
+                >
+                  {shortUpstreamTaskId(upstreamTask.upstreamTaskId)}
+                </span>
+              </CanvasTooltip>
+              <CopyableText value={upstreamTask.upstreamTaskId} hideValue />
+              {failed && (
+                <button
+                  type='button'
+                  className='hover:bg-muted rounded-full p-1'
+                  aria-expanded={expandedId === upstreamTask.upstreamTaskId}
+                  aria-label={`${t('Provider calls')} ${upstreamTask.upstreamTaskId}`}
+                  onClick={() => toggle(upstreamTask.upstreamTaskId)}
+                >
+                  <ChevronDown
+                    className={
+                      expandedId === upstreamTask.upstreamTaskId
+                        ? 'size-4 rotate-180'
+                        : 'size-4'
+                    }
+                  />
+                </button>
+              )}
+            </li>
+          )
+        })}
       </ul>
     </div>
   )
