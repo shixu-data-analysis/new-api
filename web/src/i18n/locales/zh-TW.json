@@ -11683,6 +11683,6 @@
     "Fixed {{seconds}} s": "固定 {{seconds}} 秒",
     "Hold rule: {{spec}}": "預扣規則：{{spec}}",
     "Unmapped error digest": "未對應錯誤週報",
-    "Mondays from 10:00: last week’s failures that no provider error mapping matched, by provider, model and reason": "每週一 10:00 起發送：上週沒有符合服務商錯誤對應的失敗，按服務商、模型和原因歸類"
+    "Mondays from 10:00: failures of the tasks that ended since the last digest that no provider error mapping matched, by provider, model and reason": "每週一 10:00 起發送：上一期之後結束的任務中，沒有符合服務商錯誤對應的失敗，按服務商、模型和原因歸類"
   }
 }

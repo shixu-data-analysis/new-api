@@ -11683,6 +11683,6 @@
     "Fixed {{seconds}} s": "Cố định {{seconds}} giây",
     "Hold rule: {{spec}}": "Quy tắc tạm giữ: {{spec}}",
     "Unmapped error digest": "Báo cáo lỗi chưa ánh xạ hằng tuần",
-    "Mondays from 10:00: last week’s failures that no provider error mapping matched, by provider, model and reason": "Thứ Hai từ 10:00: các lần thất bại tuần trước không khớp ánh xạ lỗi nào của nhà cung cấp, theo nhà cung cấp, mô hình và lý do"
+    "Mondays from 10:00: failures of the tasks that ended since the last digest that no provider error mapping matched, by provider, model and reason": "Thứ Hai từ 10:00: các lần thất bại của tác vụ kết thúc từ bản tổng hợp trước không khớp ánh xạ lỗi nào của nhà cung cấp, theo nhà cung cấp, mô hình và lý do"
   }
 }

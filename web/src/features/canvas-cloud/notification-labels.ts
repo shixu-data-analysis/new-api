@@ -68,7 +68,7 @@ const EVENT_LABELS: Record<string, { name: string; when: string }> = {
   },
   'errors.unmapped': {
     name: 'Unmapped error digest',
-    when: 'Mondays from 10:00: last week’s failures that no provider error mapping matched, by provider, model and reason',
+    when: 'Mondays from 10:00: failures of the tasks that ended since the last digest that no provider error mapping matched, by provider, model and reason',
   },
   'agent.withdrawal': {
     name: 'Agent withdrawal request',

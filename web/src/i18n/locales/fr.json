@@ -11683,6 +11683,6 @@
     "Fixed {{seconds}} s": "{{seconds}} s fixes",
     "Hold rule: {{spec}}": "Règle de retenue : {{spec}}",
     "Unmapped error digest": "Rapport hebdomadaire des erreurs non associées",
-    "Mondays from 10:00: last week’s failures that no provider error mapping matched, by provider, model and reason": "Le lundi à partir de 10:00 : les échecs de la semaine passée qu’aucune association d’erreurs du fournisseur n’a reconnus, par fournisseur, modèle et motif"
+    "Mondays from 10:00: failures of the tasks that ended since the last digest that no provider error mapping matched, by provider, model and reason": "Le lundi à partir de 10:00 : les échecs des tâches terminées depuis le dernier récapitulatif qu’aucune association d’erreurs du fournisseur n’a reconnus, par fournisseur, modèle et motif"
   }
 }
