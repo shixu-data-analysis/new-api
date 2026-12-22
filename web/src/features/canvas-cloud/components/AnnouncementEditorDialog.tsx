@@ -40,12 +40,14 @@ import { cn } from '@/lib/utils'
 
 import {
   announcementQueryKeys,
+  maintenanceNoticeQueryKeys,
   createCanvasAdminAnnouncement,
   getCanvasAnnouncementTags,
   updateCanvasAdminAnnouncement,
 } from '../api'
 import { formatCanvasDateTimeMinutes } from '../formatters'
-import type { CanvasAdminAnnouncement } from '../types'
+import { maintenanceAnnouncement } from '../maintenance-announcement'
+import type { CanvasAdminAnnouncement, CanvasAnnouncementInput } from '../types'
 import { AnnouncementTagsDialog } from './AnnouncementTagsDialog'
 
 const TITLE_LIMIT = 40
@@ -53,6 +55,9 @@ const BODY_LIMIT = 1000
 
 export function AnnouncementEditorDialog(props: {
   /** Absent when publishing a new announcement. */
+  maintenanceDraft?: CanvasAdminAnnouncement['maintenance']
+  pending?: CanvasAnnouncementInput
+  onApply?: (input: CanvasAnnouncementInput) => void
   announcement?: CanvasAdminAnnouncement
   onClose: () => void
 }) {
@@ -62,14 +67,35 @@ export function AnnouncementEditorDialog(props: {
   const current = props.announcement
   // A published or offline announcement keeps its time; only a scheduled one can be moved or published now.
   const timeEditable = !current || current.status === 'SCHEDULED'
-  const [title, setTitle] = useState(current?.title ?? '')
-  const [body, setBody] = useState(current?.body ?? '')
-  const [scheduled, setScheduled] = useState(current?.status === 'SCHEDULED')
-  const [publishAt, setPublishAt] = useState<Date | undefined>(
-    current?.status === 'SCHEDULED' ? new Date(current.publishedAt) : undefined
+  const maintenance = current?.maintenance ?? props.maintenanceDraft
+  const draft =
+    maintenance &&
+    maintenanceAnnouncement(
+      new Date(maintenance.startsAt),
+      new Date(maintenance.endsAt)
+    )
+  const [title, setTitle] = useState(
+    current?.title ?? (props.pending?.title || draft?.title || '')
   )
-  const [tagId, setTagId] = useState<string | null>(current?.tag?.id ?? null)
-  const [autoPopup, setAutoPopup] = useState(current?.autoPopup ?? false)
+  const [body, setBody] = useState(
+    current && draft
+      ? current.body.split('\n').slice(1).join('\n').trimStart()
+      : (current?.body ?? props.pending?.body ?? draft?.body ?? '')
+  )
+  const [scheduled, setScheduled] = useState(
+    current?.status === 'SCHEDULED' || !!props.pending?.publishAt
+  )
+  const [publishAt, setPublishAt] = useState<Date | undefined>(() => {
+    if (current?.status === 'SCHEDULED') return new Date(current.publishedAt)
+    if (props.pending?.publishAt) return new Date(props.pending.publishAt)
+    return undefined
+  })
+  const [tagId, setTagId] = useState<string | null>(
+    current?.tag?.id ?? props.pending?.tagId ?? null
+  )
+  const [autoPopup, setAutoPopup] = useState(
+    current?.autoPopup ?? props.pending?.autoPopup ?? false
+  )
   const [tried, setTried] = useState<Record<string, boolean>>({})
   const [serverField, setServerField] = useState<string>()
   const [tagsOpen, setTagsOpen] = useState(false)
@@ -90,11 +116,23 @@ export function AnnouncementEditorDialog(props: {
   ) {
     timeError = 'Choose a time in the future.'
   }
+  if (
+    maintenance &&
+    scheduled &&
+    publishAt &&
+    publishAt.getTime() >= Date.parse(maintenance.startsAt)
+  ) {
+    timeError = 'Choose a future publication time before maintenance starts.'
+  }
   const save = useMutation({
     mutationFn: () => {
       const input = {
         title: title.trim(),
-        body: body.trim(),
+        body: draft
+          ? [current?.body.split('\n')[0] ?? draft.intro, body.trim()]
+              .filter(Boolean)
+              .join('\n\n')
+          : body.trim(),
         tagId,
         autoPopup,
         ...(timeEditable
@@ -131,6 +169,11 @@ export function AnnouncementEditorDialog(props: {
       await queryClient.invalidateQueries({
         queryKey: announcementQueryKeys.all,
       })
+      if (maintenance) {
+        await queryClient.invalidateQueries({
+          queryKey: maintenanceNoticeQueryKeys.admin,
+        })
+      }
       props.onClose()
     },
     onError: (error) => {
@@ -163,13 +206,23 @@ export function AnnouncementEditorDialog(props: {
         !open && !save.isPending ? props.onClose() : undefined
       }
     >
-      <DialogContent className='sm:max-w-lg'>
+      <DialogContent
+        className={
+          draft ? 'max-h-[92dvh] overflow-y-auto sm:max-w-2xl' : 'sm:max-w-lg'
+        }
+      >
         <DialogHeader>
           <DialogTitle>
-            {t(current ? 'Edit announcement' : 'Publish announcement')}
+            {props.onApply
+              ? t('Maintenance announcement')
+              : t(current ? 'Edit announcement' : 'Publish announcement')}
           </DialogTitle>
-          <DialogDescription className='sr-only'>
-            {t('Customers see it under Announcements on the Desktop tab bar.')}
+          <DialogDescription className={draft ? '' : 'sr-only'}>
+            {props.onApply
+              ? t('Done returns to settings. Save there to publish.')
+              : t(
+                  'Customers see it under Announcements on the Desktop tab bar.'
+                )}
           </DialogDescription>
         </DialogHeader>
         <form
@@ -177,9 +230,22 @@ export function AnnouncementEditorDialog(props: {
           noValidate
           onSubmit={(event) => {
             event.preventDefault()
+            event.stopPropagation()
             setTried({ title: true, publishAt: true })
             setServerField(undefined)
             if (titleError || timeError) return
+            if (props.onApply) {
+              props.onApply({
+                title: title.trim(),
+                body: body.trim(),
+                tagId,
+                autoPopup,
+                publishAt:
+                  scheduled && publishAt ? publishAt.toISOString() : null,
+              })
+              props.onClose()
+              return
+            }
             save.mutate()
           }}
         >
@@ -213,17 +279,29 @@ export function AnnouncementEditorDialog(props: {
           </div>
           <div className='space-y-1'>
             <Label htmlFor={`${id}-body`}>{t('Body (optional)')}</Label>
+            {draft && (
+              <p className='text-sm'>
+                {current?.body.split('\n')[0] ?? draft.intro}
+              </p>
+            )}
             <Textarea
               id={`${id}-body`}
               value={body}
-              rows={5}
-              maxLength={BODY_LIMIT}
+              rows={draft ? 14 : 5}
+              className={
+                draft ? 'max-h-[42dvh] min-h-64 overflow-y-auto' : undefined
+              }
+              maxLength={draft ? 900 : BODY_LIMIT}
               aria-invalid={serverField === 'body'}
               aria-describedby={`${id}-body-help`}
               onChange={(event) => setBody(event.target.value)}
             />
             <p id={`${id}-body-help`} className='text-muted-foreground text-xs'>
-              {t('Up to 1000 characters. Line breaks are kept.')}
+              {draft
+                ? t(
+                    'The first paragraph follows the maintenance window. Your edits below are kept.'
+                  )
+                : t('Up to 1000 characters. Line breaks are kept.')}
             </p>
           </div>
           <fieldset className='space-y-2'>
@@ -362,7 +440,7 @@ export function AnnouncementEditorDialog(props: {
               {t('Cancel')}
             </Button>
             <Button type='submit' disabled={save.isPending}>
-              {t(current ? 'Save' : 'Publish')}
+              {props.onApply ? t('Done') : t(current ? 'Save' : 'Publish')}
             </Button>
           </DialogFooter>
         </form>

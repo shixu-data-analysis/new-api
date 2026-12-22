@@ -39,6 +39,7 @@ import {
 
 import {
   announcementQueryKeys,
+  maintenanceNoticeQueryKeys,
   deleteCanvasAdminAnnouncements,
   getCanvasAdminAnnouncements,
   getCanvasAnnouncementRetention,
@@ -121,6 +122,9 @@ export function AdminAnnouncements(props: {
     mutationFn: (items: CanvasAdminAnnouncement[]) =>
       deleteCanvasAdminAnnouncements(items.map((item) => item.id)),
     onSuccess: async (result) => {
+      await queryClient.invalidateQueries({
+        queryKey: maintenanceNoticeQueryKeys.admin,
+      })
       setDeleting(null)
       setSelected(new Set())
       toast.success(

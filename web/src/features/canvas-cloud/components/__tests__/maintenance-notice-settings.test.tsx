@@ -36,6 +36,8 @@ import { AdminMaintenanceNotice } from '../AdminMaintenanceNotice'
 const mocks = vi.hoisted(() => ({ get: vi.fn(), set: vi.fn() }))
 
 vi.mock('../../api', () => ({
+  announcementQueryKeys: { all: ['announcements'], tags: ['tags'] },
+  getCanvasAnnouncementTags: async () => ({ items: [] }),
   getCanvasAdminMaintenanceNotice: mocks.get,
   setCanvasAdminMaintenanceNotice: mocks.set,
   maintenanceNoticeQueryKeys: {
@@ -128,7 +130,9 @@ describe('Canvas maintenance notice settings', () => {
     renderTab()
 
     expect(await screen.findByText('Notice showing')).toBeInTheDocument()
-    expect(screen.getByRole('switch', { name: 'Show notice' })).toBeChecked()
+    expect(
+      screen.getByRole('button', { name: 'Cancel maintenance' })
+    ).toBeEnabled()
     expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled()
     expect(screen.getByTestId('navigation-guard')).toHaveAttribute(
       'data-active',
@@ -153,6 +157,62 @@ describe('Canvas maintenance notice settings', () => {
         endsAt: saved.endsAt,
         leadHours: 6,
         note: 'Database and storage upgrade',
+      })
+    )
+  })
+
+  it('only publishes the edited text with the explicit save action', async () => {
+    mocks.get.mockResolvedValue(saved)
+    mocks.set.mockResolvedValue({ ...saved, version: 4 })
+    renderTab()
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'In 10 minutes' })
+    )
+    fireEvent.click(
+      screen.getByRole('checkbox', {
+        name: 'Also publish a maintenance announcement',
+      })
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Preview and edit' }))
+    const body = await screen.findByLabelText('Body (optional)')
+    expect((body as HTMLTextAreaElement).value).toContain('云端状态查询中')
+    fireEvent.change(body, { target: { value: 'My own reminder' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }))
+    expect(mocks.set).not.toHaveBeenCalled()
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Save and publish now' })
+    )
+    await waitFor(() =>
+      expect(mocks.set).toHaveBeenCalledWith(
+        expect.objectContaining({
+          startsAt: at(1 / 6),
+          announcement: expect.objectContaining({
+            body: 'My own reminder',
+            publishAt: null,
+          }),
+        })
+      )
+    )
+  })
+
+  it('ends only after confirmation, using the persisted version and window', async () => {
+    const running = { ...saved, startsAt: at(-1), endsAt: at(1) }
+    mocks.get.mockResolvedValue(running)
+    mocks.set.mockResolvedValue({ ...running, enabled: false, version: 4 })
+    renderTab()
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'End maintenance now' })
+    )
+    expect(mocks.set).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm' }))
+    await waitFor(() =>
+      expect(mocks.set).toHaveBeenCalledWith({
+        enabled: false,
+        startsAt: at(-1),
+        endsAt: at(1),
+        expectedVersion: 3,
+        leadHours: 24,
+        note: saved.note,
       })
     )
   })
@@ -343,6 +403,12 @@ describe('Canvas maintenance notice localization', () => {
   it('translates every text of the tab and its operation log entry in all languages', () => {
     const keys = [
       'Maintenance notice',
+      'End maintenance now',
+      'Cancel maintenance',
+      'Also publish a maintenance announcement',
+      'Save and publish now',
+      'Save and schedule',
+      'Save and sync announcement',
       'Show notice',
       'Show ahead',
       'Revert changes',

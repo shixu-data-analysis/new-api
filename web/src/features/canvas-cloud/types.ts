@@ -672,6 +672,7 @@ export interface CanvasAnnouncementTag {
 }
 
 export interface CanvasAdminAnnouncement {
+  maintenance?: { startsAt: string; endsAt: string }
   id: string
   title: string
   body: string
@@ -791,6 +792,7 @@ export interface CanvasRechargeTiersSettingsInput {
 
 /** 维护预告 (MAINTENANCE-NOTICE-001) as an administrator edits it; times are ISO instants, null before they are set. */
 export interface CanvasMaintenanceNoticeSettings {
+  linkedAnnouncement?: CanvasAdminAnnouncement
   enabled: boolean
   startsAt: string | null
   endsAt: string | null
@@ -803,8 +805,8 @@ export interface CanvasMaintenanceNoticeSettings {
 /** A save names the version it edits (null before the first one); Cloud refuses it when someone else saved meanwhile. */
 export type CanvasMaintenanceNoticeSettingsInput = Omit<
   CanvasMaintenanceNoticeSettings,
-  'version' | 'effectiveAt'
-> & { expectedVersion: number | null }
+  'version' | 'effectiveAt' | 'linkedAnnouncement'
+> & { expectedVersion: number | null; announcement?: CanvasAnnouncementInput }
 
 export interface CanvasRechargeCodeRedemptionResult {
   rechargeCodeId: string

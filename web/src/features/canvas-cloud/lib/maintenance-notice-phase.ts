@@ -39,6 +39,8 @@ export function maintenanceNoticePhase(
   if (now >= Date.parse(settings.endsAt)) return { phase: 'ended' }
   if (now >= start) return { phase: 'running', endsAt: settings.endsAt }
   const showsFrom = start - settings.leadHours * HOUR_MS
-  if (now >= showsFrom) return { phase: 'showing', startsAt: settings.startsAt }
+  if (settings.leadHours === 0 || now >= showsFrom) {
+    return { phase: 'showing', startsAt: settings.startsAt }
+  }
   return { phase: 'scheduled', showsFrom: new Date(showsFrom).toISOString() }
 }

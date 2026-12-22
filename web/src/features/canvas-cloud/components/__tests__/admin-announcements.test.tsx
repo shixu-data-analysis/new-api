@@ -32,6 +32,7 @@ import en from '@/i18n/locales/en.json'
 import { AdminAnnouncements } from '../AdminAnnouncements'
 
 const apiMocks = vi.hoisted(() => ({
+  maintenanceNoticeQueryKeys: { admin: ['maintenance-notice'] },
   announcementQueryKeys: {
     all: ['canvas-cloud', 'admin', 'announcements'],
     tags: ['canvas-cloud', 'admin', 'announcement-tags'],
