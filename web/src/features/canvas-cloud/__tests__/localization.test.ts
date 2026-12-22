@@ -1169,8 +1169,13 @@ it('uses the plain execution wording in Chinese', () => {
     'Latest heartbeat': '最近报到',
     'Service provider': 'API 服务商',
   })
-  // No message of the execution pages keeps an old term.
+  // The task log uses the catalog field name alongside the provider task number.
+  expect(executorCapacityKeys).toContain('Upstream model ID')
   for (const key of executorCapacityKeys) {
+    if (key === 'Upstream model ID') {
+      expect(translations[key]).toBe('上游模型 ID')
+      continue
+    }
     expect(translations[key], key).not.toMatch(
       /上游|异步在途|请求并发|实例并发|查询预留并发|结果不明释放|执行截止时间|流空闲|排空|心跳|租约|提供商/
     )
