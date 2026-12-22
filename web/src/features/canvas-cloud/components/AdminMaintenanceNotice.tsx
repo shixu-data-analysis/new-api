@@ -229,10 +229,6 @@ function MaintenanceNoticeForm(props: {
     scheduled && saved.startsAt && startIso
       ? shiftedPublication(linked.publishedAt, saved.startsAt, startIso)
       : null
-  function refresh(result: CanvasMaintenanceNoticeSettings) {
-    queryClient.setQueryData(maintenanceNoticeQueryKeys.admin, result)
-    void queryClient.invalidateQueries({ queryKey: announcementQueryKeys.all })
-  }
   const save = useMutation({
     mutationFn: (stop: boolean) => {
       if (stop) {
@@ -267,7 +263,12 @@ function MaintenanceNoticeForm(props: {
       })
     },
     onSuccess: (result, stop) => {
-      refresh(result)
+      queryClient.setQueryData(maintenanceNoticeQueryKeys.admin, result)
+      if (linked || result.linkedAnnouncement) {
+        void queryClient.invalidateQueries({
+          queryKey: announcementQueryKeys.all,
+        })
+      }
       let message = t('Settings saved')
       if (!stop && publishing) {
         message = pending?.publishAt
@@ -707,12 +708,7 @@ function MaintenanceNoticeForm(props: {
         <AnnouncementEditorDialog
           announcement={linked}
           maintenanceDraft={
-            linked
-              ? undefined
-              : {
-                  startsAt: startsAt.toISOString(),
-                  endsAt: endsAt.toISOString(),
-                }
+            template && { ...template, startsAt: startsAt.toISOString() }
           }
           pending={pending}
           onApply={

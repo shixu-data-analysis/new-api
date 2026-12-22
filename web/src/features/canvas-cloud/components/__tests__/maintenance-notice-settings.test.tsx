@@ -93,6 +93,9 @@ const type = (label: string, value: string) =>
 
 describe('Canvas maintenance notice phase', () => {
   it('follows the window from scheduled through showing and running to ended', () => {
+    expect(maintenanceNoticePhase({ ...saved, leadHours: 0 }, NOW).phase).toBe(
+      'showing'
+    )
     const phase = (hours: number) =>
       maintenanceNoticePhase(
         { ...saved, leadHours: 1 },
