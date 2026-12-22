@@ -2,6 +2,8 @@
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 
+import { toIntlLocale } from '@/i18n/languages'
+
 import { BEIJING_TIME_ZONE } from '../agent-earnings-format'
 import { getCanvasTaskCalls } from '../task-call-api'
 import type { CanvasAdminTaskLog } from '../types'
@@ -56,7 +58,7 @@ export function ProviderIssue({
           `${t('Task number')}：${upstreamId}`,
           time &&
             `${t('Call time')}：${new Date(time).toLocaleString(
-              i18n.resolvedLanguage,
+              toIntlLocale(i18n.resolvedLanguage || i18n.language),
               {
                 timeZone: BEIJING_TIME_ZONE,
                 hourCycle: 'h23',

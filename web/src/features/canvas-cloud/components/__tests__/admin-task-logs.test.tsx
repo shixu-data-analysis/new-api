@@ -363,6 +363,9 @@ describe('Canvas administrator task records', () => {
   })
 
   it('lists every provider task ID, kept short with the full ID to copy, red when its result failed', async () => {
+    // The app uses zhCN internally. Passing it directly to Intl throws when the call opens.
+    i18next.addResourceBundle('zhCN', 'translation', en.translation, true, true)
+    await i18next.changeLanguage('zhCN')
     const fanoutId = 'img_4d2e9a6b-7c13-4b80-95f1-e2a8c06d3b57'
     apiMocks.getCanvasAdminTaskLogs.mockResolvedValue({
       page: 1,
