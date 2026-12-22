@@ -31,7 +31,7 @@ export interface ContentGuardSettingsInput {
   rejections: number
   /** Text similarity, in percent, from which two prompts count as the same content. */
   similarityPercent: number
-  /** Only rejections within this many hours are counted. */
+  /** The counted rejections must fall within this many hours, from the oldest one's acceptance to the newest one's rejection. */
   windowHours: number
   pauseHours: number
   /** What the customer is shown; empty uses the client's built-in text. */

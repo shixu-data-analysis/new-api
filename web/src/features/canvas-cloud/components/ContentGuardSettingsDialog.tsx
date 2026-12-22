@@ -26,6 +26,7 @@ import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 
 import type { ContentGuardSettingsInput } from '../content-guard-api'
+import { integerInRange } from '../form-validation'
 import { formatCanvasDateTimeMinutes } from '../formatters'
 import { CanvasFormDialog } from './CanvasFormDialog'
 import { NotificationSendTo } from './NotificationSendTo'
@@ -35,11 +36,6 @@ const REJECTIONS_RANGE = { min: 2, max: 20 }
 const SIMILARITY_RANGE = { min: 50, max: 100 }
 const HOURS_RANGE = { min: 1, max: 168 }
 const MESSAGE_MAX_LENGTH = 300
-
-const inRange = (value: string, range: { min: number; max: number }) =>
-  /^\d+$/.test(value) &&
-  Number(value) >= range.min &&
-  Number(value) <= range.max
 
 /** A number inside a sentence, as 客服设置 lays out its alert times. */
 function InlineNumber(props: {
@@ -87,9 +83,9 @@ export function ContentGuardSettingsDialog(props: {
   const [tried, setTried] = useState(false)
 
   const ruleError =
-    inRange(rejections, REJECTIONS_RANGE) &&
-    inRange(windowHours, HOURS_RANGE) &&
-    inRange(pauseHours, HOURS_RANGE)
+    integerInRange(rejections, REJECTIONS_RANGE) &&
+    integerInRange(windowHours, HOURS_RANGE) &&
+    integerInRange(pauseHours, HOURS_RANGE)
       ? null
       : t(
           'Enter {{min}}–{{max}} rejections and {{minHours}}–{{maxHours}} hours',
@@ -100,7 +96,7 @@ export function ContentGuardSettingsDialog(props: {
             maxHours: HOURS_RANGE.max,
           }
         )
-  const similarityError = inRange(similarity, SIMILARITY_RANGE)
+  const similarityError = integerInRange(similarity, SIMILARITY_RANGE)
     ? null
     : t('Enter {{min}}–{{max}}%', SIMILARITY_RANGE)
   const messageError =
@@ -114,7 +110,7 @@ export function ContentGuardSettingsDialog(props: {
     similarity !== String(props.settings.similarityPercent) ||
     message.trim() !== props.settings.message
   // The built-in text the client shows when the message is left empty, with the pause as it would end now.
-  const pauseExample = inRange(pauseHours, HOURS_RANGE)
+  const pauseExample = integerInRange(pauseHours, HOURS_RANGE)
     ? formatCanvasDateTimeMinutes(
         new Date(Date.now() + Number(pauseHours) * 3_600_000).toISOString()
       )

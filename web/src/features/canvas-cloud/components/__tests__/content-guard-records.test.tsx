@@ -47,6 +47,11 @@ vi.mock('../NotificationSendTo', () => ({
     <p>alerts for {props.eventId}</p>
   ),
 }))
+// The task details read the task log, outside this page.
+vi.mock('../TaskRecordDetailsSheet', () => ({
+  TaskRecordDetailsSheet: (props: { taskId?: string }) =>
+    props.taskId ? <p>task details {props.taskId}</p> : null,
+}))
 
 const settings = {
   enabled: false,
@@ -125,6 +130,10 @@ describe('Content guard tab', () => {
     expect(
       within(row).getByText('2 reference media · 3 rejections in a row')
     ).toBeInTheDocument()
+    fireEvent.click(
+      within(row).getByRole('button', { name: 'Open task task-2' })
+    )
+    expect(screen.getByText('task details task-2')).toBeInTheDocument()
     fireEvent.click(
       within(row).getByRole('button', { name: 'Customer details' })
     )

@@ -53,6 +53,7 @@ import {
 import { CanvasRowAction } from './CanvasRowAction'
 import { CanvasServerTable } from './CanvasServerTable'
 import { ContentGuardSettingsDialog } from './ContentGuardSettingsDialog'
+import { TaskRecordDetailsSheet } from './TaskRecordDetailsSheet'
 
 const settingsInput = ({
   enabled,
@@ -219,7 +220,10 @@ function ContentGuardRules() {
   )
 }
 
-function useBlockColumns(onOpenCustomer: (customerId: string) => void) {
+function useBlockColumns(
+  onOpenCustomer: (customerId: string) => void,
+  onOpenTask: (taskId: string) => void
+) {
   const { t } = useTranslation()
   return useMemo<ColumnDef<ContentGuardBlock, unknown>[]>(
     () => [
@@ -302,6 +306,20 @@ function useBlockColumns(onOpenCustomer: (customerId: string) => void) {
                   count: block.rejectedTaskIds.length,
                 })}
               </p>
+              {/* The rejected tasks that started the pause, newest first; each opens its task details. */}
+              <p className='flex flex-wrap gap-x-2 text-xs'>
+                {block.rejectedTaskIds.map((taskId) => (
+                  <button
+                    key={taskId}
+                    type='button'
+                    className='text-primary font-mono hover:underline'
+                    aria-label={t('Open task {{id}}', { id: taskId })}
+                    onClick={() => onOpenTask(taskId)}
+                  >
+                    {taskId.slice(0, 8)}
+                  </button>
+                ))}
+              </p>
             </div>
           )
         },
@@ -334,7 +352,7 @@ function useBlockColumns(onOpenCustomer: (customerId: string) => void) {
         meta: { label: t('Actions') },
       },
     ],
-    [onOpenCustomer, t]
+    [onOpenCustomer, onOpenTask, t]
   )
 }
 
@@ -349,19 +367,26 @@ function ContentGuardBlocks(props: {
     queryKey: [...contentGuardQueryKeys.blocks, query],
     queryFn: ({ signal }) => getContentGuardBlocks(query, signal),
   })
-  const columns = useBlockColumns(props.onOpenCustomer)
+  const [taskId, setTaskId] = useState<string>()
+  const columns = useBlockColumns(props.onOpenCustomer, setTaskId)
   return (
-    <CanvasServerTable
-      data={blocks.data?.items ?? []}
-      columns={columns}
-      total={blocks.data?.total ?? 0}
-      state={table}
-      loading={blocks.isPending || blocks.isFetching}
-      error={blocks.isError}
-      onRetry={() => void blocks.refetch()}
-      emptyTitle={t('No submissions blocked yet')}
-      getRowId={(row) => row.id}
-    />
+    <>
+      <CanvasServerTable
+        data={blocks.data?.items ?? []}
+        columns={columns}
+        total={blocks.data?.total ?? 0}
+        state={table}
+        loading={blocks.isPending || blocks.isFetching}
+        error={blocks.isError}
+        onRetry={() => void blocks.refetch()}
+        emptyTitle={t('No submissions blocked yet')}
+        getRowId={(row) => row.id}
+      />
+      <TaskRecordDetailsSheet
+        taskId={taskId}
+        onClose={() => setTaskId(undefined)}
+      />
+    </>
   )
 }
 

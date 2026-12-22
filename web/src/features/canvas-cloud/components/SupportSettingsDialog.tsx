@@ -34,6 +34,7 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 
 import { setCanvasAdminSupportSettings, supportQueryKeys } from '../api'
+import { integerInRange } from '../form-validation'
 import type {
   CanvasSupportQuickReplies,
   CanvasSupportRetentionDays,
@@ -52,10 +53,6 @@ const REMINDER_MINUTES_RANGE = { min: 5, max: 240 }
 
 // HH:mm from 00:00 to 24:00, as Cloud accepts it; such strings compare in time order.
 const CLOCK_TIME = /^(?:(?:[01]\d|2[0-3]):[0-5]\d|24:00)$/
-const inRange = (value: string, range: { min: number; max: number }) =>
-  /^\d+$/.test(value) &&
-  Number(value) >= range.min &&
-  Number(value) <= range.max
 /**
  * 客服设置: message retention, alert times, failure alerts, quick replies and the working hours the client chat shows;
  * where the alerts go is set in 运行管理 › 通知.
@@ -93,12 +90,14 @@ export function SupportSettingsDialog(props: {
   const [tried, setTried] = useState(false)
   const shorter = retentionDays < props.settings.retentionDays
   const minutesError = (value: string, range: { min: number; max: number }) =>
-    inRange(value, range) ? null : t('Enter {{min}}–{{max}} minutes', range)
+    integerInRange(value, range)
+      ? null
+      : t('Enter {{min}}–{{max}} minutes', range)
   const followUpError = minutesError(followUpMinutes, FOLLOW_UP_MINUTES_RANGE)
   const reminderError = minutesError(reminderMinutes, REMINDER_MINUTES_RANGE)
   const failureRangeError =
-    inRange(threshold, THRESHOLD_RANGE) &&
-    inRange(windowHours, WINDOW_HOURS_RANGE)
+    integerInRange(threshold, THRESHOLD_RANGE) &&
+    integerInRange(windowHours, WINDOW_HOURS_RANGE)
       ? null
       : t(
           'Enter {{min}}–{{max}} failures and {{minHours}}–{{maxHours}} hours',
