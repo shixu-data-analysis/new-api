@@ -6,13 +6,19 @@ it under the terms of the GNU Affero General Public License as
 published by the Free Software Foundation, either version 3 of the
 License, or (at your option) any later version.
 */
+import { useQuery } from '@tanstack/react-query'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 import z from 'zod'
 
+import { EmptyState } from '@/components/empty-state'
 import { ErrorState } from '@/components/error-state'
 import { LoadingState } from '@/components/loading-state'
+import { Button } from '@/components/ui/button'
+import { getCurrentCatalog } from '@/features/canvas-cloud/catalog-edit-api'
 import { AdminModelCatalog } from '@/features/canvas-cloud/components/AdminModelCatalog'
+import { ChannelEditor } from '@/features/canvas-cloud/components/catalog-edit/ChannelEditor'
+import { ModelEditor } from '@/features/canvas-cloud/components/catalog-edit/ModelEditor'
 import { isModelManagementTab } from '@/features/canvas-cloud/components/model-management-tabs'
 import { modelManagementReturnStateKey } from '@/features/canvas-cloud/model-management-navigation-state'
 import { monitoringRangeFromSearch } from '@/features/canvas-cloud/model-monitoring-overview'
@@ -20,6 +26,8 @@ import { useCanvasSession } from '@/features/canvas-cloud/use-canvas-session'
 
 const searchSchema = z.object({
   tab: z.string().optional(),
+  editModel: z.string().optional(),
+  editChannel: z.string().optional(),
   modelKey: z.string().optional(),
   view: z.enum(['models', 'categories']).optional(),
   window: z.enum(['hour', 'day', 'week', 'custom']).optional().catch(undefined),
@@ -57,6 +65,9 @@ function ModelManagementIndex() {
         description={description}
       />
     )
+  }
+  if (search.editModel || search.editChannel) {
+    return <TaskCatalogEditor key={JSON.stringify(search)} />
   }
   const tab = isModelManagementTab(search.tab) ? search.tab : 'published'
   return (
@@ -110,6 +121,65 @@ function ModelManagementIndex() {
               })
             : undefined,
         })
+      }
+    />
+  )
+}
+
+function TaskCatalogEditor() {
+  const { t } = useTranslation()
+  const { editModel, editChannel } = Route.useSearch()
+  const navigate = Route.useNavigate()
+  const catalog = useQuery({
+    queryKey: ['canvas-cloud', 'model-catalog', 'current'],
+    queryFn: getCurrentCatalog,
+  })
+  if (catalog.isPending) return <LoadingState />
+  if (catalog.isError) return <ErrorState />
+  const onEditPresentation = (modelKey: string) =>
+    void navigate({ search: { tab: 'display', modelKey } })
+  const onClose = () =>
+    void navigate({
+      search: editChannel ? { tab: 'channels' } : {},
+      replace: true,
+    })
+  if (
+    editModel &&
+    catalog.data.bundle.models.some((model) => model.productKey === editModel)
+  ) {
+    return (
+      <ModelEditor
+        mode={{ kind: 'edit', modelKey: editModel }}
+        onClose={onClose}
+        onEditPresentation={onEditPresentation}
+      />
+    )
+  }
+  if (
+    editChannel &&
+    catalog.data.bundle.channels.some((channel) => channel.id === editChannel)
+  ) {
+    return (
+      <ChannelEditor
+        mode={{ kind: 'edit', channelId: editChannel }}
+        onClose={onClose}
+        onEditPresentation={onEditPresentation}
+        onEditModel={(model) => void navigate({ search: { editModel: model } })}
+      />
+    )
+  }
+  return (
+    <EmptyState
+      title={t('Not available')}
+      description={
+        editChannel
+          ? `${t('Channel configuration')} · ${editChannel}`
+          : `${t('Model')} · ${editModel}`
+      }
+      action={
+        <Button variant='outline' onClick={onClose}>
+          {t('Model management')}
+        </Button>
       }
     />
   )

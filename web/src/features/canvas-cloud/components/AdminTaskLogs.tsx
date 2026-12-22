@@ -9,10 +9,10 @@ License, or (at your option) any later version.
 import { useQuery } from '@tanstack/react-query'
 import { getRouteApi } from '@tanstack/react-router'
 import type { ColumnDef } from '@tanstack/react-table'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { DataTableColumnHeader } from '@/components/data-table'
+import { DataTableRow, DataTableColumnHeader } from '@/components/data-table'
 import { DataTableColumnFilterField } from '@/components/data-table/toolbar/column-filter-panel'
 import {
   Collapsible,
@@ -26,6 +26,7 @@ import {
   SelectItem,
   SelectTrigger,
 } from '@/components/ui/select'
+import { TableCell, TableRow } from '@/components/ui/table'
 import { useDebounce } from '@/hooks'
 import { toIntlLocale } from '@/i18n/languages'
 import { cn } from '@/lib/utils'
@@ -35,6 +36,7 @@ import { isCanvasDateRangeValid } from '../date-range'
 import { formatCanvasDateTime } from '../formatters'
 import { taskErrorCategoryLabels } from '../task-error-categories'
 import { billingLabels, executionLabels } from '../task-status-labels'
+import { upstreamTaskFailed, shortUpstreamTaskId } from '../task-upstream-tasks'
 import type {
   CanvasAdminTaskFailureReason,
   CanvasAdminTaskLog,
@@ -49,6 +51,8 @@ import { CanvasLocalizedSelectValue } from './CanvasLocalizedSelectValue'
 import { CanvasServerTable } from './CanvasServerTable'
 import { CanvasStatusBadge } from './CanvasStatusBadge'
 import { CopyableText } from './CopyableText'
+import { ProviderIssue } from './ProviderIssue'
+import { TableRowPanel } from './TableRowPanel'
 import { TaskAcceptedCell, TaskUpstreamIdsCell } from './TaskLogCells'
 import { TaskRecordDetailsSheet } from './TaskRecordDetailsSheet'
 
@@ -153,6 +157,9 @@ export function AdminTaskLogs() {
   const setPagination = state.setPagination
   const listScrollY = useRef(0)
   const taskTrigger = useRef<HTMLButtonElement | null>(null)
+  const [selection, setMessage] = useState<{ task: string; id: string }>()
+  const [provider, setProvider] = useState('')
+  const [channel, setChannel] = useState('')
   const [selectedTaskId, setSelectedTaskId] = useState<string>()
   const [taskId, setTaskId] = useState('')
   const [customer, setCustomer] = useState('')
@@ -199,6 +206,8 @@ export function AdminTaskLogs() {
     setSearch({ modelKey: value || undefined })
   const upstreamMode = upstreamTask ?? (specificUpstreamTask ? 'specific' : '')
   const debouncedTaskId = useDebounce(taskId.trim(), 300)
+  const providerName = useDebounce(provider.trim(), 300)
+  const channelCode = useDebounce(channel.trim(), 300)
   const debouncedCustomer = useDebounce(customer.trim(), 300)
   const debouncedUpstreamTaskId = useDebounce(upstreamTaskId.trim(), 300)
   const valid = isCanvasDateRangeValid(from, to)
@@ -214,6 +223,8 @@ export function AdminTaskLogs() {
   }, [
     billingStatus,
     credentialGroupId,
+    providerName,
+    channelCode,
     debouncedCustomer,
     debouncedTaskId,
     debouncedUpstreamTaskId,
@@ -238,6 +249,8 @@ export function AdminTaskLogs() {
       'admin-task-logs',
       state.query,
       debouncedTaskId,
+      providerName,
+      channelCode,
       debouncedCustomer,
       model,
       executionOrigin,
@@ -263,6 +276,8 @@ export function AdminTaskLogs() {
           sortBy: state.query.sortBy,
           sortOrder: state.query.sortOrder,
           ...(debouncedTaskId ? { taskId: debouncedTaskId } : {}),
+          ...(providerName ? { providerName } : {}),
+          ...(channelCode ? { channelCode } : {}),
           ...(debouncedCustomer ? { customer: debouncedCustomer } : {}),
           ...(model ? { modelKey: model } : {}),
           ...(executionOrigin ? { executionOrigin } : {}),
@@ -294,6 +309,15 @@ export function AdminTaskLogs() {
       taskTrigger.current?.focus()
     })
   }
+  const selected =
+    selection && query.data?.items.find((task) => task.id === selection.task)
+  const message = selected?.upstreamTasks.some(
+    (call) =>
+      call.upstreamTaskId === selection?.id &&
+      upstreamTaskFailed(call, selected.outputSummaries)
+  )
+    ? selection
+    : undefined
   const columns = useMemo<ColumnDef<CanvasAdminTaskLog, unknown>[]>(
     () => [
       {
@@ -321,11 +345,13 @@ export function AdminTaskLogs() {
         id: 'taskId',
         accessorKey: 'id',
         enableHiding: false,
-        header: t('Task'),
+        header: [t('Task'), t('Customer')].join(' / '),
         cell: ({ row }) => (
           <div className='min-w-0 space-y-1'>
             <div className='flex min-w-0 items-center gap-1'>
               <button
+                aria-label={row.original.id}
+                title={row.original.id}
                 ref={(node) => {
                   if (node && row.original.id === selectedTaskId) {
                     taskTrigger.current = node
@@ -339,32 +365,84 @@ export function AdminTaskLogs() {
                   setSelectedTaskId(row.original.id)
                 }}
               >
-                {row.original.id}
+                {shortUpstreamTaskId(row.original.id)}
               </button>
               <CopyableText value={row.original.id} hideValue />
             </div>
             <div className='text-muted-foreground text-sm break-words'>
-              {row.original.displayNameSnapshot}
+              {row.original.customerName ? (
+                <a
+                  href={`/canvas-cloud/customers?customerId=${encodeURIComponent(row.original.customerId)}`}
+                  className='text-primary min-w-0 break-words underline underline-offset-4'
+                >
+                  {row.original.customerName}
+                </a>
+              ) : (
+                t('Unknown customer')
+              )}
             </div>
           </div>
         ),
       },
       {
-        size: CANVAS_COLUMN_SIZES.standard,
-        id: 'customer',
-        accessorKey: 'customerName',
-        header: t('Customer'),
-        cell: ({ row }) =>
-          row.original.customerName ? (
-            <a
-              href={`/canvas-cloud/customers?customerId=${encodeURIComponent(row.original.customerId)}`}
-              className='text-primary min-w-0 break-words underline underline-offset-4'
-            >
-              {row.original.customerName}
-            </a>
-          ) : (
-            t('Unknown customer')
-          ),
+        size: CANVAS_COLUMN_SIZES.wide,
+        id: 'taskModel',
+        header: [t('API provider'), t('Model')].join(' / '),
+        cell: ({ row: { original: task } }) => (
+          <div className='space-y-1'>
+            <div className='flex items-center gap-2'>
+              {task.providerName}
+              <a
+                className='text-primary text-sm underline underline-offset-4'
+                target='_blank'
+                rel='noopener'
+                aria-label={t('Edit Channel configuration · {{id}}', {
+                  id: task.channelCode,
+                  interpolation: { escapeValue: false },
+                })}
+                href={`/canvas-cloud/model-management?tab=channels&editChannel=${encodeURIComponent(
+                  task.channelCode
+                )}`}
+              >
+                {t('Edit Channel configuration')}
+              </a>
+            </div>
+            <div className='flex items-center gap-2'>
+              <span className='text-muted-foreground'>
+                {task.displayNameSnapshot}
+              </span>
+              <a
+                className='text-primary text-sm underline underline-offset-4'
+                target='_blank'
+                rel='noopener'
+                aria-label={`${t('Edit model')} ${task.displayNameSnapshot}`}
+                href={`/canvas-cloud/model-management?editModel=${encodeURIComponent(
+                  task.modelKey
+                )}`}
+              >
+                {t('Edit model')}
+              </a>
+            </div>
+          </div>
+        ),
+      },
+      {
+        size: CANVAS_COLUMN_SIZES.wide,
+        id: 'upstreamTasks',
+        header: [t('Upstream model ID'), t('Upstream task ID')].join(' / '),
+        cell: ({ row }) => (
+          <TaskUpstreamIdsCell
+            task={row.original}
+            expandedId={message?.task === row.id ? message.id : undefined}
+            toggle={(id) =>
+              setMessage((active) =>
+                active?.task === row.id && active.id === id
+                  ? undefined
+                  : { task: row.id, id }
+              )
+            }
+          />
+        ),
       },
       {
         size: CANVAS_COLUMN_SIZES.compact,
@@ -427,15 +505,8 @@ export function AdminTaskLogs() {
           </div>
         ),
       },
-      {
-        size: CANVAS_COLUMN_SIZES.wide,
-        id: 'upstreamTasks',
-        header: t('Upstream task ID'),
-        meta: { label: t('Upstream task ID') },
-        cell: ({ row }) => <TaskUpstreamIdsCell task={row.original} />,
-      },
     ],
-    [i18n.language, i18n.resolvedLanguage, selectedTaskId, t]
+    [i18n.language, i18n.resolvedLanguage, selectedTaskId, message, t]
   )
   const groupOptionLabel = (group: { name: string; providerName: string }) =>
     t('{{provider}} · {{group}}', {
@@ -458,6 +529,16 @@ export function AdminTaskLogs() {
   const tag = (field: string, value: string) =>
     t('{{field}}: {{value}}', { field, value })
   const tags = [
+    provider && {
+      key: 'provider',
+      label: tag(t('API provider'), provider),
+      remove: () => setProvider(''),
+    },
+    channel && {
+      key: 'channel',
+      label: tag(t('Channel configuration'), channel),
+      remove: () => setChannel(''),
+    },
     taskId && {
       key: 'taskId',
       label: tag(t('Task number'), taskId),
@@ -570,6 +651,22 @@ export function AdminTaskLogs() {
           value={taskId}
           placeholder={t('Task number')}
           onChange={(event) => setTaskId(event.target.value)}
+        />
+      </DataTableColumnFilterField>
+      <DataTableColumnFilterField label={t('API provider')}>
+        <Input
+          maxLength={191}
+          aria-label={t('API provider')}
+          value={provider}
+          onChange={(e) => setProvider(e.target.value)}
+        />
+      </DataTableColumnFilterField>
+      <DataTableColumnFilterField label={t('Channel configuration')}>
+        <Input
+          maxLength={191}
+          aria-label={t('Channel configuration')}
+          value={channel}
+          onChange={(e) => setChannel(e.target.value)}
         />
       </DataTableColumnFilterField>
       <DataTableColumnFilterField label={t('Customer')}>
@@ -887,6 +984,8 @@ export function AdminTaskLogs() {
         activeFilterCount={tags.length}
         onResetFilters={() => {
           setTaskId('')
+          setProvider('')
+          setChannel('')
           setCustomer('')
           setSettlementProgress('')
           setSpecificUpstreamTask(false)
@@ -908,6 +1007,39 @@ export function AdminTaskLogs() {
           })
         }}
         getRowId={(row) => row.id}
+        renderRow={(row, getColumnClassName) => (
+          <Fragment key={row.id}>
+            <DataTableRow
+              row={row}
+              getColumnClassName={getColumnClassName}
+              cellRenderColumns={columns}
+            />
+            {message?.task === row.id &&
+              row
+                .getVisibleCells()
+                .some((c) => c.column.id === 'upstreamTasks') && (
+                <TableRow>
+                  <TableCell
+                    colSpan={row.getVisibleCells().length}
+                    className='bg-muted/20 p-4'
+                  >
+                    <TableRowPanel>
+                      <ProviderIssue
+                        task={row.original}
+                        upstreamId={message.id}
+                      />
+                    </TableRowPanel>
+                  </TableCell>
+                </TableRow>
+              )}
+          </Fragment>
+        )}
+        renderExpandedContent={(row) =>
+          message?.task === row.id &&
+          row.getVisibleCells().some((c) => c.column.id === 'upstreamTasks') ? (
+            <ProviderIssue task={row.original} upstreamId={message.id} />
+          ) : null
+        }
         getColumnClassName={(columnId, kind) => {
           if (columnId === 'settledPoints') return 'text-right'
           // The fastest and slowest durations wrap inside the wide column instead of widening it.

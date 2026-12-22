@@ -10015,6 +10015,7 @@
     "Validation passed": "校验通过",
     "{{bundleId}} {{version}}: {{models}} models ({{edited}} changed or added in the admin), {{channels}} Channel configurations, {{providers}} API providers. Prices, customer visibility, API Keys and categories are not included.": "{{bundleId}} {{version}}：{{models}} 个模型（管理端修改或新增 {{edited}} 个），{{channels}} 个接口配置，{{providers}} 个 API 服务商。不含价格、客户可见性、API Key 和分类。",
     "Duration (seconds)": "时长（秒）",
+    "Edit Channel configuration": "编辑接口配置",
     "Edit Channel configuration · {{id}}": "编辑接口配置 · {{id}}",
     "Edit model configuration": "编辑模型配置",
     "Edit model configuration · {{name}}": "编辑模型配置 · {{name}}",

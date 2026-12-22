@@ -10016,6 +10016,7 @@
     "Validation passed": "Проверка пройдена",
     "{{bundleId}} {{version}}: {{models}} models ({{edited}} changed or added in the admin), {{channels}} Channel configurations, {{providers}} API providers. Prices, customer visibility, API Keys and categories are not included.": "{{bundleId}} {{version}}: моделей — {{models}} (изменено или добавлено в админке — {{edited}}), конфигураций каналов — {{channels}}, поставщиков API — {{providers}}. Цены, видимость для клиентов, ключи API и категории не включены.",
     "Duration (seconds)": "Длительность (секунды)",
+    "Edit Channel configuration": "Изменить конфигурацию интерфейса",
     "Edit Channel configuration · {{id}}": "Изменить конфигурацию интерфейса · {{id}}",
     "Edit model configuration": "Изменить конфигурацию модели",
     "Edit model configuration · {{name}}": "Изменить конфигурацию модели · {{name}}",

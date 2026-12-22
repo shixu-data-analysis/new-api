@@ -10016,6 +10016,7 @@
     "Validation passed": "Validation réussie",
     "{{bundleId}} {{version}}: {{models}} models ({{edited}} changed or added in the admin), {{channels}} Channel configurations, {{providers}} API providers. Prices, customer visibility, API Keys and categories are not included.": "{{bundleId}} {{version}} : {{models}} modèles ({{edited}} modifiés ou ajoutés dans l'administration), {{channels}} configurations de canal, {{providers}} fournisseurs d'API. Les prix, la visibilité client, les clés API et les catégories ne sont pas inclus.",
     "Duration (seconds)": "Durée (secondes)",
+    "Edit Channel configuration": "Modifier la configuration d'interface",
     "Edit Channel configuration · {{id}}": "Modifier la configuration d'interface · {{id}}",
     "Edit model configuration": "Modifier la configuration du modèle",
     "Edit model configuration · {{name}}": "Modifier la configuration du modèle · {{name}}",

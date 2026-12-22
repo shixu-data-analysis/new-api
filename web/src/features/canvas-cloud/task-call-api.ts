@@ -92,6 +92,7 @@ export interface CanvasTaskCallPage {
 }
 
 export interface CanvasTaskCallQuery {
+  upstreamTaskId?: string
   page: number
   pageSize: 10 | 20 | 30 | 40 | 50 | 100
 }
