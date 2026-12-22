@@ -11721,6 +11721,8 @@
     "Content guard pause": "Приостановка блокировкой контента",
     "Similar content was rejected by content review as many times in a row as set in Content guard settings; once per pause": "Похожий контент отклонён модерацией столько раз подряд, сколько задано в настройках блокировки контента; один раз за приостановку",
     "Change content guard settings": "Изменить настройки блокировки контента",
-    "Custom customer message": "Своё сообщение клиенту"
+    "Custom customer message": "Своё сообщение клиенту",
+    "Unmapped error digest": "Еженедельная сводка несопоставленных ошибок",
+    "Mondays from 10:00: failures of the tasks that ended since the last digest that no provider error mapping matched, by provider, model and reason": "По понедельникам с 10:00: сбои задач, завершившихся после прошлой сводки, которым не подошло ни одно сопоставление ошибок провайдера, по провайдеру, модели и причине"
   }
 }

@@ -70,6 +70,10 @@ const EVENT_LABELS: Record<string, { name: string; when: string }> = {
     name: 'API provider balance low',
     when: 'The estimated balance falls below its alert threshold; at most once per provider a day',
   },
+  'errors.unmapped': {
+    name: 'Unmapped error digest',
+    when: 'Mondays from 10:00: failures of the tasks that ended since the last digest that no provider error mapping matched, by provider, model and reason',
+  },
   'agent.withdrawal': {
     name: 'Agent withdrawal request',
     when: 'An agent submits a withdrawal request; once per request',

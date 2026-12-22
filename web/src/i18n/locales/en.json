@@ -11721,6 +11721,8 @@
     "Content guard pause": "Content guard pause",
     "Similar content was rejected by content review as many times in a row as set in Content guard settings; once per pause": "Similar content was rejected by content review as many times in a row as set in Content guard settings; once per pause",
     "Change content guard settings": "Change content guard settings",
-    "Custom customer message": "Custom customer message"
+    "Custom customer message": "Custom customer message",
+    "Unmapped error digest": "Unmapped error digest",
+    "Mondays from 10:00: failures of the tasks that ended since the last digest that no provider error mapping matched, by provider, model and reason": "Mondays from 10:00: failures of the tasks that ended since the last digest that no provider error mapping matched, by provider, model and reason"
   }
 }

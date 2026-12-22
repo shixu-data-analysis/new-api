@@ -11721,6 +11721,8 @@
     "Content guard pause": "內容攔截暫停",
     "Similar content was rejected by content review as many times in a row as set in Content guard settings; once per pause": "相似內容連續審核拒絕達到內容攔截設定的次數；每次暫停提醒一次",
     "Change content guard settings": "修改內容攔截設定",
-    "Custom customer message": "自訂客戶提示"
+    "Custom customer message": "自訂客戶提示",
+    "Unmapped error digest": "未對應錯誤週報",
+    "Mondays from 10:00: failures of the tasks that ended since the last digest that no provider error mapping matched, by provider, model and reason": "每週一 10:00 起發送：上一期之後結束的任務中，沒有符合服務商錯誤對應的失敗，按服務商、模型和原因歸類"
   }
 }

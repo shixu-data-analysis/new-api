@@ -11721,6 +11721,8 @@
     "Content guard pause": "Suspension par blocage de contenu",
     "Similar content was rejected by content review as many times in a row as set in Content guard settings; once per pause": "Un contenu similaire a été refusé par la modération autant de fois de suite que défini dans les réglages du blocage de contenu ; une fois par suspension",
     "Change content guard settings": "Modifier les réglages du blocage de contenu",
-    "Custom customer message": "Message client personnalisé"
+    "Custom customer message": "Message client personnalisé",
+    "Unmapped error digest": "Rapport hebdomadaire des erreurs non associées",
+    "Mondays from 10:00: failures of the tasks that ended since the last digest that no provider error mapping matched, by provider, model and reason": "Le lundi à partir de 10:00 : les échecs des tâches terminées depuis le dernier récapitulatif qu’aucune association d’erreurs du fournisseur n’a reconnus, par fournisseur, modèle et motif"
   }
 }

@@ -11721,6 +11721,8 @@
     "Content guard pause": "コンテンツ制限による停止",
     "Similar content was rejected by content review as many times in a row as set in Content guard settings; once per pause": "類似した内容がコンテンツ制限の設定回数だけ連続して審査で拒否されたとき。停止ごとに一度",
     "Change content guard settings": "コンテンツ制限の設定を変更",
-    "Custom customer message": "カスタム顧客向けメッセージ"
+    "Custom customer message": "カスタム顧客向けメッセージ",
+    "Unmapped error digest": "未マッピングエラー週報",
+    "Mondays from 10:00: failures of the tasks that ended since the last digest that no provider error mapping matched, by provider, model and reason": "毎週月曜 10:00 以降に送信：前回のダイジェスト以降に終了したタスクのうち、どのプロバイダーのエラーマッピングにも一致しなかった失敗を、プロバイダー・モデル・理由ごとにまとめます"
   }
 }
