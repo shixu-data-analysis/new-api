@@ -769,6 +769,48 @@ const SPECS: Record<string, ActionSpec> = {
       { key: 'version', label: 'Version', kind: 'number' },
     ],
   },
+  'content_guard.settings.updated': {
+    objectType: 'Repeated rejection guard',
+    fields: [
+      {
+        key: 'enabled',
+        previous: 'previousEnabled',
+        label: 'Enabled',
+        kind: 'bool',
+      },
+      {
+        key: 'rejections',
+        previous: 'previousRejections',
+        label: 'Rejections in a row',
+        kind: 'number',
+      },
+      {
+        key: 'similarityPercent',
+        previous: 'previousSimilarityPercent',
+        label: 'Text similarity (%)',
+        kind: 'number',
+      },
+      {
+        key: 'windowHours',
+        previous: 'previousWindowHours',
+        label: 'Counted hours',
+        kind: 'number',
+      },
+      {
+        key: 'pauseHours',
+        previous: 'previousPauseHours',
+        label: 'Pause hours',
+        kind: 'number',
+      },
+      {
+        key: 'customMessage',
+        previous: 'previousCustomMessage',
+        label: 'Custom customer message',
+        kind: 'bool',
+      },
+      { key: 'version', label: 'Version', kind: 'number' },
+    ],
+  },
   'model_news.suppression.updated': {
     objectType: 'Model',
     objectName: resourceKey,
@@ -1521,6 +1563,7 @@ const ACTION_LABEL_KEYS: Record<string, string> = {
   'support.failure.notified': 'Notify customers of a failure result',
   'model_news.settings.updated': 'Change the new model prompt',
   'model_news.suppression.updated': 'Change the model news client prompt',
+  'content_guard.settings.updated': 'Change content guard settings',
   'notification.settings.updated': 'Change notification settings',
   'notification.delivered': 'Send a notification',
   'notification.failed': 'Notification not delivered',

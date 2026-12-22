@@ -26,6 +26,15 @@ export const positiveIntegerText = z
   .trim()
   .regex(/^[1-9]\d*$/, 'Enter a positive whole number')
 
+/** Whether a typed whole number lies in the range Cloud accepts, as the settings dialogs check it before saving. */
+export const integerInRange = (
+  value: string,
+  range: { min: number; max: number }
+) =>
+  /^\d+$/.test(value) &&
+  Number(value) >= range.min &&
+  Number(value) <= range.max
+
 export const futureDate = z
   .date({ error: 'This field is required' })
   .refine((value) => value.getTime() > Date.now(), 'Choose a future time')

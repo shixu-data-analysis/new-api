@@ -536,6 +536,7 @@ const errorRuleExampleLabels: Record<ErrorRuleExampleKind, string> = {
 const defaultCustomerMessageKeys: Record<ErrorCategory, string> = {
   INVALID_REQUEST: 'Default customer message INVALID_REQUEST',
   CUSTOMER_CAUSED: 'Default customer message CUSTOMER_CAUSED',
+  CONTENT_REJECTED: 'Default customer message CONTENT_REJECTED',
   PROVIDER_AUTH_FAILED: 'Default customer message PROVIDER_AUTH_FAILED',
   PROVIDER_BALANCE_INSUFFICIENT:
     'Default customer message PROVIDER_BALANCE_INSUFFICIENT',

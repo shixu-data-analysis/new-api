@@ -46,6 +46,10 @@ const EVENT_LABELS: Record<string, { name: string; when: string }> = {
     name: 'Model failure alert',
     when: 'One customer fails on one model as often as set in Support settings',
   },
+  'content_guard.blocked': {
+    name: 'Content guard pause',
+    when: 'Similar content was rejected by content review as many times in a row as set in Content guard settings; once per pause',
+  },
   'availability.missing': {
     name: 'Models gone from a provider list',
     when: 'Missing from the list as many times in a row as set in Model listing monitor settings',

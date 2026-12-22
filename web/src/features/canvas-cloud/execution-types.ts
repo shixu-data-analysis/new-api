@@ -55,6 +55,7 @@ export interface ChannelExecutionConfig {
 export const errorCategories = [
   'INVALID_REQUEST',
   'CUSTOMER_CAUSED',
+  'CONTENT_REJECTED',
   'PROVIDER_AUTH_FAILED',
   'PROVIDER_BALANCE_INSUFFICIENT',
   'PROVIDER_ACCESS_DENIED',
