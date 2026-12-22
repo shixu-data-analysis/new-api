@@ -79,7 +79,7 @@ function surchargePointFields(
     ? { 'surcharge:image': imagePrice.points }
     : {}
   if (!video) return image
-  if (video.basis === 'OUTPUT_QUALITY') {
+  if (video.basis !== 'INPUT_TIER') {
     return { 'surcharge:video': video.points, ...image }
   }
   return {

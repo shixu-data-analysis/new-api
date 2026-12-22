@@ -201,14 +201,14 @@ export declare function videoTokenEstimateIssue(interaction: CatalogInteraction)
 export type ReferenceVideoTier = { name: string; maxShortEdgePx: number };
 /** The reference-material surcharge of a published price: video points per second, image points per image. */
 export type InputSurcharge = {
-  video?: { basis: "OUTPUT_QUALITY"; points: string } | { basis: "INPUT_TIER"; tiers: Array<ReferenceVideoTier & { points: string }> };
+  video?: { basis: "OUTPUT_QUALITY"; points: string } | { basis: "INPUT_TIER"; tiers: Array<ReferenceVideoTier & { points: string }> } | { basis: "OUTPUT_SECONDS"; points: string };
   image?: { freeCount: number; points: string };
 };
 export type InputSurchargeVideoLine = {
   mediaKind: "video";
   assetIndex?: number;
   assetId?: string;
-  /** Seconds in tenths, each clip rounded up. */
+  /** Seconds in tenths, each clip rounded up; by OUTPUT_SECONDS one line of the result's own seconds. */
   tenths: number;
   /** The tier name by INPUT_TIER; null when the clip is above the highest tier. */
   tier?: string | null;
@@ -239,6 +239,8 @@ export declare function inputSurchargeQuote(input?: {
   surcharge?: InputSurcharge | null;
   basePoints: string | number | bigint;
   inputAssetMetadata?: Array<Partial<CatalogInputAssetMetadata>>;
+  /** The seconds of one result; needed by OUTPUT_SECONDS with a reference video. */
+  outputSeconds?: number;
   maxTotalDurationMs?: number;
   estimate?: boolean;
 }): InputSurchargeQuote;

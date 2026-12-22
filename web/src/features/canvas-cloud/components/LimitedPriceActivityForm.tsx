@@ -877,7 +877,7 @@ function surchargeCostReferences(
     cost: string | undefined
   }> = []
   const video = surcharge.video
-  if (video?.basis === 'OUTPUT_QUALITY') {
+  if (video && video.basis !== 'INPUT_TIER') {
     items.push({
       label: t('Reference video'),
       points: video.points,

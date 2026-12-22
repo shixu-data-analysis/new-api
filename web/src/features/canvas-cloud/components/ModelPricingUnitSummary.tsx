@@ -138,6 +138,10 @@ export function ModelPricingUnitSummary(props: {
         {props.billingUnit !== 'MILLION_TOKENS' && props.unitChosen ? (
           <InputSurchargeControls
             pricedBySpecification={props.pricedBySpecification}
+            byGeneratedSeconds={
+              model.capability === 'video.generate' &&
+              props.billingUnit === 'SECOND'
+            }
             availability={model.inputSurcharge?.availability}
             value={props.inputSurcharge}
             onChange={props.onInputSurchargeChange}

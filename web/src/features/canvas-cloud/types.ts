@@ -1554,6 +1554,7 @@ export interface CanvasReferenceVideoTier {
 export interface CanvasInputSurchargeSetting {
   video?:
     | { basis: 'OUTPUT_QUALITY' }
+    | { basis: 'OUTPUT_SECONDS' }
     | { basis: 'INPUT_TIER'; tiers: CanvasReferenceVideoTier[] }
   image?: { freeCount: number }
 }
@@ -1562,10 +1563,14 @@ export interface CanvasInputSurchargeCny {
   video?: string | Record<string, string>
   image?: string
 }
-/** A price's surcharge in points: video per second, image per image beyond the free count. */
+/**
+ * A price's surcharge in points: video per second (of the reference video, or of the generated video for
+ * OUTPUT_SECONDS), image per image beyond the free count.
+ */
 export interface CanvasInputSurcharge {
   video?:
     | { basis: 'OUTPUT_QUALITY'; points: string }
+    | { basis: 'OUTPUT_SECONDS'; points: string }
     | {
         basis: 'INPUT_TIER'
         tiers: Array<CanvasReferenceVideoTier & { points: string }>

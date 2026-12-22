@@ -100,7 +100,8 @@ export function ModelCardPrices(props: {
               spec={pricingSpecName(price.parameters, t)}
             />
           ) : null
-        if (price.inputSurcharge?.video?.basis === 'OUTPUT_QUALITY') {
+        const videoBasis = price.inputSurcharge?.video?.basis
+        if (videoBasis && videoBasis !== 'INPUT_TIER') {
           return (
             <div key={price.key} className='space-y-2'>
               <ReferenceVideoSpecBlock price={price} />
@@ -198,12 +199,20 @@ function SurchargeLine(props: {
   )
 }
 
-// By the generated quality each spec is a block: "720P" over "生成视频" and "参考视频".
+// The one reference video amount a specification has; none by the reference video's own tiers.
+const specificationPoints = (surcharge: CanvasInputSurcharge | undefined) =>
+  surcharge?.video && surcharge.video.basis !== 'INPUT_TIER'
+    ? surcharge.video.points
+    : undefined
+
+// By the generated quality each spec is a block: "720P" over "生成视频" and "参考视频". By the generated seconds the second
+// line is what a request with a reference video adds to each of them: "含参考视频 +12".
 function ReferenceVideoSpecBlock(props: { price: ModelCardPrice }) {
   const { t } = useTranslation()
   const { price } = props
-  const video = price.inputSurcharge?.video
-  const base = price.baseInputSurcharge?.video
+  const added = price.inputSurcharge?.video?.basis === 'OUTPUT_SECONDS'
+  const sign = added ? '+' : ''
+  const basePoints = specificationPoints(price.baseInputSurcharge)
   const unit = t(pointsUnitKey('SECOND'))
   return (
     <div className='bg-muted grid gap-1 rounded-lg border px-3 py-2'>
@@ -218,9 +227,9 @@ function ReferenceVideoSpecBlock(props: { price: ModelCardPrice }) {
         extra={price.extra}
       />
       <SurchargeLine
-        name={t('Reference video')}
-        points={video?.basis === 'OUTPUT_QUALITY' ? video.points : ''}
-        basePoints={base?.basis === 'OUTPUT_QUALITY' ? base.points : undefined}
+        name={t(added ? 'With reference video' : 'Reference video')}
+        points={`${sign}${specificationPoints(price.inputSurcharge) ?? ''}`}
+        basePoints={basePoints && `${sign}${basePoints}`}
         unit={unit}
         extra={price.surchargeExtra?.('video')}
       />

@@ -186,6 +186,40 @@ describe('Agent model price cards', () => {
     ])
   })
 
+  it('writes what a reference video adds to each generated second (REF-VIDEO-SECONDS-001)', () => {
+    const flash: CanvasAgentModelPrice = {
+      ...model('Flash', {}),
+      capability: 'video.generate',
+      priceGroups: [
+        {
+          priceGroupId: 'g1',
+          priceGroupName: 'Standard',
+          prices: [
+            {
+              combinationKey: '720P',
+              parameters: { quality: '720P' },
+              billingUnit: 'SECOND',
+              customerPoints: '13',
+              customerTokenRates: null,
+              modelPriceCny: '0.2',
+              inputSurcharge: {
+                video: { basis: 'OUTPUT_SECONDS', points: '12' },
+              },
+              modelSurchargeCny: { video: '0.16' },
+            } as Price,
+          ],
+        },
+      ],
+    }
+    render(<AgentModelPriceCards showModelIcons models={[flash]} />)
+    const card = within(cardOf('Flash'))
+    expect(card.getByText('With reference video')).toBeVisible()
+    expect(card.getByText('+12')).toBeVisible()
+    expect(
+      card.getAllByTitle('Model price').map((item) => item.textContent)
+    ).toEqual(['· Model price ¥0.2', '· Model price ¥0.16'])
+  })
+
   it('shows the model icon and badges after the title', () => {
     render(
       <AgentModelPriceCards

@@ -7,10 +7,12 @@ published by the Free Software Foundation, either version 3 of the
 License, or (at your option) any later version.
 */
 import { fireEvent, render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 
 import { InputSurchargeControls } from '../components/InputSurchargeControls'
 import {
+  inputSurchargeForUnit,
   onlyTiersChanged,
   invalidTierCells,
   sameInputSurcharge,
@@ -373,6 +375,69 @@ describe('Surcharge prices on the pricing page', () => {
   })
 })
 
+// REF-VIDEO-SECONDS-001: a request with a reference video adds one amount per generated second.
+describe('A reference video charged by the generated seconds', () => {
+  const setting: CanvasInputSurchargeSetting = {
+    video: { basis: 'OUTPUT_SECONDS' },
+  }
+
+  it('prices each spec once and names the amount as an addition', () => {
+    const state = editor(setting)
+    const labeling = pricingRowLabeling(detail(), false, setting)
+    expect(
+      state.rows
+        .filter((row) => row.field === 'surcharge:video')
+        .map((row) => pricingRowLabel(row, labeling, t))
+    ).toEqual([
+      'Reference video · Added per second generated at 480P',
+      'Reference video · Added per second generated at 720P',
+    ])
+  })
+
+  it('charges it only beside a price per second and keeps the reference image price', () => {
+    const image = { freeCount: 1 }
+    expect(inputSurchargeForUnit(setting, 'SECOND')).toBe(setting)
+    expect(inputSurchargeForUnit(setting, 'REQUEST')).toBeNull()
+    expect(inputSurchargeForUnit({ ...setting, image }, 'REQUEST')).toEqual({
+      image,
+    })
+    expect(inputSurchargeForUnit(byTier, 'REQUEST')).toBe(byTier)
+    expect(inputSurchargeForUnit(byTier, 'MILLION_TOKENS')).toBeNull()
+  })
+
+  it('is offered only for a video priced per second', async () => {
+    const user = userEvent.setup()
+    const onChange = vi.fn()
+    const controls = (byGeneratedSeconds: boolean) => (
+      <InputSurchargeControls
+        pricedBySpecification
+        byGeneratedSeconds={byGeneratedSeconds}
+        availability={{
+          video: true,
+          image: false,
+          defaultReferenceVideoTiers: tiers,
+        }}
+        value={null}
+        onChange={onChange}
+      />
+    )
+    const { rerender } = render(controls(false))
+    await user.click(screen.getByLabelText('Reference video'))
+    expect(
+      (await screen.findAllByRole('option')).map((item) => item.textContent)
+    ).toEqual([
+      'Not charged',
+      'By generated quality',
+      "By the reference video's quality",
+    ])
+    rerender(controls(true))
+    await user.click(
+      await screen.findByRole('option', { name: 'By generated seconds' })
+    )
+    expect(onChange).toHaveBeenLastCalledWith(setting)
+  })
+})
+
 describe('Surcharge controls', () => {
   const availability = {
     video: true,
@@ -385,6 +450,7 @@ describe('Surcharge controls', () => {
     const { rerender } = render(
       <InputSurchargeControls
         pricedBySpecification
+        byGeneratedSeconds={false}
         availability={availability}
         value={null}
         onChange={onChange}
@@ -395,6 +461,7 @@ describe('Surcharge controls', () => {
     rerender(
       <InputSurchargeControls
         pricedBySpecification
+        byGeneratedSeconds={false}
         availability={availability}
         value={{ image: { freeCount: 1 } }}
         onChange={onChange}
@@ -411,6 +478,7 @@ describe('Surcharge controls', () => {
     render(
       <InputSurchargeControls
         pricedBySpecification
+        byGeneratedSeconds={false}
         availability={availability}
         value={byTier}
         onChange={onChange}
@@ -461,6 +529,7 @@ describe('Surcharge controls', () => {
       <>
         <InputSurchargeControls
           pricedBySpecification
+          byGeneratedSeconds={false}
           availability={availability}
           value={{ video: { basis: 'INPUT_TIER', tiers: added } }}
           onChange={onChange}
@@ -490,6 +559,7 @@ describe('Surcharge controls', () => {
     render(
       <InputSurchargeControls
         pricedBySpecification
+        byGeneratedSeconds={false}
         availability={availability}
         value={byTier}
         onChange={onChange}
@@ -504,6 +574,7 @@ describe('Surcharge controls', () => {
     const { rerender } = render(
       <InputSurchargeControls
         pricedBySpecification={false}
+        byGeneratedSeconds={false}
         availability={{
           video: true,
           image: false,
@@ -519,6 +590,7 @@ describe('Surcharge controls', () => {
     rerender(
       <InputSurchargeControls
         pricedBySpecification
+        byGeneratedSeconds={false}
         availability={{
           video: true,
           image: false,
@@ -537,6 +609,7 @@ describe('Surcharge controls', () => {
     const { container } = render(
       <InputSurchargeControls
         pricedBySpecification
+        byGeneratedSeconds={false}
         availability={{
           video: false,
           image: false,

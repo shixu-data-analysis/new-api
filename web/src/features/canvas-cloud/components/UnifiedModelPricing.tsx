@@ -49,6 +49,7 @@ import {
 } from '../lib/hold-rule-draft'
 import {
   onlyTiersChanged,
+  inputSurchargeForUnit,
   sameInputSurcharge,
   withoutChangedSurchargeGroups,
   withSurchargeDrafts,
@@ -179,8 +180,13 @@ export function UnifiedModelPricing(props: {
   const [tab, setTab] = useState<PricingTab>(props.tab ?? 'current')
   const [billingUnit, setBillingUnit] = useState<CanvasBillingUnit>('REQUEST')
   // How reference materials are charged in the drafts (INPUT-ASSET-BILLING-001); null charges none.
-  const [inputSurcharge, setInputSurcharge] =
+  // Kept as chosen, so a unit that cannot charge it hands it back when the page returns to the previous unit.
+  const [chosenSurcharge, setChosenSurcharge] =
     useState<CanvasInputSurchargeSetting | null>(null)
+  const inputSurcharge = useMemo(
+    () => inputSurchargeForUnit(chosenSurcharge, billingUnit),
+    [chosenSurcharge, billingUnit]
+  )
   const [unitChosen, setUnitChosen] = useState(true)
   const [drafts, setDrafts] = useState<PricingDrafts>({})
   const [holdRules, setHoldRules] = useState<HoldRuleDrafts>({})
@@ -247,7 +253,7 @@ export function UnifiedModelPricing(props: {
     setPricingChanged(false)
     setDrafts(originalPricingDrafts(latest))
     setHoldRules(originalHoldRuleDrafts(latest))
-    setInputSurcharge(model.inputSurcharge?.setting ?? null)
+    setChosenSurcharge(model.inputSurcharge?.setting ?? null)
     const copied = model.copiedPricingStructure
     setTimeOfDay(
       draftFromSchedule(
@@ -320,14 +326,11 @@ export function UnifiedModelPricing(props: {
         (selected.billingUnit !== null && selected.billingUnit !== billingUnit))
     ),
     unitPending: !unitChosen,
-    inputSurcharge: billingUnit === 'MILLION_TOKENS' ? null : inputSurcharge,
+    inputSurcharge,
     surchargeChange: Boolean(
       selected &&
       selected.billingUnitState !== 'UNPRICED' &&
-      !sameInputSurcharge(
-        publishedSurcharge,
-        billingUnit === 'MILLION_TOKENS' ? null : inputSurcharge
-      )
+      !sameInputSurcharge(publishedSurcharge, inputSurcharge)
     ),
     // A Token-billed image has one price for the whole model: edits go to every spec, one spec's rows are shown.
     oneTokenPrice:
@@ -583,7 +586,7 @@ export function UnifiedModelPricing(props: {
   // A new surcharge setting asks for its prices again; returning to the published one restores them.
   function changeInputSurcharge(next: CanvasInputSurchargeSetting | null) {
     invalidatePreview()
-    setInputSurcharge(next)
+    setChosenSurcharge(next)
     setAttempted(false)
     setDrafts((current) =>
       sameInputSurcharge(next, publishedSurcharge)

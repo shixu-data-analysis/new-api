@@ -1,5 +1,5 @@
 /** Catalog-driven request validation shared by browser and server runtimes. */
-export const REQUEST_VALIDATOR_VERSION = "1.34.0";
+export const REQUEST_VALIDATOR_VERSION = "1.35.0";
 export const REQUEST_VALIDATOR_VECTORS_SHA256 = "75affc0400b6f7b1fd4e447e46ba8e524c311edf870af818beeb563da98923e9";
 
 export const CatalogRequestIssueCode = Object.freeze({
@@ -1326,16 +1326,20 @@ export function mediaTotalDurationCap(rules, outputSeconds) {
  * The points of one result with its reference-material surcharges (INPUT-ASSET-BILLING-001).
  *
  * surcharge is the published price's: { video?: { basis: "OUTPUT_QUALITY", points } | { basis: "INPUT_TIER", tiers:
- * [{ name, maxShortEdgePx, points }] }, image?: { freeCount, points } }, video points per second and image points per image.
- * Every reference video clip is rounded up to a tenth of a second; by INPUT_TIER each clip takes the first tier whose short
- * edge is not below its own. The base and the surcharges are added in tenths of a point and rounded up once.
+ * [{ name, maxShortEdgePx, points }] } | { basis: "OUTPUT_SECONDS", points }, image?: { freeCount, points } }, video points
+ * per second and image points per image. Every reference video clip is rounded up to a tenth of a second; by INPUT_TIER each
+ * clip takes the first tier whose short edge is not below its own. The base and the surcharges are added in tenths of a
+ * point and rounded up once.
+ *
+ * By OUTPUT_SECONDS (REF-VIDEO-SECONDS-001) a request with any reference video pays the points for every second of its
+ * result, outputSeconds, however many clips it has and however long they are, so no clip's metadata is read.
  *
  * With estimate (the canvas), a clip of unknown length shares what is left of maxTotalDurationMs (the video cap from
  * mediaTotalDurationCap) and one of unknown size
  * takes the highest tier; without it (Cloud, on verified metadata) missing metadata is an issue. A clip above the highest
  * tier is an issue either way, and then there are no points.
  */
-export function inputSurchargeQuote({ surcharge, basePoints, inputAssetMetadata = [], maxTotalDurationMs, estimate = false } = {}) {
+export function inputSurchargeQuote({ surcharge, basePoints, inputAssetMetadata = [], outputSeconds, maxTotalDurationMs, estimate = false } = {}) {
   const setting = object(surcharge);
   const base = wholePoints(String(basePoints), "basePoints");
   const metadata = (Array.isArray(inputAssetMetadata) ? inputAssetMetadata : []).map((entry, assetIndex) => ({ ...object(entry), assetIndex }));
@@ -1344,7 +1348,16 @@ export function inputSurchargeQuote({ surcharge, basePoints, inputAssetMetadata 
   let estimated = false;
   let tenthPoints = base * 10n;
   const videoSetting = setting.video === undefined ? undefined : object(setting.video);
-  if (videoSetting) {
+  if (videoSetting?.basis === "OUTPUT_SECONDS") {
+    const points = wholePoints(videoSetting.points, "video points");
+    if (metadata.some((entry) => entry.mediaType === "VIDEO")) {
+      if (typeof outputSeconds !== "number" || !Number.isFinite(outputSeconds) || outputSeconds <= 0) throw new Error("A reference video charged by the output's seconds needs outputSeconds");
+      const tenths = tenthsOfSecond(outputSeconds * 1000);
+      const amountTenths = points * BigInt(tenths);
+      video.push({ mediaKind: "video", tenths, points: points.toString(), amountTenths: amountTenths.toString(), estimated: false });
+      tenthPoints += amountTenths;
+    }
+  } else if (videoSetting) {
     const byTier = videoSetting.basis === "INPUT_TIER";
     if (!byTier && videoSetting.basis !== "OUTPUT_QUALITY") throw new Error(`Unknown reference video basis: ${String(videoSetting.basis)}`);
     const tierIssue = byTier ? referenceVideoTiersIssue(videoSetting.tiers) : undefined;

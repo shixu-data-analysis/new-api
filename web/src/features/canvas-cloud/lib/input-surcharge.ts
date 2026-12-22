@@ -9,6 +9,7 @@ License, or (at your option) any later version.
 import { referenceVideoTiersIssue } from '@pixmiao/model-catalog/request-validator'
 
 import type {
+  CanvasBillingUnit,
   CanvasInputSurchargeSetting,
   CanvasReferenceVideoTier,
 } from '../types'
@@ -23,6 +24,21 @@ export function sameInputSurcharge(
   right: CanvasInputSurchargeSetting | null | undefined
 ): boolean {
   return JSON.stringify(left ?? null) === JSON.stringify(right ?? null)
+}
+
+/**
+ * The setting a billing unit can charge: none per million Tokens, and an amount per generated second only beside a price
+ * per second (REF-VIDEO-SECONDS-001).
+ */
+export function inputSurchargeForUnit(
+  setting: CanvasInputSurchargeSetting | null,
+  billingUnit: CanvasBillingUnit
+): CanvasInputSurchargeSetting | null {
+  if (billingUnit === 'MILLION_TOKENS') return null
+  if (billingUnit === 'SECOND' || setting?.video?.basis !== 'OUTPUT_SECONDS') {
+    return setting
+  }
+  return setting.image ? { image: setting.image } : null
 }
 
 const withoutSurcharge = (values: Record<string, string> = {}) =>
