@@ -32,12 +32,14 @@ import {
   CanvasManagementTabsList,
   CanvasManagementTabsTrigger,
 } from './CanvasManagementTabs'
+import { ContentGuardRecords } from './ContentGuardRecords'
 import { CustomerMailRecords } from './CustomerMailRecords'
 import { SupportConversations } from './SupportConversations'
 
 // 业务 › 客户管理: the customers, their support conversations (SUPPORT-CHAT-001) and, since COMMUNITY-CONVENTION-001, the
 // mails sent to them. The customer list stays mounted on the other tabs: its title action (发邮件给全部有效客户) stays in
 // the title row, and its selection and filters survive a switch. A Webhook alert links straight to one conversation.
+// 内容拦截 (CONTENT-GUARD-001) lists the submissions the repeated rejection guard refused, with its settings.
 export function CustomerManagementPage(props: {
   customerId?: string
   onCustomerChange?: (customerId?: string) => void
@@ -95,6 +97,9 @@ export function CustomerManagementPage(props: {
         <CanvasManagementTabsTrigger value='mails'>
           {t('Customer emails')}
         </CanvasManagementTabsTrigger>
+        <CanvasManagementTabsTrigger value='guard'>
+          {t('Content guard')}
+        </CanvasManagementTabsTrigger>
       </CanvasManagementTabsList>
       <TabsContent value='customers' keepMounted>
         <AdminPointAdjustments
@@ -127,6 +132,14 @@ export function CustomerManagementPage(props: {
       </TabsContent>
       <TabsContent value='mails'>
         <CustomerMailRecords />
+      </TabsContent>
+      <TabsContent value='guard'>
+        <ContentGuardRecords
+          onOpenCustomer={(customerId) => {
+            changeTab('customers')
+            props.onCustomerChange?.(customerId)
+          }}
+        />
       </TabsContent>
     </Tabs>
   )

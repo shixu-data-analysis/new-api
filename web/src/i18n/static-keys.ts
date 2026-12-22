@@ -1086,6 +1086,7 @@ export const STATIC_I18N_KEYS = [
   '✓ Validation passed and synced with the form.',
   'Default customer message INVALID_REQUEST',
   'Default customer message CUSTOMER_CAUSED',
+  'Default customer message CONTENT_REJECTED',
   'Default customer message PROVIDER_AUTH_FAILED',
   'Default customer message PROVIDER_BALANCE_INSUFFICIENT',
   'Default customer message PROVIDER_ACCESS_DENIED',

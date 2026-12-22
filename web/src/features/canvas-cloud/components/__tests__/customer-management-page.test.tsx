@@ -76,6 +76,9 @@ vi.mock('../SupportConversations', () => ({
 vi.mock('../CustomerMailRecords', () => ({
   CustomerMailRecords: () => <p>mail records</p>,
 }))
+vi.mock('../ContentGuardRecords', () => ({
+  ContentGuardRecords: () => <p>content guard records</p>,
+}))
 
 // Stands in for the route: the tab the page reports comes back from the address.
 function RoutedPage(props: {
@@ -174,6 +177,9 @@ describe('Customer management tabs', () => {
     )
     fireEvent.click(screen.getByRole('tab', { name: 'Customer emails' }))
     expect(onTabChange).toHaveBeenLastCalledWith({ tab: 'mails' })
+    fireEvent.click(screen.getByRole('tab', { name: 'Content guard' }))
+    expect(onTabChange).toHaveBeenLastCalledWith({ tab: 'guard' })
+    expect(screen.getByText('content guard records')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('tab', { name: 'Customer list' }))
     expect(onTabChange).toHaveBeenLastCalledWith({})
   })
