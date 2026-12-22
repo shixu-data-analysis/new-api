@@ -11681,6 +11681,8 @@
     "{{summary}}; hold rules changed": "{{summary}}；預扣規則已修改",
     "Hold rules changed": "預扣規則已修改",
     "Fixed {{seconds}} s": "固定 {{seconds}} 秒",
-    "Hold rule: {{spec}}": "預扣規則：{{spec}}"
+    "Hold rule: {{spec}}": "預扣規則：{{spec}}",
+    "Unmapped error digest": "未對應錯誤週報",
+    "Mondays from 10:00: last week’s failures that no provider error mapping matched, by provider, model and reason": "每週一 10:00 起發送：上週沒有符合服務商錯誤對應的失敗，按服務商、模型和原因歸類"
   }
 }

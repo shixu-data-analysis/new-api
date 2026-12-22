@@ -11681,6 +11681,8 @@
     "{{summary}}; hold rules changed": "{{summary}} ; règles de retenue modifiées",
     "Hold rules changed": "Règles de retenue modifiées",
     "Fixed {{seconds}} s": "{{seconds}} s fixes",
-    "Hold rule: {{spec}}": "Règle de retenue : {{spec}}"
+    "Hold rule: {{spec}}": "Règle de retenue : {{spec}}",
+    "Unmapped error digest": "Rapport hebdomadaire des erreurs non associées",
+    "Mondays from 10:00: last week’s failures that no provider error mapping matched, by provider, model and reason": "Le lundi à partir de 10:00 : les échecs de la semaine passée qu’aucune association d’erreurs du fournisseur n’a reconnus, par fournisseur, modèle et motif"
   }
 }

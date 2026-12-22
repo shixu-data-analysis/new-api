@@ -11681,6 +11681,8 @@
     "{{summary}}; hold rules changed": "{{summary}}; hold rules changed",
     "Hold rules changed": "Hold rules changed",
     "Fixed {{seconds}} s": "Fixed {{seconds}} s",
-    "Hold rule: {{spec}}": "Hold rule: {{spec}}"
+    "Hold rule: {{spec}}": "Hold rule: {{spec}}",
+    "Unmapped error digest": "Unmapped error digest",
+    "Mondays from 10:00: last week’s failures that no provider error mapping matched, by provider, model and reason": "Mondays from 10:00: last week’s failures that no provider error mapping matched, by provider, model and reason"
   }
 }

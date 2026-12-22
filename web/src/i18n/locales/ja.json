@@ -11681,6 +11681,8 @@
     "{{summary}}; hold rules changed": "{{summary}}；仮押さえルールを変更しました",
     "Hold rules changed": "仮押さえルールを変更しました",
     "Fixed {{seconds}} s": "固定 {{seconds}} 秒",
-    "Hold rule: {{spec}}": "仮押さえルール：{{spec}}"
+    "Hold rule: {{spec}}": "仮押さえルール：{{spec}}",
+    "Unmapped error digest": "未マッピングエラー週報",
+    "Mondays from 10:00: last week’s failures that no provider error mapping matched, by provider, model and reason": "毎週月曜 10:00 以降に送信：先週、どのプロバイダーのエラーマッピングにも一致しなかった失敗を、プロバイダー・モデル・理由ごとにまとめます"
   }
 }

@@ -11681,6 +11681,8 @@
     "{{summary}}; hold rules changed": "{{summary}}; правила резерва изменены",
     "Hold rules changed": "Правила резерва изменены",
     "Fixed {{seconds}} s": "Фиксированно {{seconds}} с",
-    "Hold rule: {{spec}}": "Правило резерва: {{spec}}"
+    "Hold rule: {{spec}}": "Правило резерва: {{spec}}",
+    "Unmapped error digest": "Еженедельная сводка несопоставленных ошибок",
+    "Mondays from 10:00: last week’s failures that no provider error mapping matched, by provider, model and reason": "По понедельникам с 10:00: сбои прошлой недели, которым не подошло ни одно сопоставление ошибок провайдера, по провайдеру, модели и причине"
   }
 }
