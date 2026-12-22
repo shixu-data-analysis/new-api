@@ -10016,6 +10016,7 @@
     "Validation passed": "Đã qua kiểm tra",
     "{{bundleId}} {{version}}: {{models}} models ({{edited}} changed or added in the admin), {{channels}} Channel configurations, {{providers}} API providers. Prices, customer visibility, API Keys and categories are not included.": "{{bundleId}} {{version}}: {{models}} mô hình ({{edited}} được sửa hoặc thêm trong trang quản trị), {{channels}} cấu hình kênh, {{providers}} nhà cung cấp API. Không bao gồm giá, khả năng hiển thị với khách hàng, API Key và danh mục.",
     "Duration (seconds)": "Thời lượng (giây)",
+    "Edit Channel configuration": "Sửa cấu hình giao diện",
     "Edit Channel configuration · {{id}}": "Sửa cấu hình giao diện · {{id}}",
     "Edit model configuration": "Sửa cấu hình mô hình",
     "Edit model configuration · {{name}}": "Sửa cấu hình mô hình · {{name}}",

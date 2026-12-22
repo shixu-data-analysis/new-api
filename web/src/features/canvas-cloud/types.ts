@@ -2030,6 +2030,10 @@ export interface CanvasAdminCustomerTask {
 }
 
 export interface CanvasAdminTaskLog {
+  modelKey: string
+  providerName: string
+  channelCode: string
+  upstreamModelId: string
   id: string
   customerId: string
   customerName: string | null
@@ -2083,6 +2087,8 @@ export type CanvasAdminTaskFailureReason =
   | 'PROVIDER_OUTPUT_MISSING'
 
 export interface CanvasAdminTaskLogQuery {
+  providerName?: string
+  channelCode?: string
   taskId?: string
   customer?: string
   modelKey?: string

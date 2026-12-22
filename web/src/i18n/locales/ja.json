@@ -10016,6 +10016,7 @@
     "Validation passed": "検証に合格しました",
     "{{bundleId}} {{version}}: {{models}} models ({{edited}} changed or added in the admin), {{channels}} Channel configurations, {{providers}} API providers. Prices, customer visibility, API Keys and categories are not included.": "{{bundleId}} {{version}}：モデル {{models}} 件（管理画面で変更または追加 {{edited}} 件）、チャネル設定 {{channels}} 件、API プロバイダー {{providers}} 件。価格、顧客への表示、API キー、カテゴリは含まれません。",
     "Duration (seconds)": "長さ（秒）",
+    "Edit Channel configuration": "インターフェース設定を編集",
     "Edit Channel configuration · {{id}}": "インターフェース設定を編集 · {{id}}",
     "Edit model configuration": "モデル設定を編集",
     "Edit model configuration · {{name}}": "モデル設定を編集 · {{name}}",

@@ -1,4 +1,5 @@
 /* Copyright (C) 2023-2026 QuantumNous; licensed under GNU AGPL v3 or later. */
+import { ChevronDown } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { formatCanvasDateTime } from '../formatters'
@@ -43,30 +44,67 @@ export function TaskAcceptedCell({ task }: { task: CanvasAdminTaskLog }) {
 }
 
 /** Every Provider task ID of the task, one per line; an ID whose result failed is red. */
-export function TaskUpstreamIdsCell({ task }: { task: CanvasAdminTaskLog }) {
+export function TaskUpstreamIdsCell({
+  task,
+  expandedId,
+  toggle,
+}: {
+  task: CanvasAdminTaskLog
+  expandedId?: string
+  toggle: (id: string) => void
+}) {
+  const { t } = useTranslation()
   const upstreamTasks = shownUpstreamTasks(task)
-  if (upstreamTasks.length === 0) return <>—</>
+
   return (
-    <ul className='space-y-0.5'>
-      {upstreamTasks.map((upstreamTask) => (
-        <li
-          key={upstreamTask.upstreamTaskId}
-          className='flex items-center gap-1'
-        >
-          <CanvasTooltip content={upstreamTask.upstreamTaskId}>
-            <span
-              className={
-                upstreamTaskFailed(upstreamTask, task.outputSummaries)
-                  ? 'text-destructive font-mono'
-                  : 'font-mono'
-              }
-            >
-              {shortUpstreamTaskId(upstreamTask.upstreamTaskId)}
-            </span>
-          </CanvasTooltip>
-          <CopyableText value={upstreamTask.upstreamTaskId} hideValue />
-        </li>
-      ))}
-    </ul>
+    <div className='min-w-0 space-y-1'>
+      <div className='flex items-center gap-1'>
+        <span className='font-mono break-all whitespace-normal'>
+          {task.upstreamModelId}
+        </span>
+        {task.upstreamModelId && (
+          <CopyableText value={task.upstreamModelId} hideValue />
+        )}
+      </div>
+      {!upstreamTasks.length && '—'}
+      <ul className='space-y-0.5'>
+        {upstreamTasks.map((upstreamTask) => (
+          <li
+            key={upstreamTask.upstreamTaskId}
+            className='flex items-center gap-1'
+          >
+            <CanvasTooltip content={upstreamTask.upstreamTaskId}>
+              <span
+                className={
+                  upstreamTaskFailed(upstreamTask, task.outputSummaries)
+                    ? 'text-destructive font-mono'
+                    : 'font-mono'
+                }
+              >
+                {shortUpstreamTaskId(upstreamTask.upstreamTaskId)}
+              </span>
+            </CanvasTooltip>
+            <CopyableText value={upstreamTask.upstreamTaskId} hideValue />
+            {upstreamTaskFailed(upstreamTask, task.outputSummaries) && (
+              <button
+                type='button'
+                className='hover:bg-muted rounded-full p-1'
+                aria-expanded={expandedId === upstreamTask.upstreamTaskId}
+                aria-label={`${t('Provider calls')} ${upstreamTask.upstreamTaskId}`}
+                onClick={() => toggle(upstreamTask.upstreamTaskId)}
+              >
+                <ChevronDown
+                  className={
+                    expandedId === upstreamTask.upstreamTaskId
+                      ? 'size-4 rotate-180'
+                      : 'size-4'
+                  }
+                />
+              </button>
+            )}
+          </li>
+        ))}
+      </ul>
+    </div>
   )
 }

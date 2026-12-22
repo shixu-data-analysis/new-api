@@ -10015,6 +10015,7 @@
     "Validation passed": "Validation passed",
     "{{bundleId}} {{version}}: {{models}} models ({{edited}} changed or added in the admin), {{channels}} Channel configurations, {{providers}} API providers. Prices, customer visibility, API Keys and categories are not included.": "{{bundleId}} {{version}}: {{models}} models ({{edited}} changed or added in the admin), {{channels}} Channel configurations, {{providers}} API providers. Prices, customer visibility, API Keys and categories are not included.",
     "Duration (seconds)": "Duration (seconds)",
+    "Edit Channel configuration": "Edit Channel configuration",
     "Edit Channel configuration · {{id}}": "Edit Channel configuration · {{id}}",
     "Edit model configuration": "Edit model configuration",
     "Edit model configuration · {{name}}": "Edit model configuration · {{name}}",

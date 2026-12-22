@@ -22,6 +22,8 @@ import en from '@/i18n/locales/en.json'
 
 import { AdminTaskLogs } from '../AdminTaskLogs'
 
+const calls = vi.hoisted(() => vi.fn())
+vi.mock('../../task-call-api', () => ({ getCanvasTaskCalls: calls }))
 const apiMocks = vi.hoisted(() => ({
   getCanvasAdminTaskLogs: vi.fn(),
   getCanvasAdminTaskRecord: vi.fn(),
@@ -81,6 +83,10 @@ const task = {
   customerId: '85000000-0000-7000-8000-000000000002',
   customerName: 'uatcustomer',
   customerModelId: 'model-1',
+  modelKey: 'provider.image',
+  providerName: 'Image provider',
+  channelCode: 'image/v2',
+  upstreamModelId: 'upstream-image',
   displayNameSnapshot: 'Canvas Image',
   derivedExecutionStatus: 'SUCCEEDED',
   executionSummary: {
@@ -317,12 +323,24 @@ describe('Canvas administrator task records', () => {
         .filter(Boolean)
     ).toEqual([
       'Accepted at',
-      'Task',
-      'Customer',
+      'Task / Customer',
+      'API provider / Model',
+      'Upstream model ID / Provider task ID',
       'Execution status',
       'Settled points',
-      'Provider task ID',
     ])
+    expect(
+      screen.getAllByRole('link', { name: /Edit model/ })[0]
+    ).toHaveAttribute(
+      'href',
+      '/canvas-cloud/model-management?editModel=provider.image'
+    )
+    expect(
+      screen.getAllByRole('link', { name: /image\/v2/ })[0]
+    ).toHaveAttribute(
+      'href',
+      '/canvas-cloud/model-management?tab=channels&editChannel=image%2Fv2'
+    )
     expect(screen.getByText('Elapsed 1 min 52 s')).toBeVisible()
     expect(screen.getByText('Fastest 41 s, slowest 1 min 52 s')).toBeVisible()
     // The range wraps inside the accepted column instead of widening it, and never inside a duration.
@@ -397,6 +415,30 @@ describe('Canvas administrator task records', () => {
     )
     expect(screen.getByText('img_4d2e…3b57')).toHaveClass('text-destructive')
     expect(screen.queryByText(fanoutId)).toBeNull()
+    expect(calls).not.toHaveBeenCalled()
+    expect(
+      screen.queryByRole('button', { name: /Provider calls task_7f/ })
+    ).toBeNull()
+    calls.mockResolvedValue({
+      items: [
+        {
+          localCallId: 'internal',
+          callType: 'SUBMIT',
+          upstreamTaskId: fanoutId,
+          sentAt: '2026-12-19T00:00:00Z',
+          sanitizedError: 'Image too large',
+          finalHttpStatus: 400,
+          upstreamRequestId: 'private-request',
+        },
+      ],
+    })
+    fireEvent.click(
+      screen.getByRole('button', { name: `Provider calls ${fanoutId}` })
+    )
+    const message = await screen.findByText(/Image too large/)
+    expect(message.textContent).toContain('8:00:00')
+    expect(message.textContent).not.toContain('private-request')
+    expect(calls).toHaveBeenCalledTimes(1)
     expect(
       screen.getByRole('button', { name: `Copy ${fanoutId}` })
     ).toBeInTheDocument()
