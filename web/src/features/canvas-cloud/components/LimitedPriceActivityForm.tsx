@@ -29,6 +29,7 @@ import { formatCanvasDateTime } from '../formatters'
 import {
   chargedReferenceImagesName,
   referenceVideoTierName,
+  specificationVideoPoints,
 } from '../lib/input-surcharge'
 import {
   hasInputTiers,
@@ -877,10 +878,14 @@ function surchargeCostReferences(
     cost: string | undefined
   }> = []
   const video = surcharge.video
-  if (video && video.basis !== 'INPUT_TIER') {
+  const videoPoints = specificationVideoPoints(surcharge)
+  if (videoPoints !== undefined) {
     items.push({
-      label: t('Reference video'),
-      points: video.points,
+      label:
+        video?.basis === 'OUTPUT_SECONDS'
+          ? `${t('Reference video')} · ${t('Added per generated second')}`
+          : t('Reference video'),
+      points: videoPoints,
       cost: typeof costs.video === 'string' ? costs.video : undefined,
     })
   }

@@ -151,7 +151,7 @@ function agentSurchargePrices(
         </span>
       )
     },
-    // A reference video priced by the generated quality follows its spec; tiers and images are shared.
+    // A spec's one reference video amount follows its spec; tiers and images are shared.
     surchargeIdentity: JSON.stringify({
       video: typeof video === 'object' ? video : null,
       image: image ?? null,

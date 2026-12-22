@@ -403,6 +403,7 @@ describe('A reference video charged by the generated seconds', () => {
     })
     expect(inputSurchargeForUnit(byTier, 'REQUEST')).toBe(byTier)
     expect(inputSurchargeForUnit(byTier, 'MILLION_TOKENS')).toBeNull()
+    expect(inputSurchargeForUnit(byTier, 'THOUSAND_CHARACTERS')).toBeNull()
   })
 
   it('is offered only for a video priced per second', async () => {

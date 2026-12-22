@@ -19,6 +19,7 @@ import {
 import { toIntlLocale } from '@/i18n/languages'
 
 import { billingUnitLabelKey } from '../lib/billing-unit-labels'
+import { unitChargesMaterials } from '../lib/input-surcharge'
 import { inputTiersSummary } from '../lib/token-rate-summary'
 import { formatExactRmbReference } from '../number-format'
 import type {
@@ -135,7 +136,7 @@ export function ModelPricingUnitSummary(props: {
           model.tokenCategories.includes('cacheWrite1h')) ? (
           <span>{t('Change them in the model configuration')}</span>
         ) : null}
-        {props.billingUnit !== 'MILLION_TOKENS' && props.unitChosen ? (
+        {unitChargesMaterials(props.billingUnit) && props.unitChosen ? (
           <InputSurchargeControls
             pricedBySpecification={props.pricedBySpecification}
             byGeneratedSeconds={

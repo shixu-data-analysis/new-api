@@ -624,6 +624,73 @@ describe('UnifiedModelPricing inline editing', () => {
     expect(await customerInput()).toHaveValue('1.2345')
   })
 
+  // REF-VIDEO-SECONDS-001: both ways of charging hold one amount per spec, so the restored prices need their own setting.
+  it.each([
+    ['SECOND', 'per second', 'per request', 'By generated seconds'],
+    ['REQUEST', 'per request', 'per second', 'Not charged'],
+  ])(
+    'restores how reference videos are charged with the prices of the published unit %s',
+    async (unit, publishedUnit, otherUnit, chosen) => {
+      const user = userEvent.setup()
+      const setting = { video: { basis: 'OUTPUT_QUALITY' } }
+      const surchargeCny = {
+        setting,
+        providerCny: { video: '0.1' },
+        inviterDisplayPriceCny: { video: '0.2' },
+        customerPriceCny: { video: '0.3' },
+      }
+      const [scope] = detail.pricingScopes
+      const [price] = scope.prices
+      mocks.detail.mockResolvedValue({
+        ...detail,
+        model: {
+          ...detail.model,
+          billingUnit: unit,
+          publishedBillingUnits: [unit],
+          allowedBillingUnits: ['REQUEST', 'SECOND'],
+          inputSurcharge: {
+            setting,
+            availability: {
+              video: true,
+              image: false,
+              defaultReferenceVideoTiers: [],
+            },
+          },
+        },
+        pricingScopes: [
+          {
+            ...scope,
+            prices: [
+              {
+                ...price,
+                current: {
+                  ...price.current,
+                  billingUnit: unit,
+                  inputSurcharge: {
+                    video: { basis: 'OUTPUT_QUALITY', points: '10' },
+                  },
+                  originalSurchargeCny: surchargeCny,
+                },
+              },
+            ],
+          },
+        ],
+      })
+      renderPricing()
+      const choose = async (label: string, option: string) => {
+        await user.click(await screen.findByRole('combobox', { name: label }))
+        await user.click(await screen.findByRole('option', { name: option }))
+      }
+      await choose('Reference video', chosen)
+      await choose('Billing unit', otherUnit)
+      await choose('Billing unit', publishedUnit)
+      expect(
+        screen.getByRole('combobox', { name: 'Reference video' })
+      ).toHaveTextContent('By generated quality')
+      expect(footer().getByText('No unpublished changes')).toBeVisible()
+    }
+  )
+
   it('keeps unpublished changes while history is open and hides the publish bar there', async () => {
     const view = renderPricing()
     fireEvent.change(await customerInput(), { target: { value: '1.5' } })

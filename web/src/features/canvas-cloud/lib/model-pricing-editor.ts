@@ -29,8 +29,8 @@ import type {
 // Rows of one scope (and category) share the provider cost, so a cost change re-publishes every priced plan.
 
 /**
- * A reference-material surcharge item (INPUT-ASSET-BILLING-001): the video price by generated quality, one per reference
- * video tier, or the reference image price. Tier and image prices are one price of the model, edited once for every spec.
+ * A reference-material surcharge item (INPUT-ASSET-BILLING-001): the one video amount of a spec (by the generated quality
+ * or the generated seconds), one per reference video tier, or the reference image price. Tier and image prices are one price of the model, edited once for every spec.
  */
 export type SurchargeField =
   | 'surcharge:video'

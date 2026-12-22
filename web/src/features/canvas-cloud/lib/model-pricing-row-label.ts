@@ -110,7 +110,8 @@ export function pricingRowCombination(
 }
 
 // "参考视频 · 生成 720P 时", "参考视频 · 每秒" without a specification, "参考视频 · 生成 720P 每秒另加" by the generated
-// seconds, "参考视频 · 720P（短边 ≤ 720）" or "参考图 · 1 张以内免费，超出部分". Tier and image prices are one price of the model, so they name no spec.
+// seconds, "参考视频 · 720P（短边 ≤ 720）" or "参考图 · 1 张以内免费，超出部分". Tier and image prices are one price of
+// the model, so they name no spec.
 function surchargeRowCombination(
   row: PricingEditorRow,
   labeling: PricingRowLabeling,

@@ -180,7 +180,7 @@ export function UnifiedModelPricing(props: {
   const [tab, setTab] = useState<PricingTab>(props.tab ?? 'current')
   const [billingUnit, setBillingUnit] = useState<CanvasBillingUnit>('REQUEST')
   // How reference materials are charged in the drafts (INPUT-ASSET-BILLING-001); null charges none.
-  // Kept as chosen, so a unit that cannot charge it hands it back when the page returns to the previous unit.
+  // Kept as chosen; a unit that cannot charge it leaves it out.
   const [chosenSurcharge, setChosenSurcharge] =
     useState<CanvasInputSurchargeSetting | null>(null)
   const inputSurcharge = useMemo(
@@ -575,12 +575,17 @@ export function UnifiedModelPricing(props: {
     setBillingUnit(next)
     setUnitChosen(true)
     setAttempted(false)
-    // Old prices do not apply to another unit; returning to the published unit restores them.
-    setDrafts(
-      selected.billingUnitState !== 'MIXED' && next === selected.billingUnit
-        ? originals
-        : {}
-    )
+    // Old prices do not apply to another unit; returning to the published unit restores them with the surcharge setting
+    // they were published for.
+    if (
+      selected.billingUnitState !== 'MIXED' &&
+      next === selected.billingUnit
+    ) {
+      setDrafts(originals)
+      setChosenSurcharge(publishedSurcharge)
+    } else {
+      setDrafts({})
+    }
   }
 
   // A new surcharge setting asks for its prices again; returning to the published one restores them.

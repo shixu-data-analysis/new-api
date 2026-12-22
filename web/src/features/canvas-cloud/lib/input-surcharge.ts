@@ -10,6 +10,7 @@ import { referenceVideoTiersIssue } from '@pixmiao/model-catalog/request-validat
 
 import type {
   CanvasBillingUnit,
+  CanvasInputSurcharge,
   CanvasInputSurchargeSetting,
   CanvasReferenceVideoTier,
 } from '../types'
@@ -26,15 +27,28 @@ export function sameInputSurcharge(
   return JSON.stringify(left ?? null) === JSON.stringify(right ?? null)
 }
 
+/** The one reference video amount a specification has; none by the reference video's own tiers. */
+export function specificationVideoPoints(
+  surcharge: CanvasInputSurcharge | null | undefined
+): string | undefined {
+  const video = surcharge?.video
+  return video && video.basis !== 'INPUT_TIER' ? video.points : undefined
+}
+
+/** Whether a price of the unit can charge reference materials: one per Token or per thousand characters has none. */
+export function unitChargesMaterials(billingUnit: CanvasBillingUnit): boolean {
+  return billingUnit === 'REQUEST' || billingUnit === 'SECOND'
+}
+
 /**
- * The setting a billing unit can charge: none per million Tokens, and an amount per generated second only beside a price
- * per second (REF-VIDEO-SECONDS-001).
+ * The setting a billing unit can charge: an amount per generated second only beside a price per second
+ * (REF-VIDEO-SECONDS-001).
  */
 export function inputSurchargeForUnit(
   setting: CanvasInputSurchargeSetting | null,
   billingUnit: CanvasBillingUnit
 ): CanvasInputSurchargeSetting | null {
-  if (billingUnit === 'MILLION_TOKENS') return null
+  if (!unitChargesMaterials(billingUnit)) return null
   if (billingUnit === 'SECOND' || setting?.video?.basis !== 'OUTPUT_SECONDS') {
     return setting
   }
