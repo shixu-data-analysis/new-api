@@ -70,8 +70,11 @@ export const i18nReady = i18n
     interpolation: {
       escapeValue: false, // not needed for react as it escapes by default
     },
+    // Canvas Desktop opens the customer center in its own language by writing `i18nextLng` (`zhCN`/`en`) before this
+    // runs, and a language picked here stays because it is stored back (canvas-desktop src/customer-center-preload.cts).
     detection: {
       order: ['localStorage', 'navigator'],
+      lookupLocalStorage: 'i18nextLng',
       caches: ['localStorage'],
       // Browsers report `zh-CN`/`zh-TW`/`zh`; map them onto our `zhCN`/`zhTW`
       // codes (non-Chinese codes pass through for normal supportedLngs matching).

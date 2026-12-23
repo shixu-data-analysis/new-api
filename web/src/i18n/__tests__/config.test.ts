@@ -48,5 +48,21 @@ describe('interface languages', () => {
         Object.keys(resources.en.translation).length
       )
     }
+  }, 15_000) // Loads five language files of about 11.7k texts each: 3.4–4.7 s, near the default 5 s.
+
+  it('opens in the stored language and stores a change, as Canvas Desktop relies on', async () => {
+    const { default: i18n, i18nReady } = await import('../config')
+    await i18nReady
+    localStorage.setItem('i18nextLng', 'zhCN')
+    try {
+      // Without a language, i18next detects one again, as at the page's start.
+      await i18n.changeLanguage()
+
+      expect(i18n.language).toBe('zhCN')
+      await i18n.changeLanguage('en')
+      expect(localStorage.getItem('i18nextLng')).toBe('en')
+    } finally {
+      localStorage.removeItem('i18nextLng')
+    }
   })
 })

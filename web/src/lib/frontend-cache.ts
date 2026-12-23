@@ -26,6 +26,9 @@ const PRESERVED_LOCAL_STORAGE_KEYS = new Set([
   'oauth:binding:result',
 ])
 
+// Canvas Desktop writes the customer center's language before the language detector reads it, and again at
+// DOMContentLoaded: it relies on this clearing after that read (i18n/config is imported first) and from main.tsx's
+// top level, before DOMContentLoaded (canvas-desktop src/customer-center-preload.cts).
 export function initializeFrontendCache(): void {
   if (typeof window === 'undefined') return
 
