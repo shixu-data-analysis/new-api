@@ -1,6 +1,6 @@
 /** Catalog-driven request validation shared by browser and server runtimes. */
-export const REQUEST_VALIDATOR_VERSION = "1.35.0";
-export const REQUEST_VALIDATOR_VECTORS_SHA256 = "75affc0400b6f7b1fd4e447e46ba8e524c311edf870af818beeb563da98923e9";
+export const REQUEST_VALIDATOR_VERSION = "1.36.0";
+export const REQUEST_VALIDATOR_VECTORS_SHA256 = "b267cfa1479871e9b07c523bad7af9d267805eafeba949c880bfcf1dcd2f9e06";
 
 export const CatalogRequestIssueCode = Object.freeze({
   PROMPT_TOO_LONG: "PROMPT_TOO_LONG",
@@ -355,8 +355,8 @@ function checkParameters(interaction, request, issues) {
     const tooSmall = hasMinBatch && (!positiveInteger(request.batchSize) || request.batchSize < schema.minBatchSize);
     if (tooLarge || tooSmall) add(issues, CatalogRequestIssueCode.PARAMETER_VALUE_UNSUPPORTED, "batchSize", { actual: request.batchSize, ...(hasMinBatch ? { minimum: schema.minBatchSize } : {}), ...(hasMaxBatch ? { maximum: schema.maxBatchSize } : {}) });
   }
-  // A toolbar operation's seconds are its source's own length: checkToolSource holds them to the source and the source's
-  // measured length to the duration range, so a long source reads as a media problem, not a parameter.
+  // A toolbar operation's seconds are its source's billed ones: checkToolSource holds them to the source and the length the
+  // source plays to the duration range, so a long source reads as a media problem, not a parameter.
   const chosenSeconds = has(request, "durationSeconds") && !toolOperation(interaction.referenceLimits);
   const durations = declaredDurations(schema);
   if (chosenSeconds && !declaresDuration(schema)) add(issues, CatalogRequestIssueCode.PARAMETER_VALUE_UNSUPPORTED, "durationSeconds", { actual: request.durationSeconds });
@@ -574,7 +574,7 @@ export const TOOL_OPERATIONS = Object.freeze({ video: Object.freeze(["upscale", 
 /**
  * The node toolbar operation a model is for, or undefined for a generation model: the kind of its source, the operation and
  * its declaration (an upscale's { sameResolution }, a separation's { estimatedTracks, maxTracks }, else {}). Such a model
- * takes one source and is billed for that source's own seconds; the toolbar offers it, not the generation panel.
+ * takes one source and is billed for that source's billed seconds; the toolbar offers it, not the generation panel.
  */
 export function toolOperation(referenceLimits) {
   const limits = object(referenceLimits);
@@ -691,7 +691,7 @@ export function charactersPerSecondAccepts(value) {
 
 /**
  * What a request holds under a hold rule (SEED-AUDIO-005): the seconds and the basis they were read by. REFERENCE_VIDEO:
- * the reference videos' measured lengths (0.1 s steps, as a toolbar source's) added up and rounded up to whole seconds, at
+ * the reference videos' billed lengths (billedMediaDurationMs, in 0.1 s steps as a toolbar source's) added up and rounded up to whole seconds, at
  * least 1; PROMPT_CHARACTERS: the prompt's characters (billedCharacters) over the rule's characters per second, rounded
  * up, at least 1, with the characters counted; FIXED, and a basis that cannot be read (no video, a video of unknown
  * length, no prompt): the rule's seconds, basis FIXED. Cloud's Quote holds the seconds and the canvases estimate and
@@ -759,6 +759,15 @@ export function videoQualityShortEdge(quality) {
 }
 
 /**
+ * The length a file is billed by (MEDIA-EDITOR-CAPTURE-FIX-004): the length its main picture or sound track states
+ * (the default one, else the first), which upstreams charge by. The probe records it as billedDurationMs only when the file plays another length; durationMs, the
+ * length it plays, is what the limits check. A source or reference video is billed by this one.
+ */
+export function billedMediaDurationMs(entry) {
+  return entry?.billedDurationMs ?? entry?.durationMs;
+}
+
+/**
  * A toolbar operation's source length as the platform measures it: its duration to a tenth of a second, so a 10.01-second
  * probe of a 10-second clip reads 10.0. The model's duration range limits this length.
  */
@@ -768,8 +777,8 @@ export function toolSourceMeasuredSeconds(durationMs) {
 }
 
 /**
- * The seconds a toolbar operation is billed and sent upstream for its source: the measured length rounded up to whole
- * seconds, at least 1, so 10.0 stays 10 while 10.2 becomes 11. A separation holds against them (SEED-AUDIO-002).
+ * The seconds a toolbar operation is billed and sent upstream for its source, from its billed length
+ * (billedMediaDurationMs): measured to a tenth and rounded up to whole seconds, at least 1, so 10.0 stays 10 while 10.2 becomes 11. A separation holds against them (SEED-AUDIO-002).
  */
 export function toolSourceBilledSeconds(durationMs) {
   const measured = toolSourceMeasuredSeconds(durationMs);
@@ -803,7 +812,7 @@ export function videoUpscaleTierBlock(upscale, quality, widthPx, heightPx) {
   return undefined;
 }
 
-// A toolbar operation takes one source of its kind and is billed for that source's own length; an upscale also offers only
+// A toolbar operation takes one source of its kind and is billed for that source's billed length; an upscale also offers only
 // the tiers the source's size allows.
 function checkToolSource(interaction, value, metadata, issues) {
   const tool = toolOperation(interaction.referenceLimits);
@@ -815,11 +824,11 @@ function checkToolSource(interaction, value, metadata, issues) {
   }
   const source = sources[0];
   const details = { mediaKind: tool.sourceKind, ...(source.assetId ? { assetId: source.assetId } : { assetIndex: source.assetIndex }) };
-  const seconds = toolSourceBilledSeconds(source.durationMs);
-  if (seconds === undefined) addMissingMetadata(issues, "durationMs", details);
+  const length = toolSourceLengthProblem(interaction.paramSchema, source.durationMs);
+  const seconds = toolSourceBilledSeconds(billedMediaDurationMs(source));
+  if (length?.problem === "unknown") addMissingMetadata(issues, "durationMs", details);
   else if (value.durationSeconds !== seconds) add(issues, CatalogRequestIssueCode.PARAMETER_VALUE_UNSUPPORTED, "durationSeconds", { actual: issueValue(value.durationSeconds), allowed: [seconds] });
-  const length = seconds === undefined ? undefined : toolSourceLengthProblem(interaction.paramSchema, source.durationMs);
-  if (length) add(issues, CatalogRequestIssueCode.MEDIA_DURATION_OUT_OF_RANGE, "durationMs", { ...details, actual: source.durationMs, [length.problem === "too-short" ? "minimum" : "maximum"]: length.limitSeconds * 1000 });
+  if (length && length.problem !== "unknown") add(issues, CatalogRequestIssueCode.MEDIA_DURATION_OUT_OF_RANGE, "durationMs", { ...details, actual: source.durationMs, [length.problem === "too-short" ? "minimum" : "maximum"]: length.limitSeconds * 1000 });
   if (tool.name !== "upscale") return;
   const block = videoUpscaleTierBlock(tool.settings, value.quality, source.widthPx, source.heightPx);
   if (block) add(issues, CatalogRequestIssueCode.PARAMETER_VALUE_UNSUPPORTED, "quality", { ...details, actual: value.quality, reason: block, sourceShortEdgePx: Math.min(source.widthPx, source.heightPx) });
@@ -1327,9 +1336,9 @@ export function mediaTotalDurationCap(rules, outputSeconds) {
  *
  * surcharge is the published price's: { video?: { basis: "OUTPUT_QUALITY", points } | { basis: "INPUT_TIER", tiers:
  * [{ name, maxShortEdgePx, points }] } | { basis: "OUTPUT_SECONDS", points }, image?: { freeCount, points } }, video points
- * per second and image points per image. Every reference video clip is rounded up to a tenth of a second; by INPUT_TIER each
- * clip takes the first tier whose short edge is not below its own. The base and the surcharges are added in tenths of a
- * point and rounded up once.
+ * per second and image points per image. Every reference video clip is billed by its billed length (billedMediaDurationMs),
+ * rounded up to a tenth of a second; by INPUT_TIER each clip takes the first tier whose short edge is not below its own.
+ * The base and the surcharges are added in tenths of a point and rounded up once.
  *
  * By OUTPUT_SECONDS (REF-VIDEO-SECONDS-001) a request with any reference video pays the points for every second of its
  * result, outputSeconds, however many clips it has and however long they are, so no clip's metadata is read.
@@ -1368,7 +1377,8 @@ export function inputSurchargeQuote({ surcharge, basePoints, inputAssetMetadata 
     let unknown = null;
     for (const clip of metadata.filter((entry) => entry.mediaType === "VIDEO")) {
       const details = { mediaKind: "video", assetIndex: clip.assetIndex, ...(typeof clip.inputAssetId === "string" ? { assetId: clip.inputAssetId } : {}) };
-      const knownLength = nonNegativeInteger(clip.durationMs);
+      const billedMs = billedMediaDurationMs(clip);
+      const knownLength = nonNegativeInteger(billedMs);
       const knownSize = positiveInteger(clip.widthPx) && positiveInteger(clip.heightPx);
       if (!estimate && !knownLength) addMissingMetadata(issues, "durationMs", details);
       if (!estimate && byTier && !knownSize) addMissingMetadata(issues, "widthPx", details);
@@ -1384,7 +1394,7 @@ export function inputSurchargeQuote({ surcharge, basePoints, inputAssetMetadata 
         if (!unknown || (tier && tier.points > unknown.tier.points)) unknown = { tier, details };
         continue;
       }
-      video.push({ ...details, tenths: tenthsOfSecond(clip.durationMs), ...(byTier ? { tier } : {}), estimated: byTier && !knownSize });
+      video.push({ ...details, tenths: tenthsOfSecond(billedMs), ...(byTier ? { tier } : {}), estimated: byTier && !knownSize });
       if (byTier && !knownSize) estimated = true;
     }
     if (unknown && estimate) {

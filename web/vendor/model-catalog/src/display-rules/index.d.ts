@@ -52,7 +52,7 @@ export declare function durationOptions(schema: unknown, context?: { mode?: unkn
 /** A number option's value with as many decimals as its step, so 0.6 on a 0.1 step reads "0.6" and 1 reads "1.0". */
 export declare function numberOptionValueLabel(option: { step: number }, value: number): string;
 export declare function generationPanelRules(input: GenerationPanelInput): GenerationPanelRules;
-export type ToolSource = { width?: number | null; height?: number | null; durationMs?: number | null };
+export type ToolSource = { width?: number | null; height?: number | null; durationMs?: number | null; billedDurationMs?: number | null };
 export type VideoUpscaleTier = { quality: string; block?: "BELOW_SOURCE" | "SAME_AS_SOURCE"; outputSize: { width: number; height: number } | null; sameSize: boolean };
 export type ToolSourceDuration = { seconds: number } | { problem: "unknown" | "too-short" | "too-long"; limitSeconds?: number };
 export declare function videoUpscalePanelRules(input: { paramSchema?: unknown; referenceLimits?: unknown }, source: ToolSource): { tiers: VideoUpscaleTier[]; duration: ToolSourceDuration };

@@ -48,6 +48,8 @@ export type CatalogInputAssetMetadata = {
   widthPx?: number;
   heightPx?: number;
   durationMs?: number;
+  /** The length the file is billed by, only when it is not durationMs (billedMediaDurationMs). */
+  billedDurationMs?: number;
   frameRate?: number;
   hasAlpha?: boolean;
   inputRole?: "first-frame" | "last-frame" | typeof AUDIO_REFERENCE_ROLE | string;
@@ -136,6 +138,9 @@ export declare function charactersPerSecondAccepts(value: unknown): value is num
 export type RequestHold = { seconds: number; basis: "FIXED" | "REFERENCE_VIDEO" } | { seconds: number; basis: "PROMPT_CHARACTERS"; characters: number };
 export declare function requestHold(rule: HoldRule, input?: { videoDurationsMs?: ReadonlyArray<number | null | undefined>; prompt?: unknown }): RequestHold;
 export declare function videoQualityShortEdge(quality: unknown): number | undefined;
+/** The length a source or reference video is billed by: billedDurationMs, or durationMs when the file plays the same. */
+export declare function billedMediaDurationMs<T>(entry: { durationMs?: T; billedDurationMs?: T } | null | undefined): T | undefined;
+/** The seconds a toolbar operation bills for a source of this billed length. */
 export declare function toolSourceBilledSeconds(durationMs: unknown): number | undefined;
 /** A toolbar source's length as measured: its duration to a tenth of a second. */
 export declare function toolSourceMeasuredSeconds(durationMs: unknown): number | undefined;

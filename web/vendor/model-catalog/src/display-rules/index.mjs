@@ -2,7 +2,7 @@
  * What the canvas generation panel shows for a model. Canvas Web renders it and the admin form previews it, so one rule
  * change takes effect in both; each side keeps its own controls and styles.
  */
-import { declaredDurations, declaresDuration, effectiveParamSchema, toolSourceBilledSeconds, toolSourceLengthProblem, audioSlotsOf, hintAccepts, numberOptionRangeIssue, optionLabelAccepts, textOptionMaxLengthAccepts, toolOperation, videoQualityShortEdge, videoUpscaleTierBlock } from "../request-validator/index.mjs";
+import { billedMediaDurationMs, declaredDurations, declaresDuration, effectiveParamSchema, toolSourceBilledSeconds, toolSourceLengthProblem, audioSlotsOf, hintAccepts, numberOptionRangeIssue, optionLabelAccepts, textOptionMaxLengthAccepts, toolOperation, videoQualityShortEdge, videoUpscaleTierBlock } from "../request-validator/index.mjs";
 
 const object = (value) => (value && typeof value === "object" && !Array.isArray(value) ? value : {});
 const stringList = (value) => (Array.isArray(value) ? value.filter((entry) => typeof entry === "string") : []);
@@ -202,8 +202,8 @@ export function toolSourcePanelRules(input, source) {
   return { duration: sourceDuration(object(input?.paramSchema), source) };
 }
 
-// A toolbar operation bills the source's own seconds; the model's duration range limits its measured length, the one
-// limit of the source's length, by the rule the Quote reads too.
+// A toolbar operation bills the seconds of the source's billed length; the model's duration range limits the length it
+// plays, the one limit of the source's length, by the rule the Quote reads too.
 function sourceDuration(schema, source) {
-  return toolSourceLengthProblem(schema, source?.durationMs) ?? { seconds: toolSourceBilledSeconds(source?.durationMs) };
+  return toolSourceLengthProblem(schema, source?.durationMs) ?? { seconds: toolSourceBilledSeconds(billedMediaDurationMs(source)) };
 }
