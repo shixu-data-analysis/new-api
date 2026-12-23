@@ -11592,7 +11592,7 @@
     "Maintenance scheduled": "Запланировано",
     "Shows in Desktop from {{time}}.": "Показывается в Desktop с {{time}}.",
     "Notice showing": "Уведомление показано",
-    "Shown in Desktop · starts in {{duration}}": "Показано в Desktop · начало через {{duration}}",
+    "Desktop shows it within 5 minutes · starts in {{duration}}": "Появится в Desktop в течение 5 минут · начало через {{duration}}",
     "Under maintenance": "Идут техработы",
     "Expected to end at {{time}}": "Ожидаемое окончание: {{time}}",
     "Ended": "Завершено",

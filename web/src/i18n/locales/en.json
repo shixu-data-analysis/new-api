@@ -11592,7 +11592,7 @@
     "Maintenance scheduled": "Maintenance scheduled",
     "Shows in Desktop from {{time}}.": "Shows in Desktop from {{time}}.",
     "Notice showing": "Notice showing",
-    "Shown in Desktop · starts in {{duration}}": "Shown in Desktop · starts in {{duration}}",
+    "Desktop shows it within 5 minutes · starts in {{duration}}": "Desktop shows it within 5 minutes · starts in {{duration}}",
     "Under maintenance": "Under maintenance",
     "Expected to end at {{time}}": "Expected to end at {{time}}",
     "Ended": "Ended",

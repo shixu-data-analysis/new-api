@@ -11592,7 +11592,7 @@
     "Maintenance scheduled": "予定済み",
     "Shows in Desktop from {{time}}.": "{{time}} からデスクトップ版に表示されます。",
     "Notice showing": "予告中",
-    "Shown in Desktop · starts in {{duration}}": "デスクトップ版に表示中 · 開始まで {{duration}}",
+    "Desktop shows it within 5 minutes · starts in {{duration}}": "5 分以内にデスクトップ版に表示 · 開始まで {{duration}}",
     "Under maintenance": "メンテナンス中",
     "Expected to end at {{time}}": "{{time}} 終了予定",
     "Ended": "終了",

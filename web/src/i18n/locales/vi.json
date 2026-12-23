@@ -11592,7 +11592,7 @@
     "Maintenance scheduled": "Đã lên lịch",
     "Shows in Desktop from {{time}}.": "Hiển thị trong Desktop từ {{time}}.",
     "Notice showing": "Đang thông báo",
-    "Shown in Desktop · starts in {{duration}}": "Đang hiển thị trong Desktop · bắt đầu sau {{duration}}",
+    "Desktop shows it within 5 minutes · starts in {{duration}}": "Hiển thị trong Desktop trong vòng 5 phút · bắt đầu sau {{duration}}",
     "Under maintenance": "Đang bảo trì",
     "Expected to end at {{time}}": "Dự kiến kết thúc lúc {{time}}",
     "Ended": "Đã kết thúc",

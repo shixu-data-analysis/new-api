@@ -359,9 +359,12 @@ function MaintenanceNoticeForm(props: {
         return {
           label: t('Notice showing'),
           variant: 'warning' as const,
-          detail: t('Shown in Desktop · starts in {{duration}}', {
-            duration: until(phase.startsAt),
-          }),
+          detail: t(
+            'Desktop shows it within 5 minutes · starts in {{duration}}',
+            {
+              duration: until(phase.startsAt),
+            }
+          ),
         }
       case 'running':
         return {

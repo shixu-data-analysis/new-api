@@ -11592,7 +11592,7 @@
     "Maintenance scheduled": "已排期",
     "Shows in Desktop from {{time}}.": "{{time}} 起在客户端显示。",
     "Notice showing": "预告中",
-    "Shown in Desktop · starts in {{duration}}": "客户端已显示 · 距开始 {{duration}}",
+    "Desktop shows it within 5 minutes · starts in {{duration}}": "客户端 5 分钟内显示 · 距开始 {{duration}}",
     "Under maintenance": "维护中",
     "Expected to end at {{time}}": "预计 {{time}} 结束",
     "Ended": "已结束",

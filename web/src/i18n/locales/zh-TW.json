@@ -11592,7 +11592,7 @@
     "Maintenance scheduled": "已排程",
     "Shows in Desktop from {{time}}.": "{{time}} 起在客戶端顯示。",
     "Notice showing": "預告中",
-    "Shown in Desktop · starts in {{duration}}": "客戶端已顯示 · 距開始 {{duration}}",
+    "Desktop shows it within 5 minutes · starts in {{duration}}": "客戶端 5 分鐘內顯示 · 距開始 {{duration}}",
     "Under maintenance": "維護中",
     "Expected to end at {{time}}": "預計 {{time}} 結束",
     "Ended": "已結束",
