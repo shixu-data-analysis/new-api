@@ -503,7 +503,8 @@ export function CanvasCloud() {
     toast.success(t('Canvas data refreshed'))
   }
   return (
-    <SectionPageLayout fluid={false}>
+    // The task log compares many columns per task, so it takes the whole window; other sections keep the reading width.
+    <SectionPageLayout fluid={section === 'task-logs'}>
       <SectionPageLayout.Title>
         {t(
           section === 'customers' && showsCustomerDetails(search)

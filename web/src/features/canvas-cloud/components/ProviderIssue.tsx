@@ -5,7 +5,10 @@ import { useTranslation } from 'react-i18next'
 import { toIntlLocale } from '@/i18n/languages'
 
 import { BEIJING_TIME_ZONE } from '../agent-earnings-format'
+import { resultErrorMessage } from '../customer-task-view'
 import { getCanvasTaskCalls } from '../task-call-api'
+import { taskErrorCategoryLabels } from '../task-error-categories'
+import { upstreamTaskFailed } from '../task-upstream-tasks'
 import type { CanvasAdminTaskLog } from '../types'
 import { CopyableText } from './CopyableText'
 
@@ -46,6 +49,27 @@ export function ProviderIssue({
     (call) => call.callType === 'SUBMIT' && call.upstreamTaskId === upstreamId
   )
   if (!calls.length) return <span>{t('No records')}</span>
+  // The call itself only keeps a marker that the provider reported an error; its words are on the failed results.
+  const upstreamTask = task.upstreamTasks.find(
+    (item) => item.upstreamTaskId === upstreamId
+  )
+  const language = i18n.resolvedLanguage || i18n.language
+  const reasons = new Set(
+    task.outputSummaries
+      .filter(
+        (output) => upstreamTask && upstreamTaskFailed(upstreamTask, [output])
+      )
+      .flatMap(({ error }) => {
+        const reason = error?.upstreamReason?.trim()
+        if (reason) return [t('Customer task view upstream reason', { reason })]
+        const message = resultErrorMessage(error, language)
+        const category = error?.code && taskErrorCategoryLabels[error.code]
+        return [
+          `${t('Error')}：${message.kind === 'key' ? t(message.key) : message.text}`,
+          ...(category ? [`${t('Error category')}：${t(category)}`] : []),
+        ]
+      })
+  )
   return (
     <div className='space-y-3'>
       {calls.map((call) => {
@@ -58,15 +82,16 @@ export function ProviderIssue({
           `${t('Task number')}：${upstreamId}`,
           time &&
             `${t('Call time')}：${new Date(time).toLocaleString(
-              toIntlLocale(i18n.resolvedLanguage || i18n.language),
+              toIntlLocale(language),
               {
                 timeZone: BEIJING_TIME_ZONE,
                 hourCycle: 'h23',
               }
             )}${t('(Beijing time)')}`,
-          status != null && `${t('HTTP status')}：${status}`,
+          // A failure reported in a successful answer has no status worth reading: 200 beside it only misleads.
+          status != null && status >= 400 && `${t('HTTP status')}：${status}`,
           call.upstreamErrorCode && `${t('Code')}：${call.upstreamErrorCode}`,
-          call.sanitizedError && `${t('Error')}：${call.sanitizedError}`,
+          ...reasons,
         ]
           .filter(Boolean)
           .join('\n')

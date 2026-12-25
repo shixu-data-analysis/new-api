@@ -94,6 +94,11 @@ const upstreamTaskLabels: Record<
 // A filter control that holds a value stands out, so a filter carried in from another page is easy to see.
 const activeControl = (active: boolean) =>
   cn('w-full', active && 'border-primary ring-primary/30 ring-1')
+const wrappedColumns = new Set([
+  'acceptedAt',
+  'taskModel',
+  'derivedExecutionStatus',
+])
 const settlementLabels: Record<string, string> = {
   PENDING: 'Pending',
   PROCESSING: 'Settlement in progress',
@@ -321,7 +326,7 @@ export function AdminTaskLogs() {
   const columns = useMemo<ColumnDef<CanvasAdminTaskLog, unknown>[]>(
     () => [
       {
-        size: CANVAS_COLUMN_SIZES.wide,
+        size: CANVAS_COLUMN_SIZES.standard,
         id: 'acceptedAt',
         accessorKey: 'acceptedAt',
         header: ({ column }) => (
@@ -341,7 +346,7 @@ export function AdminTaskLogs() {
         cell: ({ row }) => formatCanvasDateTime(row.original.completedAt),
       },
       {
-        size: CANVAS_COLUMN_SIZES.wide,
+        size: CANVAS_COLUMN_SIZES.standard,
         id: 'taskId',
         accessorKey: 'id',
         enableHiding: false,
@@ -390,10 +395,10 @@ export function AdminTaskLogs() {
         header: [t('API provider'), t('Model')].join(' / '),
         cell: ({ row: { original: task } }) => (
           <div className='space-y-1'>
-            <div className='flex items-center gap-2'>
+            <div className='flex flex-wrap items-center gap-x-2'>
               {task.providerName}
               <a
-                className='text-primary text-sm underline underline-offset-4'
+                className='text-primary text-sm whitespace-nowrap underline underline-offset-4'
                 target='_blank'
                 rel='noopener'
                 aria-label={t('Edit Channel configuration · {{id}}', {
@@ -407,12 +412,12 @@ export function AdminTaskLogs() {
                 {t('Edit Channel configuration')}
               </a>
             </div>
-            <div className='flex items-center gap-2'>
+            <div className='flex flex-wrap items-center gap-x-2'>
               <span className='text-muted-foreground'>
                 {task.displayNameSnapshot}
               </span>
               <a
-                className='text-primary text-sm underline underline-offset-4'
+                className='text-primary text-sm whitespace-nowrap underline underline-offset-4'
                 target='_blank'
                 rel='noopener'
                 aria-label={`${t('Edit model')} ${task.displayNameSnapshot}`}
@@ -1042,8 +1047,9 @@ export function AdminTaskLogs() {
         }
         getColumnClassName={(columnId, kind) => {
           if (columnId === 'settledPoints') return 'text-right'
-          // The fastest and slowest durations wrap inside the wide column instead of widening it.
-          if (kind === 'cell' && columnId === 'acceptedAt') {
+          // Durations, long provider and model names and mixed result counts wrap inside their columns instead of
+          // widening them and pushing the points out of view.
+          if (kind === 'cell' && wrappedColumns.has(columnId)) {
             return 'whitespace-normal'
           }
           return undefined

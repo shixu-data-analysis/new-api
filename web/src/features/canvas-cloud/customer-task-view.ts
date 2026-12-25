@@ -342,6 +342,14 @@ export function customerErrorMessage(
   return errorMessageOf(customerFailureErrors(task), language)
 }
 
+/** Cloud's own message for one failed result, for places that show the provider's reason under its own label. */
+export function resultErrorMessage(
+  error: CustomerTaskError | null,
+  language: string
+): CustomerErrorMessage {
+  return errorMessageOf(error ? [error] : [], language)
+}
+
 function upstreamReasonOf(errors: CustomerTaskError[]): string | null {
   return (
     agreed(errors.map((error) => error.upstreamReason?.trim() || undefined)) ??

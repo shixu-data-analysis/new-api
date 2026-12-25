@@ -113,6 +113,11 @@ const task = {
     outputIndex: number
     executionStatus: string
     completedAt: string | null
+    error?: {
+      code: string
+      messages: Record<string, string>
+      upstreamReason?: string
+    }
   }>,
   acceptedAt: '2026-09-03T00:00:00.000Z',
   completedAt: '2026-09-03T00:02:00.000Z',
@@ -348,6 +353,10 @@ describe('Canvas administrator task records', () => {
     expect(range).toHaveClass('break-keep')
     expect(range.textContent).toContain('1\u00a0min\u00a052\u00a0s')
     expect(range.closest('td')).toHaveClass('whitespace-normal')
+    // A long provider or model name wraps too, so the points column stays in view; its link never breaks inside.
+    const modelLink = screen.getAllByRole('link', { name: /Edit model/ })[0]
+    expect(modelLink.closest('td')).toHaveClass('whitespace-normal')
+    expect(modelLink).toHaveClass('whitespace-nowrap')
     expect(screen.getByText('Elapsed 1 hr 5 min')).toBeVisible()
     expect(screen.getAllByText(/^Elapsed /)).toHaveLength(2)
     expect(screen.getAllByText(/^Fastest /)).toHaveLength(1)
@@ -396,6 +405,11 @@ describe('Canvas administrator task records', () => {
               outputIndex: 1,
               executionStatus: 'CONFIRMED_FAILED',
               completedAt: task.completedAt,
+              error: {
+                code: 'PROVIDER_UNKNOWN_ERROR',
+                messages: { zhCN: '生成失败。' },
+                upstreamReason: 'status=424, Upstream rejected the request',
+              },
             },
           ],
         },
@@ -429,8 +443,9 @@ describe('Canvas administrator task records', () => {
           callType: 'SUBMIT',
           upstreamTaskId: fanoutId,
           sentAt: '2026-12-19T00:00:00Z',
-          sanitizedError: 'Image too large',
-          finalHttpStatus: 400,
+          // What Cloud keeps on a call: a marker, never the provider's words.
+          sanitizedError: 'UPSTREAM_ERROR_MESSAGE_PRESENT',
+          finalHttpStatus: 200,
           upstreamRequestId: 'private-request',
         },
       ],
@@ -438,7 +453,12 @@ describe('Canvas administrator task records', () => {
     fireEvent.click(
       screen.getByRole('button', { name: `Provider calls ${fanoutId}` })
     )
-    const message = await screen.findByText(/Image too large/)
+    // The provider's words instead of the marker.
+    const message = await screen.findByText(
+      /status=424, Upstream rejected the request/
+    )
+    expect(message.textContent).not.toContain('UPSTREAM_ERROR_MESSAGE_PRESENT')
+    expect(message.textContent).not.toContain('HTTP status')
     expect(message.textContent).toContain('8:00:00')
     expect(message.textContent).not.toContain('private-request')
     expect(calls).toHaveBeenCalledTimes(1)
@@ -450,6 +470,121 @@ describe('Canvas administrator task records', () => {
       .getByRole('button', { name: '85000000-0000-7000-8000-000000000007' })
       .closest('tr') as HTMLElement
     expect(within(second).getAllByText('—').length).toBeGreaterThan(0)
+  })
+
+  it('shows the HTTP status of a call the provider refused', async () => {
+    apiMocks.getCanvasAdminTaskLogs.mockResolvedValue({
+      page: 1,
+      pageSize: 20,
+      total: 1,
+      items: [
+        {
+          ...task,
+          upstreamTasks: [
+            {
+              upstreamTaskId: 'refused-up',
+              outputIndices: [0],
+              latestOutputIndices: [0],
+            },
+          ],
+          outputSummaries: [
+            {
+              outputIndex: 0,
+              executionStatus: 'CONFIRMED_FAILED',
+              completedAt: task.completedAt,
+              error: {
+                code: 'PROVIDER_UNKNOWN_ERROR',
+                messages: {},
+                upstreamReason: 'Image too large',
+              },
+            },
+          ],
+        },
+      ],
+    })
+    calls.mockResolvedValue({
+      items: [
+        {
+          localCallId: 'refused',
+          callType: 'SUBMIT',
+          upstreamTaskId: 'refused-up',
+          sentAt: '2026-12-19T00:00:00Z',
+          finalHttpStatus: 413,
+        },
+      ],
+    })
+    mount()
+
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Provider calls refused-up' })
+    )
+    expect(await screen.findByText(/Image too large/)).toHaveTextContent(
+      'HTTP status：413'
+    )
+  })
+
+  it("gives each failed number its own result's reason, or Cloud's message and category without one", async () => {
+    const failed = (outputIndex: number, error: object) => ({
+      outputIndex,
+      executionStatus: 'CONFIRMED_FAILED',
+      completedAt: task.completedAt,
+      error: error as { code: string; messages: Record<string, string> },
+    })
+    apiMocks.getCanvasAdminTaskLogs.mockResolvedValue({
+      page: 1,
+      pageSize: 20,
+      total: 1,
+      items: [
+        {
+          ...task,
+          upstreamTasks: ['up-a', 'up-b'].map((upstreamTaskId, index) => ({
+            upstreamTaskId,
+            outputIndices: [index],
+            latestOutputIndices: [index],
+          })),
+          outputSummaries: [
+            failed(0, {
+              code: 'PROVIDER_UNKNOWN_ERROR',
+              messages: {},
+              upstreamReason: 'Reason of A',
+            }),
+            failed(1, {
+              code: 'PROVIDER_OUTPUT_MISSING',
+              messages: Object.fromEntries(
+                ['en', 'zhCN'].map((locale) => [locale, 'Fewer results.'])
+              ),
+            }),
+          ],
+        },
+      ],
+    })
+    calls.mockImplementation(
+      async (_task: string, query: { upstreamTaskId: string }) => ({
+        items: [
+          {
+            localCallId: query.upstreamTaskId,
+            callType: 'SUBMIT',
+            upstreamTaskId: query.upstreamTaskId,
+            sentAt: '2026-12-19T00:00:00Z',
+            sanitizedError: 'PROVIDER_RESPONSE_SCHEMA_INVALID',
+            finalHttpStatus: 200,
+          },
+        ],
+      })
+    )
+    mount()
+
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Provider calls up-a' })
+    )
+    expect(await screen.findByText(/Reason of A/)).not.toHaveTextContent(
+      'Fewer results.'
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Provider calls up-b' }))
+    const second = await screen.findByText(/Fewer results\./)
+    expect(second).toHaveTextContent('Error category：')
+    expect(second).not.toHaveTextContent('Reason of A')
+    expect(second).not.toHaveTextContent('PROVIDER_RESPONSE_SCHEMA_INVALID')
   })
 
   it('colors the execution status as the customer task table does', async () => {
