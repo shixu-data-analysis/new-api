@@ -73,12 +73,14 @@ export function TaskUpstreamIdsCell({
           return (
             <li
               key={upstreamTask.upstreamTaskId}
-              className='flex items-center gap-1'
+              className='flex flex-wrap items-center gap-x-1'
             >
               <CanvasTooltip content={upstreamTask.upstreamTaskId}>
                 <span
                   className={
-                    failed ? 'text-destructive font-mono' : 'font-mono'
+                    failed
+                      ? 'text-destructive font-mono whitespace-nowrap'
+                      : 'font-mono whitespace-nowrap'
                   }
                 >
                   {shortUpstreamTaskId(upstreamTask.upstreamTaskId)}

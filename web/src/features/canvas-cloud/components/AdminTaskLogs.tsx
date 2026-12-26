@@ -94,6 +94,8 @@ const upstreamTaskLabels: Record<
 // A filter control that holds a value stands out, so a filter carried in from another page is easy to see.
 const activeControl = (active: boolean) =>
   cn('w-full', active && 'border-primary ring-primary/30 ring-1')
+// Seven columns fit a 1280 px screen (1366 px in English) only below the usual widths for names and numbers: these
+// columns take the narrower steps and wrap, else the points move out of view.
 const wrappedColumns = new Set([
   'acceptedAt',
   'customer',
@@ -381,7 +383,6 @@ export function AdminTaskLogs() {
         id: 'customer',
         accessorKey: 'customerName',
         header: t('Customer'),
-        meta: { label: t('Customer') },
         cell: ({ row }) =>
           row.original.customerName ? (
             <a
@@ -391,7 +392,9 @@ export function AdminTaskLogs() {
               {row.original.customerName}
             </a>
           ) : (
-            t('Unknown customer')
+            <span className='text-muted-foreground'>
+              {t('Unknown customer')}
+            </span>
           ),
       },
       {
@@ -403,7 +406,7 @@ export function AdminTaskLogs() {
             <div className='flex flex-wrap items-center gap-x-2'>
               {task.providerName}
               <a
-                className='text-primary text-sm whitespace-nowrap underline underline-offset-4'
+                className='text-primary text-sm underline underline-offset-4'
                 target='_blank'
                 rel='noopener'
                 aria-label={t('Edit Channel configuration · {{id}}', {
@@ -461,7 +464,7 @@ export function AdminTaskLogs() {
         header: t('Execution status'),
         cell: ({ row }) => (
           <div className='space-y-1'>
-            <div>
+            <div className='[&>[data-slot=badge]]:h-auto [&>[data-slot=badge]]:whitespace-normal'>
               {/* Colored as in the customer task table: success, failure and pending confirmation read at a glance. */}
               <CanvasStatusBadge
                 label={t(
@@ -1051,7 +1054,11 @@ export function AdminTaskLogs() {
           ) : null
         }
         getColumnClassName={(columnId, kind) => {
-          if (columnId === 'settledPoints') return 'text-right'
+          if (columnId === 'settledPoints') {
+            return kind === 'cell'
+              ? 'text-right whitespace-normal'
+              : 'text-right'
+          }
           // The header of the two upstream numbers wraps too: on one line it is wider than its column.
           if (columnId === 'upstreamTasks') return 'whitespace-normal'
           // Durations, long customer, provider and model names and mixed result counts wrap inside their columns instead of

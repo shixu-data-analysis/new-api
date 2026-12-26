@@ -268,6 +268,29 @@ describe('Canvas administrator task records', () => {
     expect(screen.getByText('Outstanding debt: 3')).toBeVisible()
   })
 
+  it.each([
+    ['Customer', 'customer'],
+    ['Task', 'taskId'],
+  ])('sorts by the %s column', async (header, sortBy) => {
+    const user = userEvent.setup()
+    mount()
+    await screen.findByText('uatcustomer')
+
+    await user.click(
+      within(screen.getByRole('columnheader', { name: header })).getByRole(
+        'button'
+      )
+    )
+    await user.click(await screen.findByRole('menuitem', { name: 'Asc' }))
+
+    await waitFor(() =>
+      expect(apiMocks.getCanvasAdminTaskLogs).toHaveBeenLastCalledWith(
+        expect.objectContaining({ sortBy, sortOrder: 'asc' }),
+        expect.any(AbortSignal)
+      )
+    )
+  })
+
   it('orders the columns, shows how long a task took under its accepted time and hides the completed time until shown', async () => {
     const user = userEvent.setup()
     apiMocks.getCanvasAdminTaskLogs.mockResolvedValue({
@@ -365,6 +388,13 @@ describe('Canvas administrator task records', () => {
     const modelLink = screen.getAllByRole('link', { name: /Edit model/ })[0]
     expect(modelLink.closest('td')).toHaveClass('whitespace-normal')
     expect(modelLink).toHaveClass('whitespace-nowrap')
+    // The notes under the points and a long status label wrap for the same reason.
+    expect(
+      screen.getAllByText('Settlement complete')[0].closest('td')
+    ).toHaveClass('whitespace-normal')
+    expect(
+      document.querySelector('td [data-slot=badge]')?.parentElement
+    ).toHaveClass('[&>[data-slot=badge]]:whitespace-normal')
     expect(screen.getByText('Elapsed 1 hr 5 min')).toBeVisible()
     expect(screen.getAllByText(/^Elapsed /)).toHaveLength(2)
     expect(screen.getAllByText(/^Fastest /)).toHaveLength(1)
@@ -438,7 +468,11 @@ describe('Canvas administrator task records', () => {
     expect(screen.getByText('task_7f3c2a11')).not.toHaveClass(
       'text-destructive'
     )
-    expect(screen.getByText('img_4d2e…3b57')).toHaveClass('text-destructive')
+    const failedId = screen.getByText('img_4d2e…3b57')
+    expect(failedId).toHaveClass('text-destructive')
+    // The number stays whole; its buttons move to the next line instead of widening the column.
+    expect(failedId).toHaveClass('whitespace-nowrap')
+    expect(failedId.closest('li')).toHaveClass('flex-wrap')
     expect(screen.queryByText(fanoutId)).toBeNull()
     expect(calls).not.toHaveBeenCalled()
     expect(

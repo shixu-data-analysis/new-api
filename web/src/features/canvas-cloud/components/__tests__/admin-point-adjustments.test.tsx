@@ -12,6 +12,7 @@ import type { ReactNode } from 'react'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import en from '@/i18n/locales/en.json'
+import zh from '@/i18n/locales/zh.json'
 
 import { AdminPointAdjustments } from '../AdminPointAdjustments'
 
@@ -995,6 +996,22 @@ describe('CUSTOMER-AGENT-RECHARGE-001 referring agent and recharge', () => {
       'Agent identity: Agent · Disabled'
     )
     expect(screen.queryByText(/^Referring agent:/)).toBeNull()
+  })
+
+  it('names a stopped agent 已停用, as the agent pages do', async () => {
+    // English says Disabled for a stopped agent and for a disabled account alike.
+    i18next.addResourceBundle('zhCN', 'translation', zh.translation, true, true)
+    await i18next.changeLanguage('zhCN')
+    apiMocks.getCanvasAdminCustomer.mockResolvedValue({
+      ...direct,
+      isAgent: true,
+      agentStatus: 'DISABLED',
+    })
+    renderWithQuery(<AdminPointAdjustments customerId={direct.customerId} />)
+
+    expect(await screen.findByText(/^代理商身份/)).toHaveTextContent(
+      '代理商 · 已停用'
+    )
   })
 
   it('shows recharge points and Not recharged at zero', async () => {

@@ -77,6 +77,7 @@ import {
 import { Textarea } from '@/components/ui/textarea'
 import { toIntlLocale } from '@/i18n/languages'
 
+import { agentQualificationLabelKey } from '../agent-earnings-format'
 import { agentFilterQuery } from '../agent-filter-query'
 import {
   deductCanvasPointLot,
@@ -1163,10 +1164,11 @@ export function AdminPointAdjustments({
                   {customer.isAgent
                     ? [
                         t('Agent'),
-                        customer.agentStatus === 'ACTIVE'
-                          ? t('Enabled')
-                          : t('Disabled'),
-                      ].join(' · ')
+                        customer.agentStatus &&
+                          t(agentQualificationLabelKey(customer.agentStatus)),
+                      ]
+                        .filter(Boolean)
+                        .join(' · ')
                     : t('Regular customer')}
                 </span>
                 {customer.isAgent ? null : (
