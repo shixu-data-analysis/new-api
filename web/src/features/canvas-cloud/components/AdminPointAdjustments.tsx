@@ -107,6 +107,7 @@ import {
 } from '../support-open-conversation'
 import type {
   CanvasAdminCustomerListItem,
+  CanvasAdminCustomer,
   CanvasAdminCustomerPointBalance,
   CanvasAdminPointLot,
   CanvasAdminRechargeOrder,
@@ -147,6 +148,33 @@ function errorPayload(error: unknown): Record<string, unknown> | null {
   return error as Record<string, unknown>
 }
 
+/** The agent whose invite code activated a customer, linked to the agent's own statistics. */
+function ReferringAgent({
+  agent,
+  onOpen,
+}: {
+  agent: CanvasAdminCustomer['referralAgent']
+  onOpen?: () => void
+}) {
+  const { t } = useTranslation()
+  if (!agent) {
+    return <span className='text-muted-foreground'>{t('No agent')}</span>
+  }
+  const name = agent.username ?? '—'
+  if (!agent.customerId) return name
+  return (
+    <Link
+      to='/canvas-cloud/$section'
+      params={{ section: 'customers' }}
+      search={{ customerId: agent.customerId, tab: 'agent-statistics' }}
+      className='text-primary focus-visible:ring-ring font-normal underline underline-offset-4 focus-visible:ring-2 focus-visible:outline-none'
+      onClick={onOpen}
+    >
+      {name}
+    </Link>
+  )
+}
+
 export function AdminPointAdjustments({
   customerId: controlledCustomerId,
   onCustomerChange,
@@ -172,7 +200,7 @@ export function AdminPointAdjustments({
     onOpenSupportConversation?.(conversationId)
   )
   const [localCustomer, setLocalCustomer] =
-    useState<CanvasAdminCustomerPointBalance | null>(null)
+    useState<CanvasAdminCustomer | null>(null)
   const listScrollY = useRef(0)
   const [selectedOrder, setSelectedOrder] =
     useState<CanvasAdminRechargeOrder | null>(null)
@@ -344,7 +372,7 @@ export function AdminPointAdjustments({
     setLocalCustomer(null)
     onCustomerChange?.(undefined)
   }
-  const openCustomer = (value: CanvasAdminCustomerPointBalance) => {
+  const openCustomer = (value: CanvasAdminCustomer) => {
     listScrollY.current = window.scrollY
     setLocalCustomer(value)
     onCustomerChange?.(value.customerId)
@@ -715,27 +743,14 @@ export function AdminPointAdjustments({
       header: t('Referring agent'),
       meta: { label: t('Referring agent') },
       enableSorting: false,
-      cell: ({ row }) => {
-        const agent = row.original.referralAgent
-        if (!agent) {
-          return <span className='text-muted-foreground'>{t('No agent')}</span>
-        }
-        const name = agent.username ?? '—'
-        if (!agent.customerId) return name
-        return (
-          <Link
-            to='/canvas-cloud/$section'
-            params={{ section: 'customers' }}
-            search={{ customerId: agent.customerId, tab: 'agent-statistics' }}
-            className='text-primary focus-visible:ring-ring font-normal underline underline-offset-4 focus-visible:ring-2 focus-visible:outline-none'
-            onClick={() => {
-              listScrollY.current = window.scrollY
-            }}
-          >
-            {name}
-          </Link>
-        )
-      },
+      cell: ({ row }) => (
+        <ReferringAgent
+          agent={row.original.referralAgent}
+          onOpen={() => {
+            listScrollY.current = window.scrollY
+          }}
+        />
+      ),
     },
     {
       id: 'rechargedPoints',
@@ -1143,12 +1158,21 @@ export function AdminPointAdjustments({
                   {t('{{label}}: ', { label: t('Status') })}
                   <BusinessTerm kind='customerStatus' value={customer.status} />
                 </span>
-                {customer.isAgent && (
+                <span>
+                  {t('{{label}}: ', { label: t('Agent identity') })}
+                  {customer.isAgent
+                    ? [
+                        t('Agent'),
+                        customer.agentStatus === 'ACTIVE'
+                          ? t('Enabled')
+                          : t('Disabled'),
+                      ].join(' · ')
+                    : t('Regular customer')}
+                </span>
+                {customer.isAgent ? null : (
                   <span>
-                    {t('{{label}}: ', { label: t('Agent') })}
-                    {customer.agentStatus === 'ACTIVE'
-                      ? t('Enabled')
-                      : t('Disabled')}
+                    {t('{{label}}: ', { label: t('Referring agent') })}
+                    <ReferringAgent agent={customer.referralAgent} />
                   </span>
                 )}
                 <span>

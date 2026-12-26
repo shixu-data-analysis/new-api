@@ -91,11 +91,11 @@ const customer = {
   bonusAvailablePoints: '400',
   debtPoints: '20',
   netAvailablePoints: '880',
+  referralAgent: null,
 }
-// The list row adds the referring agent and the recharge and Bonus totals.
+// The list row adds the recharge and Bonus totals.
 const customerListItem = {
   ...customer,
-  referralAgent: null,
   rechargedPoints: '500',
   grantedBonusPoints: '400',
   activeDays: [],
@@ -453,7 +453,9 @@ describe('ADMIN-REWORK-004 customer management', () => {
     })
     apiMocks.revealCanvasCode.mockResolvedValue({ code: 'CANVAS-SECRET' })
     renderWithQuery(<AdminPointAdjustments customerId={customer.customerId} />)
-    expect(await screen.findByText('Agent: Disabled')).toBeVisible()
+    expect(
+      await screen.findByText('Agent identity: Agent · Disabled')
+    ).toBeVisible()
     // Current model prices load with the agent statistics tab, not with the customer detail.
     expect(apiMocks.getCanvasAdminAgentModelPrices).not.toHaveBeenCalled()
     fireEvent.click(screen.getByRole('tab', { name: 'Agent statistics' }))
@@ -957,6 +959,42 @@ describe('CUSTOMER-AGENT-RECHARGE-001 referring agent and recharge', () => {
     )
     const directRow = screen.getByRole('row', { name: /kite/ })
     expect(within(directRow).getByText('No agent')).toBeVisible()
+  })
+
+  it("shows a regular customer's identity and referring agent in the header", async () => {
+    apiMocks.getCanvasAdminCustomer.mockResolvedValue(referred)
+    renderWithQuery(<AdminPointAdjustments customerId={referred.customerId} />)
+
+    expect(await screen.findByText(/^Agent identity:/)).toHaveTextContent(
+      'Agent identity: Regular customer'
+    )
+    expect(screen.getByRole('link', { name: 'linxiao' })).toHaveAttribute(
+      'href',
+      `/canvas-cloud/customers?customerId=${agentCustomerId}&tab=agent-statistics`
+    )
+  })
+
+  it('says so when a regular customer has no referring agent', async () => {
+    apiMocks.getCanvasAdminCustomer.mockResolvedValue(direct)
+    renderWithQuery(<AdminPointAdjustments customerId={direct.customerId} />)
+
+    expect(await screen.findByText(/^Referring agent:/)).toHaveTextContent(
+      'Referring agent: No agent'
+    )
+  })
+
+  it("shows an agent's identity and status in the header", async () => {
+    apiMocks.getCanvasAdminCustomer.mockResolvedValue({
+      ...direct,
+      isAgent: true,
+      agentStatus: 'DISABLED',
+    })
+    renderWithQuery(<AdminPointAdjustments customerId={direct.customerId} />)
+
+    expect(await screen.findByText(/^Agent identity:/)).toHaveTextContent(
+      'Agent identity: Agent · Disabled'
+    )
+    expect(screen.queryByText(/^Referring agent:/)).toBeNull()
   })
 
   it('shows recharge points and Not recharged at zero', async () => {

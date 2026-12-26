@@ -328,7 +328,8 @@ describe('Canvas administrator task records', () => {
         .filter(Boolean)
     ).toEqual([
       'Accepted at',
-      'Task / Customer',
+      'Task',
+      'Customer',
       'API provider / Model',
       'Upstream model ID / Provider task ID',
       'Execution status',
@@ -353,6 +354,13 @@ describe('Canvas administrator task records', () => {
     expect(range).toHaveClass('break-keep')
     expect(range.textContent).toContain('1\u00a0min\u00a052\u00a0s')
     expect(range.closest('td')).toHaveClass('whitespace-normal')
+    // A long username and the header of the two upstream numbers wrap, so the added column keeps the points in view.
+    expect(
+      screen.getAllByRole('link', { name: task.customerName })[0].closest('td')
+    ).toHaveClass('whitespace-normal')
+    expect(
+      screen.getByRole('columnheader', { name: /^Upstream model ID/ })
+    ).toHaveClass('whitespace-normal')
     // A long provider or model name wraps too, so the points column stays in view; its link never breaks inside.
     const modelLink = screen.getAllByRole('link', { name: /Edit model/ })[0]
     expect(modelLink.closest('td')).toHaveClass('whitespace-normal')

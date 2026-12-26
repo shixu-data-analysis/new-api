@@ -96,6 +96,7 @@ const activeControl = (active: boolean) =>
   cn('w-full', active && 'border-primary ring-primary/30 ring-1')
 const wrappedColumns = new Set([
   'acceptedAt',
+  'customer',
   'taskModel',
   'derivedExecutionStatus',
 ])
@@ -346,51 +347,55 @@ export function AdminTaskLogs() {
         cell: ({ row }) => formatCanvasDateTime(row.original.completedAt),
       },
       {
-        size: CANVAS_COLUMN_SIZES.standard,
+        size: CANVAS_COLUMN_SIZES.compact,
         id: 'taskId',
         accessorKey: 'id',
         enableHiding: false,
-        header: [t('Task'), t('Customer')].join(' / '),
+        header: t('Task'),
         cell: ({ row }) => (
-          <div className='min-w-0 space-y-1'>
-            <div className='flex min-w-0 items-center gap-1'>
-              <button
-                aria-label={row.original.id}
-                title={row.original.id}
-                ref={(node) => {
-                  if (node && row.original.id === selectedTaskId) {
-                    taskTrigger.current = node
-                  }
-                }}
-                type='button'
-                className='text-primary min-w-0 text-start break-all underline underline-offset-4 focus-visible:ring-2'
-                onClick={(event) => {
-                  taskTrigger.current = event.currentTarget
-                  listScrollY.current = window.scrollY
-                  setSelectedTaskId(row.original.id)
-                }}
-              >
-                {shortUpstreamTaskId(row.original.id)}
-              </button>
-              <CopyableText value={row.original.id} hideValue />
-            </div>
-            <div className='text-muted-foreground text-sm break-words'>
-              {row.original.customerName ? (
-                <a
-                  href={`/canvas-cloud/customers?customerId=${encodeURIComponent(row.original.customerId)}`}
-                  className='text-primary min-w-0 break-words underline underline-offset-4'
-                >
-                  {row.original.customerName}
-                </a>
-              ) : (
-                t('Unknown customer')
-              )}
-            </div>
+          <div className='flex min-w-0 items-center gap-1'>
+            <button
+              aria-label={row.original.id}
+              title={row.original.id}
+              ref={(node) => {
+                if (node && row.original.id === selectedTaskId) {
+                  taskTrigger.current = node
+                }
+              }}
+              type='button'
+              className='text-primary min-w-0 text-start break-all underline underline-offset-4 focus-visible:ring-2'
+              onClick={(event) => {
+                taskTrigger.current = event.currentTarget
+                listScrollY.current = window.scrollY
+                setSelectedTaskId(row.original.id)
+              }}
+            >
+              {shortUpstreamTaskId(row.original.id)}
+            </button>
+            <CopyableText value={row.original.id} hideValue />
           </div>
         ),
       },
       {
-        size: CANVAS_COLUMN_SIZES.wide,
+        size: CANVAS_COLUMN_SIZES.compact,
+        id: 'customer',
+        accessorKey: 'customerName',
+        header: t('Customer'),
+        meta: { label: t('Customer') },
+        cell: ({ row }) =>
+          row.original.customerName ? (
+            <a
+              href={`/canvas-cloud/customers?customerId=${encodeURIComponent(row.original.customerId)}`}
+              className='text-primary wrap-anywhere underline underline-offset-4'
+            >
+              {row.original.customerName}
+            </a>
+          ) : (
+            t('Unknown customer')
+          ),
+      },
+      {
+        size: CANVAS_COLUMN_SIZES.standard,
         id: 'taskModel',
         header: [t('API provider'), t('Model')].join(' / '),
         cell: ({ row: { original: task } }) => (
@@ -432,7 +437,7 @@ export function AdminTaskLogs() {
         ),
       },
       {
-        size: CANVAS_COLUMN_SIZES.wide,
+        size: CANVAS_COLUMN_SIZES.standard,
         id: 'upstreamTasks',
         header: [t('Upstream model ID'), t('Upstream task ID')].join(' / '),
         cell: ({ row }) => (
@@ -1047,7 +1052,9 @@ export function AdminTaskLogs() {
         }
         getColumnClassName={(columnId, kind) => {
           if (columnId === 'settledPoints') return 'text-right'
-          // Durations, long provider and model names and mixed result counts wrap inside their columns instead of
+          // The header of the two upstream numbers wraps too: on one line it is wider than its column.
+          if (columnId === 'upstreamTasks') return 'whitespace-normal'
+          // Durations, long customer, provider and model names and mixed result counts wrap inside their columns instead of
           // widening them and pushing the points out of view.
           if (kind === 'cell' && wrappedColumns.has(columnId)) {
             return 'whitespace-normal'

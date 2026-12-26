@@ -70,7 +70,7 @@ import type {
   CanvasAdminPointLot,
   CanvasAdminRechargeOrder,
   CanvasAdminCustomerPage,
-  CanvasAdminCustomerPointBalance,
+  CanvasAdminCustomer,
   CanvasAdminCustomerTask,
   CanvasAdminTaskLog,
   CanvasAdminTaskLogQuery,
@@ -2073,9 +2073,9 @@ export async function getCanvasAdminCustomers(
 export async function getCanvasAdminCustomer(
   customerId: string,
   signal?: AbortSignal
-): Promise<CanvasAdminCustomerPointBalance> {
+): Promise<CanvasAdminCustomer> {
   return (
-    await api.get<CanvasAdminCustomerPointBalance>(
+    await api.get<CanvasAdminCustomer>(
       `${webBase}/admin/customers/${customerId}`,
       { signal }
     )
