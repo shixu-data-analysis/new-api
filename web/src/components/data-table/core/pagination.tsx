@@ -87,9 +87,10 @@ export function DataTablePagination<TData>({
         </div>
 
         <div className='flex shrink-0 items-center gap-1.5 @lg/pagination:gap-2'>
-          <p className='text-muted-foreground/80 hidden text-sm font-medium whitespace-nowrap @2xl/pagination:block'>
+          {/* Not a paragraph: accordions and alerts add a margin under every paragraph in them. */}
+          <span className='text-muted-foreground/80 hidden text-sm font-medium whitespace-nowrap @2xl/pagination:block'>
             {t('Rows per page')}
-          </p>
+          </span>
           <Select
             items={PAGE_SIZE_SELECT_ITEMS}
             value={`${pageSize}`}
