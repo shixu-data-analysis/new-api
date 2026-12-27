@@ -8850,7 +8850,7 @@
     "{{term}} is an operating dashboard figure.": "{{term}}是經營大盤中的數值。",
     "Absent (cannot be queried)": "無（無法查詢）",
     "Present (can be queried)": "有（可查詢）",
-    "Specific ID": "指定編號",
+    "Has a provider task ID": "有無服務商任務編號",
     "Active filters": "已啟用的篩選",
     "All API Key groups": "全部 API Key 組",
     "All failure reasons": "全部失敗原因",

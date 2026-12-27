@@ -8850,7 +8850,7 @@
     "{{term}} is an operating dashboard figure.": "{{term}} — показатель операционной панели.",
     "Absent (cannot be queried)": "Нет (запрос невозможен)",
     "Present (can be queried)": "Есть (можно запросить)",
-    "Specific ID": "Конкретный ID",
+    "Has a provider task ID": "Наличие идентификатора задачи поставщика",
     "Active filters": "Активные фильтры",
     "All API Key groups": "Все группы API-ключей",
     "All failure reasons": "Все причины сбоя",

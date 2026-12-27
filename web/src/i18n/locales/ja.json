@@ -8850,7 +8850,7 @@
     "{{term}} is an operating dashboard figure.": "{{term}}は経営ダッシュボードの数値です。",
     "Absent (cannot be queried)": "なし（照会不可）",
     "Present (can be queried)": "あり（照会可能）",
-    "Specific ID": "指定番号",
+    "Has a provider task ID": "プロバイダータスク ID の有無",
     "Active filters": "有効なフィルター",
     "All API Key groups": "すべての API Key グループ",
     "All failure reasons": "すべての失敗理由",

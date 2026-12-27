@@ -8850,7 +8850,7 @@
     "{{term}} is an operating dashboard figure.": "{{term}} est un chiffre du tableau de bord d'exploitation.",
     "Absent (cannot be queried)": "Absent (impossible à interroger)",
     "Present (can be queried)": "Présent (interrogeable)",
-    "Specific ID": "Identifiant précis",
+    "Has a provider task ID": "Présence d’un identifiant de tâche fournisseur",
     "Active filters": "Filtres actifs",
     "All API Key groups": "Tous les groupes de clés API",
     "All failure reasons": "Toutes les causes d’échec",

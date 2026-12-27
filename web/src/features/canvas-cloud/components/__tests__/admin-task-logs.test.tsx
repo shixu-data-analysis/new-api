@@ -809,7 +809,9 @@ describe('Canvas administrator task records', () => {
       within(tags).getByText('Execution status: Result pending confirmation')
     ).toBeVisible()
     expect(
-      within(tags).getByText('Provider task ID: Absent (cannot be queried)')
+      within(tags).getByText(
+        'Has a provider task ID: Absent (cannot be queried)'
+      )
     ).toBeVisible()
     // Released results are left out by a visible chip, not by the provider task ID filter.
     expect(
@@ -822,7 +824,7 @@ describe('Canvas administrator task records', () => {
       screen.getByRole('combobox', { name: 'API Key group' })
     ).toHaveTextContent('HFSY API · Default')
     expect(
-      screen.getByRole('combobox', { name: 'Provider task ID' })
+      screen.getByRole('combobox', { name: 'Has a provider task ID' })
     ).toHaveTextContent('Absent (cannot be queried)')
     expect(
       screen.getByRole('combobox', { name: 'Result points' })
@@ -983,8 +985,7 @@ describe('Canvas administrator task records', () => {
     ).toBeVisible()
   })
 
-  it('sends a failure reason and acceptance start from the address, and a typed provider task ID only for a specific ID', async () => {
-    const user = userEvent.setup()
+  it('sends a failure reason and acceptance start from the address, and a typed provider task ID', async () => {
     routeState.set({
       failureReason: 'RETRY_EXHAUSTED',
       from: '2026-10-04T12:00:00.000Z',
@@ -1001,17 +1002,19 @@ describe('Canvas administrator task records', () => {
       )
     )
     fireEvent.click(screen.getByRole('button', { name: /^Filters/ }))
-    await user.click(screen.getByRole('combobox', { name: 'Provider task ID' }))
-    await user.click(await screen.findByRole('option', { name: 'Specific ID' }))
-    fireEvent.change(screen.getByRole('textbox', { name: 'Specific ID' }), {
-      target: { value: 'up-1' },
-    })
+    fireEvent.change(
+      screen.getByRole('textbox', { name: 'Provider task ID' }),
+      {
+        target: { value: 'up-1' },
+      }
+    )
     await waitFor(() =>
       expect(apiMocks.getCanvasAdminTaskLogs).toHaveBeenLastCalledWith(
         expect.objectContaining({ upstreamTaskId: 'up-1' }),
         expect.any(AbortSignal)
       )
     )
+    expect(screen.getByText('Provider task ID: up-1')).toBeVisible()
     expect(routeState.get()).not.toHaveProperty('upstreamTask')
   })
 })

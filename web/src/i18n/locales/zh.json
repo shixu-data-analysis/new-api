@@ -8849,7 +8849,7 @@
     "{{term}} is an operating dashboard figure.": "{{term}}是经营大盘中的数值。",
     "Absent (cannot be queried)": "无（无法查询）",
     "Present (can be queried)": "有（可查询）",
-    "Specific ID": "指定编号",
+    "Has a provider task ID": "有无服务商任务编号",
     "Active filters": "已启用的筛选",
     "All API Key groups": "全部 API Key 组",
     "All failure reasons": "全部失败原因",

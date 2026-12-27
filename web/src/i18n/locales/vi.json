@@ -8850,7 +8850,7 @@
     "{{term}} is an operating dashboard figure.": "{{term}} là một số liệu trên bảng điều hành kinh doanh.",
     "Absent (cannot be queried)": "Không có (không thể truy vấn)",
     "Present (can be queried)": "Có (có thể truy vấn)",
-    "Specific ID": "Mã cụ thể",
+    "Has a provider task ID": "Có ID tác vụ của nhà cung cấp",
     "Active filters": "Bộ lọc đang áp dụng",
     "All API Key groups": "Tất cả nhóm API Key",
     "All failure reasons": "Tất cả nguyên nhân thất bại",

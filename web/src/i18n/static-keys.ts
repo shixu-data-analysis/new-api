@@ -108,7 +108,7 @@ export const STATIC_I18N_KEYS = [
   'Provider result unknown',
   'Present (can be queried)',
   'Absent (cannot be queried)',
-  'Specific ID',
+  'Has a provider task ID',
   '{{count}} tasks in the last 24 hours failed because the result file was too large',
   '{{count}} tasks in the last 24 hours failed after repeated attempts to fetch the result',
   '{{count}} executor instances are nearly full of tasks waiting for results',

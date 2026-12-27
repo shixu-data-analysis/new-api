@@ -83,13 +83,9 @@ const failureReasonLabels: Record<CanvasAdminTaskFailureReason, string> = {
   RETRY_EXHAUSTED: 'Failed after repeated result fetches',
   PROVIDER_OUTPUT_MISSING: taskErrorCategoryLabels.PROVIDER_OUTPUT_MISSING,
 }
-const upstreamTaskLabels: Record<
-  CanvasAdminTaskUpstreamFilter | 'specific',
-  string
-> = {
+const upstreamTaskLabels: Record<CanvasAdminTaskUpstreamFilter, string> = {
   present: 'Present (can be queried)',
   absent: 'Absent (cannot be queried)',
-  specific: 'Specific ID',
 }
 // A filter control that holds a value stands out, so a filter carried in from another page is easy to see.
 const activeControl = (active: boolean) =>
@@ -172,7 +168,6 @@ export function AdminTaskLogs() {
   const [taskId, setTaskId] = useState('')
   const [customer, setCustomer] = useState('')
   const [settlementProgress, setSettlementProgress] = useState('')
-  const [specificUpstreamTask, setSpecificUpstreamTask] = useState(false)
   const [upstreamTaskId, setUpstreamTaskId] = useState('')
   const [billingStatus, setBillingStatus] = useState('')
   // Filters other pages carry in live in the address; editing them keeps the address in step.
@@ -212,7 +207,6 @@ export function AdminTaskLogs() {
     setSearch({ to: value?.toISOString() })
   const setModel = (value: string) =>
     setSearch({ modelKey: value || undefined })
-  const upstreamMode = upstreamTask ?? (specificUpstreamTask ? 'specific' : '')
   const debouncedTaskId = useDebounce(taskId.trim(), 300)
   const providerName = useDebounce(provider.trim(), 300)
   const channelCode = useDebounce(channel.trim(), 300)
@@ -267,7 +261,7 @@ export function AdminTaskLogs() {
       settlementProgress,
       upstreamTask,
       frozenResultsOnly,
-      specificUpstreamTask ? debouncedUpstreamTaskId : '',
+      debouncedUpstreamTaskId,
       credentialGroupId,
       failureReason,
       unrecognizedStatus,
@@ -294,7 +288,7 @@ export function AdminTaskLogs() {
           ...(settlementProgress ? { settlementProgress } : {}),
           ...(upstreamTask ? { upstreamTask } : {}),
           ...(frozenResultsOnly ? { frozenResultsOnly } : {}),
-          ...(specificUpstreamTask && debouncedUpstreamTaskId
+          ...(debouncedUpstreamTaskId
             ? { upstreamTaskId: debouncedUpstreamTaskId }
             : {}),
           ...(credentialGroupId ? { credentialGroupId } : {}),
@@ -557,6 +551,11 @@ export function AdminTaskLogs() {
       label: tag(t('Task number'), taskId),
       remove: () => setTaskId(''),
     },
+    upstreamTaskId && {
+      key: 'upstreamTaskId',
+      label: tag(t('Upstream task ID'), upstreamTaskId),
+      remove: () => setUpstreamTaskId(''),
+    },
     customer && {
       key: 'customer',
       label: tag(t('Customer'), customer),
@@ -606,19 +605,13 @@ export function AdminTaskLogs() {
       label: tag(t('End time'), formatCanvasDateTime(to.toISOString())),
       remove: () => setTo(undefined),
     },
-    upstreamMode && {
+    upstreamTask && {
       key: 'upstreamTask',
       label: tag(
-        t('Upstream task ID'),
-        upstreamMode === 'specific' && upstreamTaskId
-          ? upstreamTaskId
-          : t(upstreamTaskLabels[upstreamMode])
+        t('Has a provider task ID'),
+        t(upstreamTaskLabels[upstreamTask])
       ),
-      remove: () => {
-        setSpecificUpstreamTask(false)
-        setUpstreamTaskId('')
-        setSearch({ upstreamTask: undefined })
-      },
+      remove: () => setSearch({ upstreamTask: undefined }),
     },
     frozenResultsOnly && {
       key: 'frozenResultsOnly',
@@ -660,10 +653,20 @@ export function AdminTaskLogs() {
     <>
       <DataTableColumnFilterField label={t('Task number')}>
         <Input
+          maxLength={191}
           aria-label={t('Task number')}
           value={taskId}
           placeholder={t('Task number')}
           onChange={(event) => setTaskId(event.target.value)}
+        />
+      </DataTableColumnFilterField>
+      <DataTableColumnFilterField label={t('Upstream task ID')}>
+        <Input
+          maxLength={191}
+          aria-label={t('Upstream task ID')}
+          value={upstreamTaskId}
+          placeholder={t('Upstream task ID')}
+          onChange={(event) => setUpstreamTaskId(event.target.value)}
         />
       </DataTableColumnFilterField>
       <DataTableColumnFilterField label={t('API provider')}>
@@ -684,6 +687,7 @@ export function AdminTaskLogs() {
       </DataTableColumnFilterField>
       <DataTableColumnFilterField label={t('Customer')}>
         <Input
+          maxLength={191}
           aria-label={t('Customer')}
           value={customer}
           placeholder={t('Customer')}
@@ -784,7 +788,7 @@ export function AdminTaskLogs() {
       <div className='sm:col-span-3'>
         <Collapsible
           defaultOpen={Boolean(
-            upstreamMode ||
+            upstreamTask ||
             frozenResultsOnly ||
             credentialGroupId ||
             failureReason ||
@@ -795,56 +799,41 @@ export function AdminTaskLogs() {
             {t('More conditions')}
           </CollapsibleTrigger>
           <CollapsibleContent className='grid gap-3 pt-3 sm:grid-cols-2'>
-            <DataTableColumnFilterField label={t('Upstream task ID')}>
-              <div className='space-y-2'>
-                <Select
-                  value={upstreamMode || 'ALL'}
-                  onValueChange={(value) => {
-                    const next = value === 'ALL' ? '' : (value ?? '')
-                    setSpecificUpstreamTask(next === 'specific')
-                    if (next !== 'specific') setUpstreamTaskId('')
-                    setSearch({
-                      upstreamTask:
-                        next === 'present' || next === 'absent'
-                          ? next
-                          : undefined,
-                    })
-                  }}
+            <DataTableColumnFilterField label={t('Has a provider task ID')}>
+              <Select
+                value={upstreamTask || 'ALL'}
+                onValueChange={(value) =>
+                  setSearch({
+                    upstreamTask:
+                      value === 'present' || value === 'absent'
+                        ? value
+                        : undefined,
+                  })
+                }
+              >
+                <SelectTrigger
+                  className={activeControl(Boolean(upstreamTask))}
+                  aria-label={t('Has a provider task ID')}
                 >
-                  <SelectTrigger
-                    className={activeControl(Boolean(upstreamMode))}
-                    aria-label={t('Upstream task ID')}
-                  >
-                    <CanvasLocalizedSelectValue
-                      value={upstreamMode}
-                      displayValue={
-                        upstreamMode
-                          ? t(upstreamTaskLabels[upstreamMode])
-                          : undefined
-                      }
-                      emptyLabelKey='All'
-                    />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value='ALL'>{t('All')}</SelectItem>
-                    {(['present', 'absent', 'specific'] as const).map(
-                      (value) => (
-                        <SelectItem key={value} value={value}>
-                          {t(upstreamTaskLabels[value])}
-                        </SelectItem>
-                      )
-                    )}
-                  </SelectContent>
-                </Select>
-                {specificUpstreamTask ? (
-                  <Input
-                    aria-label={t('Specific ID')}
-                    value={upstreamTaskId}
-                    placeholder={t('Upstream task ID')}
-                    onChange={(event) => setUpstreamTaskId(event.target.value)}
+                  <CanvasLocalizedSelectValue
+                    value={upstreamTask ?? ''}
+                    displayValue={
+                      upstreamTask
+                        ? t(upstreamTaskLabels[upstreamTask])
+                        : undefined
+                    }
+                    emptyLabelKey='All'
                   />
-                ) : null}
-              </div>
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value='ALL'>{t('All')}</SelectItem>
+                  {(['present', 'absent'] as const).map((value) => (
+                    <SelectItem key={value} value={value}>
+                      {t(upstreamTaskLabels[value])}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </DataTableColumnFilterField>
             <DataTableColumnFilterField label={t('Result points')}>
               <Select
@@ -1001,7 +990,6 @@ export function AdminTaskLogs() {
           setChannel('')
           setCustomer('')
           setSettlementProgress('')
-          setSpecificUpstreamTask(false)
           setUpstreamTaskId('')
           setBillingStatus('')
           setSearch({
