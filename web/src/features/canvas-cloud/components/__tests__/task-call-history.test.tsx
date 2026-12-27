@@ -507,6 +507,51 @@ describe('TaskCallHistory', () => {
     )
   })
 
+  it('shows where and why the last download failed and what the host answered', () => {
+    const failed = (
+      outputIndex: number,
+      lastDetails: NonNullable<TaskOutputOutcome['retrieval']>['lastDetails']
+    ): TaskOutputOutcome => ({
+      outputIndex,
+      executionStatus: 'CONFIRMED_FAILED',
+      billingStatus: 'RELEASED_FAILED',
+      errorCode: 'PROVIDER_OUTPUT_DOWNLOAD_FAILED',
+      points: '9',
+      wholeRequest: false,
+      manualResult: false,
+      retrieval: {
+        step: 'DOWNLOAD',
+        failures: 5,
+        lastAt: '2026-12-27T05:29:01.000Z',
+        lastDetails,
+        lastReasonCode: 'PROVIDER_OUTPUT_DOWNLOAD_FAILED',
+      },
+    })
+    const answer = '{"message":"dependency <b>failed</b>"}'
+    mountDetails(call, [
+      failed(0, {
+        httpStatus: 424,
+        host: 'files.example',
+        responseBody: answer,
+      }),
+      failed(1, {
+        failure: 'CONNECTION',
+        host: 'files.example',
+        errorCode: 'ECONNRESET',
+      }),
+    ])
+    const section = screen
+      .getByRole('heading', { name: 'Results' })
+      .closest('section') as HTMLElement
+    const rows = within(section).getAllByRole('listitem')
+    expect(rows[0]).toHaveTextContent('HTTP 424 · files.example')
+    expect(within(rows[0] as HTMLElement).getByText(answer)).toBeVisible()
+    expect(rows[1]).toHaveTextContent(
+      'Connection failed · ECONNRESET · files.example'
+    )
+    expect(rows[1]).not.toHaveTextContent('API provider response')
+  })
+
   it('names the judgement as the provider response one and marks failures red', () => {
     mountDetails({
       ...call,

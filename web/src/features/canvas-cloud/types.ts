@@ -2362,6 +2362,12 @@ export interface CanvasAdminOutputRetrievalAttempt {
   details: {
     httpStatus?: number
     failure?: 'CONNECTION' | 'TIMEOUT'
+    /** The host the download failed at, after redirects. */
+    host?: string
+    /** Why the connection failed, such as ECONNRESET or ENOTFOUND. */
+    errorCode?: string
+    /** The start of the text the host answered with, credentials replaced. */
+    responseBody?: string
   } & Record<string, unknown>
   occurredAt: string
   nextRetryAt: string | null

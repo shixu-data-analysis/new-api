@@ -17,7 +17,7 @@ const retrievalSteps: Record<
   STORAGE: 'Result storage',
 }
 
-function retrievalDetail(
+function retrievalReason(
   retrieval: NonNullable<TaskOutputOutcome['retrieval']>,
   t: TFunction
 ): string {
@@ -33,9 +33,21 @@ function retrievalDetail(
   )
 }
 
+/** The reason of the last failure, then the connection's own code and the host it happened at. */
+function retrievalDetail(
+  retrieval: NonNullable<TaskOutputOutcome['retrieval']>,
+  t: TFunction
+): string {
+  const { errorCode, host } = retrieval.lastDetails
+  return [retrievalReason(retrieval, t), errorCode, host]
+    .filter(Boolean)
+    .join(' · ')
+}
+
 /**
  * The results of one call that did not simply succeed, one line each, under the call's own fields: what happened to the
- * result, why, and its points; a result fetched only after failed attempts adds how often and the last failure.
+ * result, why, and its points; a result fetched only after failed attempts adds how often and the last failure, with
+ * the text the download host answered with.
  */
 export function CallResults({
   outcomes,
@@ -102,6 +114,14 @@ export function CallResults({
                         interpolation: { escapeValue: false },
                       }
                     )}
+                  </span>
+                ) : null}
+                {retrieval?.lastDetails.responseBody ? (
+                  <span className='text-muted-foreground mt-1 block text-xs'>
+                    {t('Provider response')}
+                    <span className='mt-0.5 block font-mono [overflow-wrap:anywhere] whitespace-pre-wrap select-text'>
+                      {retrieval.lastDetails.responseBody}
+                    </span>
                   </span>
                 ) : null}
               </span>
