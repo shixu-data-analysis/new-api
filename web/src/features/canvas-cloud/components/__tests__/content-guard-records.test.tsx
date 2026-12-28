@@ -35,8 +35,10 @@ const apiMocks = vi.hoisted(() => ({
   contentGuardQueryKeys: {
     blocks: ['canvas-cloud', 'admin', 'content-guard', 'blocks'],
     settings: ['canvas-cloud', 'admin', 'content-guard', 'settings'],
+    comparison: (blockId: string) => ['comparison', blockId],
   },
   getContentGuardBlocks: vi.fn(),
+  getContentGuardComparison: vi.fn(),
   getContentGuardSettings: vi.fn(),
   setContentGuardSettings: vi.fn(),
 }))
@@ -77,6 +79,7 @@ const block = {
   promptExcerpt: 'A red car drives along the coast at dusk',
   inputAssetCount: 2,
   rejectedTaskIds: ['task-1', 'task-2', 'task-3'],
+  similarityPercents: [100, 100, 100],
   pausedUntil: '2026-12-22T09:00:00.000Z',
 }
 
@@ -130,6 +133,7 @@ describe('Content guard tab', () => {
     expect(
       within(row).getByText('2 reference media · 3 rejections in a row')
     ).toBeInTheDocument()
+    expect(within(row).getByText('Text similarity 100%')).toBeInTheDocument()
     fireEvent.click(
       within(row).getByRole('button', { name: 'Open task task-2' })
     )
@@ -138,6 +142,102 @@ describe('Content guard tab', () => {
       within(row).getByRole('button', { name: 'Customer details' })
     )
     expect(onOpenCustomer).toHaveBeenCalledWith('customer-1')
+  })
+
+  it('opens a comparison that marks what the customer changed against each rejected task', async () => {
+    const changed = { ...block, similarityPercents: [96.4, 100] }
+    apiMocks.getContentGuardBlocks.mockResolvedValue({
+      page: 1,
+      pageSize: 20,
+      total: 1,
+      items: [changed],
+    })
+    apiMocks.getContentGuardComparison.mockResolvedValue({
+      text: 'A blue car at dusk',
+      inputAssetCount: 2,
+      rejectedTasks: [
+        {
+          id: 'task-1',
+          submittedAt: '2026-12-22T02:00:00.000Z',
+          similarityPercent: 96.4,
+          text: 'A red car at dusk',
+        },
+        {
+          id: 'task-2',
+          submittedAt: '2026-12-22T01:00:00.000Z',
+          similarityPercent: 100,
+          text: 'A blue car at dusk',
+        },
+      ],
+    })
+    renderRecords()
+    expect(
+      await screen.findByText(/Text similarity at least 96\.4%/)
+    ).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'View comparison' }))
+
+    const before = await screen.findByRole('region', {
+      name: 'Rejected task task-1',
+    })
+    const after = screen.getByRole('region', { name: 'This submission' })
+    expect(before).toHaveTextContent('A red car at dusk')
+    expect(within(before).getByText('red').tagName).toBe('DEL')
+    expect(after).toHaveTextContent('A blue car at dusk')
+    expect(within(after).getByText('blue').tagName).toBe('INS')
+    expect(
+      screen.getByText(
+        'Text similarity 96.4% · Differences in the text: 1 · The same 2 reference media'
+      )
+    ).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('tab', { name: 'task-2 · 100%' }))
+    expect(
+      await screen.findByText(
+        'Text similarity 100% · Identical text · The same 2 reference media'
+      )
+    ).toBeInTheDocument()
+  })
+
+  it('says the similarity was not recorded on an older block and offers no comparison', async () => {
+    apiMocks.getContentGuardBlocks.mockResolvedValue({
+      page: 1,
+      pageSize: 20,
+      total: 1,
+      items: [{ ...block, similarityPercents: null }],
+    })
+    renderRecords()
+    expect(
+      await screen.findByText(/Text similarity not recorded/)
+    ).toBeInTheDocument()
+    expect(
+      screen.queryByRole('button', { name: 'View comparison' })
+    ).not.toBeInTheDocument()
+  })
+
+  it('offers a retry when the comparison cannot be loaded', async () => {
+    apiMocks.getContentGuardComparison.mockRejectedValueOnce(new Error('down'))
+    apiMocks.getContentGuardComparison.mockResolvedValue({
+      text: 'Same',
+      inputAssetCount: 0,
+      rejectedTasks: [
+        {
+          id: 'task-1',
+          submittedAt: '2026-12-22T02:00:00.000Z',
+          similarityPercent: 100,
+          text: 'Same',
+        },
+      ],
+    })
+    renderRecords()
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'View comparison' })
+    )
+    fireEvent.click(await screen.findByRole('button', { name: 'Retry' }))
+    expect(
+      await screen.findByText(
+        'Text similarity 100% · Identical text · No reference media'
+      )
+    ).toBeInTheDocument()
   })
 
   it('switching the guard on saves only the switch, keeping the other settings', async () => {

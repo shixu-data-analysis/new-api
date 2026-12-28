@@ -52,6 +52,7 @@ import {
 } from './canvas-table-layout'
 import { CanvasRowAction } from './CanvasRowAction'
 import { CanvasServerTable } from './CanvasServerTable'
+import { ContentGuardComparisonSheet } from './ContentGuardComparisonSheet'
 import { ContentGuardSettingsDialog } from './ContentGuardSettingsDialog'
 import { TaskRecordDetailsSheet } from './TaskRecordDetailsSheet'
 
@@ -220,9 +221,21 @@ function ContentGuardRules() {
   )
 }
 
+/** The lowest one speaks for the block: every rejected task it was compared with is at least that alike. */
+function SimilarityText(props: { percents: number[] | null }) {
+  const { t } = useTranslation()
+  const { percents } = props
+  if (!percents) return t('Text similarity not recorded')
+  const percent = Math.min(...percents)
+  return percent === Math.max(...percents)
+    ? t('Text similarity {{percent}}%', { percent })
+    : t('Text similarity at least {{percent}}%', { percent })
+}
+
 function useBlockColumns(
   onOpenCustomer: (customerId: string) => void,
-  onOpenTask: (taskId: string) => void
+  onOpenTask: (taskId: string) => void,
+  onCompare: (block: ContentGuardBlock) => void
 ) {
   const { t } = useTranslation()
   return useMemo<ColumnDef<ContentGuardBlock, unknown>[]>(
@@ -300,11 +313,14 @@ function useBlockColumns(
               <p className='truncate' title={block.promptExcerpt}>
                 {block.promptExcerpt || '—'}
               </p>
-              <p className='text-muted-foreground text-xs'>
+              <p className='text-muted-foreground text-xs whitespace-normal'>
                 {media} ·{' '}
                 {t('{{count}} rejections in a row', {
                   count: block.rejectedTaskIds.length,
                 })}
+              </p>
+              <p className='text-muted-foreground text-xs whitespace-normal'>
+                <SimilarityText percents={block.similarityPercents} />
               </p>
               {/* The rejected tasks that started the pause, newest first; each opens its task details. */}
               <p className='flex flex-wrap gap-x-2 text-xs'>
@@ -341,18 +357,26 @@ function useBlockColumns(
         id: 'actions',
         enableHiding: false,
         enableSorting: false,
+        size: CANVAS_COLUMN_SIZES.wide,
         header: () => t('Actions'),
         cell: ({ row }) => (
-          <CanvasRowAction
-            onClick={() => onOpenCustomer(row.original.customer.id)}
-          >
-            {t('Customer details')}
-          </CanvasRowAction>
+          <div className='flex flex-wrap gap-2'>
+            {row.original.similarityPercents ? (
+              <CanvasRowAction onClick={() => onCompare(row.original)}>
+                {t('View comparison')}
+              </CanvasRowAction>
+            ) : null}
+            <CanvasRowAction
+              onClick={() => onOpenCustomer(row.original.customer.id)}
+            >
+              {t('Customer details')}
+            </CanvasRowAction>
+          </div>
         ),
         meta: { label: t('Actions') },
       },
     ],
-    [onOpenCustomer, onOpenTask, t]
+    [onCompare, onOpenCustomer, onOpenTask, t]
   )
 }
 
@@ -368,7 +392,8 @@ function ContentGuardBlocks(props: {
     queryFn: ({ signal }) => getContentGuardBlocks(query, signal),
   })
   const [taskId, setTaskId] = useState<string>()
-  const columns = useBlockColumns(props.onOpenCustomer, setTaskId)
+  const [compared, setCompared] = useState<ContentGuardBlock>()
+  const columns = useBlockColumns(props.onOpenCustomer, setTaskId, setCompared)
   return (
     <>
       <CanvasServerTable
@@ -385,6 +410,10 @@ function ContentGuardBlocks(props: {
       <TaskRecordDetailsSheet
         taskId={taskId}
         onClose={() => setTaskId(undefined)}
+      />
+      <ContentGuardComparisonSheet
+        block={compared}
+        onClose={() => setCompared(undefined)}
       />
     </>
   )

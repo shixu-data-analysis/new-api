@@ -57,11 +57,28 @@ export interface ContentGuardBlock {
   promptExcerpt: string
   inputAssetCount: number
   rejectedTaskIds: string[]
+  /** How alike the submission was to each rejected task, in the same order; null on blocks recorded before it was kept. */
+  similarityPercents: number[] | null
   pausedUntil: string
+}
+
+export interface ContentGuardComparedTask {
+  id: string
+  submittedAt: string
+  similarityPercent: number
+  text: string
+}
+
+export interface ContentGuardComparison {
+  text: string
+  inputAssetCount: number
+  rejectedTasks: ContentGuardComparedTask[]
 }
 
 export const contentGuardQueryKeys = {
   blocks: ['canvas-cloud', 'admin', 'content-guard', 'blocks'] as const,
+  comparison: (blockId: string) =>
+    ['canvas-cloud', 'admin', 'content-guard', 'comparison', blockId] as const,
   settings: ['canvas-cloud', 'admin', 'content-guard', 'settings'] as const,
 }
 
@@ -75,6 +92,19 @@ export async function getContentGuardBlocks(
       signal,
     })
   ).data
+}
+
+/** Null when the block was recorded before the submitted text was kept. */
+export async function getContentGuardComparison(
+  blockId: string,
+  signal?: AbortSignal
+): Promise<ContentGuardComparison | null> {
+  return (
+    await api.get<{ comparison: ContentGuardComparison | null }>(
+      `${base}/blocks/${encodeURIComponent(blockId)}/comparison`,
+      { signal, skipErrorHandler: true }
+    )
+  ).data.comparison
 }
 
 export async function getContentGuardSettings(
