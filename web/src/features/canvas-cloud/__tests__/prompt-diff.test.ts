@@ -68,6 +68,26 @@ describe('prompt diff', () => {
     expect(diff.changes).toBe(3)
   })
 
+  it('replaces a joined emoji, a skin tone or a flag as a whole', () => {
+    for (const [previous, next] of [
+      ['👩‍🚀', '👩‍🎨'],
+      ['👍🏻', '👍🏿'],
+      ['🇨🇳', '🇨🇦'],
+    ]) {
+      expect(diffPrompts(`好${previous}好`, `好${next}好`).segments).toEqual([
+        { kind: 'same', text: '好' },
+        { kind: 'removed', text: previous },
+        { kind: 'added', text: next },
+        { kind: 'same', text: '好' },
+      ])
+    }
+  })
+
+  it('counts an added line break, and not a Windows one for another', () => {
+    expect(diffPrompts('一二', '一\n二').changes).toBe(1)
+    expect(diffPrompts('一\r\n二', '一\n二').changes).toBe(0)
+  })
+
   it('shows a text that only one side has as one change', () => {
     expect(diffPrompts('', '新内容')).toEqual({
       segments: [{ kind: 'added', text: '新内容' }],

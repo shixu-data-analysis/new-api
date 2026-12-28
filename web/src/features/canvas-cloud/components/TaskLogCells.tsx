@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { formatCanvasDateTime } from '../formatters'
 import { formatElapsed, taskElapsed } from '../task-elapsed'
 import {
-  shortUpstreamTaskId,
+  shortTaskId,
   shownUpstreamTasks,
   upstreamTaskFailed,
 } from '../task-upstream-tasks'
@@ -83,7 +83,7 @@ export function TaskUpstreamIdsCell({
                       : 'font-mono whitespace-nowrap'
                   }
                 >
-                  {shortUpstreamTaskId(upstreamTask.upstreamTaskId)}
+                  {shortTaskId(upstreamTask.upstreamTaskId)}
                 </span>
               </CanvasTooltip>
               <CopyableText value={upstreamTask.upstreamTaskId} hideValue />

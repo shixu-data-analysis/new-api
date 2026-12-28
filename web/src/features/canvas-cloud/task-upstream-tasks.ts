@@ -44,8 +44,11 @@ export function shownUpstreamTasks(task: {
   ]
 }
 
-/** A long Provider task ID kept to its start and end in a list; the full ID is in its tooltip and what is copied. */
-export function shortUpstreamTaskId(upstreamTaskId: string): string {
-  if (upstreamTaskId.length <= 16) return upstreamTaskId
-  return `${upstreamTaskId.slice(0, 8)}…${upstreamTaskId.slice(-4)}`
+/**
+ * A long task ID, ours or the Provider's, kept to its start and end. Our own IDs begin with the time, so tasks submitted
+ * within about a minute share their first eight characters and only the end tells them apart.
+ */
+export function shortTaskId(taskId: string): string {
+  if (taskId.length <= 16) return taskId
+  return `${taskId.slice(0, 8)}…${taskId.slice(-4)}`
 }

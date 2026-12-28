@@ -421,6 +421,8 @@ describe('model monitoring', () => {
       })
     ).toBeVisible()
     const recent = screen.getByRole('region', { name: 'Recent failed tasks' })
+    // IDs of one minute share their first eight characters, so the end shows too.
+    expect(screen.getByText('85000000…0001')).toBeInTheDocument()
     fireEvent.click(
       await within(recent).findByRole('button', {
         name: `Open task ${failedTask.id}`,

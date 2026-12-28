@@ -17,7 +17,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { useQuery } from '@tanstack/react-query'
-import { useMemo } from 'react'
+import { Fragment, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import {
@@ -42,8 +42,36 @@ import {
   type ContentGuardComparison,
   type ContentGuardComparedTask,
 } from '../content-guard-api'
-import { formatCanvasDateTimeMinutes } from '../formatters'
+import { formatCanvasDateTimeMinutes, formatPercentNumber } from '../formatters'
 import { diffPrompts, type PromptDiff } from '../prompt-diff'
+import { shortTaskId } from '../task-upstream-tasks'
+
+// Characters with nothing to see: line breaks, other controls, and format characters such as a zero-width space. Not the
+// tab, which has a width, nor the joiners and tags that belong to the character before them, as in a joined
+// emoji; at the start or after a control they stand alone and count.
+const INVISIBLE =
+  /((?!\t|\p{Join_Control}|[\u{E0020}-\u{E007F}])[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]|(?<=^|[\p{Cc}\p{Zl}\p{Zp}\u200B\uFEFF])[\p{Join_Control}\u{E0020}-\u{E007F}])/u
+
+const invisibleSign = (character: string) =>
+  character === '\n'
+    ? '↵'
+    : `U+${character.codePointAt(0)?.toString(16).toUpperCase().padStart(4, '0')}`
+
+/** A marked text with a sign at each invisible character, which alone would leave a difference nobody can find. */
+function MarkedText(props: { text: string }) {
+  return props.text.split(INVISIBLE).map((part, index) => (
+    // The parts of one text never reorder; every second one is an invisible character.
+    // oxlint-disable-next-line react/no-array-index-key
+    <Fragment key={index}>
+      {index % 2 === 1 ? (
+        <span aria-hidden='true' className='select-none'>
+          {invisibleSign(part)}
+        </span>
+      ) : null}
+      {part}
+    </Fragment>
+  ))
+}
 
 /** One of the two texts in full, with what only it has marked. */
 function PromptText(props: {
@@ -83,14 +111,14 @@ function PromptText(props: {
               key={segment.start}
               className='bg-destructive/15 text-destructive rounded-sm'
             >
-              {segment.text}
+              <MarkedText text={segment.text} />
             </del>
           ) : (
             <ins
               key={segment.start}
-              className='rounded-sm bg-emerald-500/15 text-emerald-700 no-underline dark:text-emerald-300'
+              className='rounded-sm bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
             >
-              {segment.text}
+              <MarkedText text={segment.text} />
             </ins>
           )
         })}
@@ -105,7 +133,7 @@ function ComparedTask(props: {
   submission: ContentGuardComparison
   blockedAt: string
 }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const { task, submission } = props
   const diff = useMemo(
     () => diffPrompts(task.text, submission.text),
@@ -113,16 +141,14 @@ function ComparedTask(props: {
   )
   const media =
     submission.inputAssetCount > 0
-      ? t('The same {{count}} reference media', {
-          count: submission.inputAssetCount,
-        })
+      ? t('The same reference media')
       : t('No reference media')
   return (
     <div className='space-y-4'>
       <div className='space-y-1 text-sm'>
         <p>
           {t('Text similarity {{percent}}%', {
-            percent: task.similarityPercent,
+            percent: formatPercentNumber(task.similarityPercent, i18n.language),
           })}{' '}
           ·{' '}
           {diff.changes === 0
@@ -135,14 +161,14 @@ function ComparedTask(props: {
         {diff.changes > 0 ? (
           <p className='text-muted-foreground text-xs'>
             {t(
-              'Only the differences are marked. Spaces, punctuation and letter case do not count towards the similarity.'
+              'Only the differences are marked. Spaces, punctuation, symbols and letter case do not count towards the similarity.'
             )}
           </p>
         ) : null}
       </div>
       <div className='grid gap-4 md:grid-cols-2'>
         <PromptText
-          title={t('Rejected task {{id}}', { id: task.id.slice(0, 8) })}
+          title={t('Rejected task {{id}}', { id: shortTaskId(task.id) })}
           submittedAt={task.submittedAt}
           diff={diff}
           side='removed'
@@ -159,7 +185,7 @@ function ComparedTask(props: {
 }
 
 function Comparison(props: { block: ContentGuardBlock }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const { block } = props
   const query = useQuery({
     queryKey: contentGuardQueryKeys.comparison(block.id),
@@ -186,12 +212,18 @@ function Comparison(props: { block: ContentGuardBlock }) {
   if (!submission) return <p>{t('Not recorded')}</p>
   return (
     <Tabs defaultValue={submission.rejectedTasks[0]?.id}>
-      <div className='overflow-x-auto'>
+      <div className='overflow-x-auto overflow-y-hidden'>
         <TabsList aria-label={t('Compared with')}>
           {submission.rejectedTasks.map((task) => (
             <TabsTrigger key={task.id} value={task.id}>
               <span className='tabular-nums'>
-                {`${task.id.slice(0, 8)} · ${task.similarityPercent}%`}
+                {shortTaskId(task.id)} ·{' '}
+                {t('{{percent}}%', {
+                  percent: formatPercentNumber(
+                    task.similarityPercent,
+                    i18n.language
+                  ),
+                })}
               </span>
             </TabsTrigger>
           ))}

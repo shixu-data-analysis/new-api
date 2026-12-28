@@ -44,7 +44,8 @@ import {
   type ContentGuardSettings,
   type ContentGuardSettingsInput,
 } from '../content-guard-api'
-import { formatCanvasDateTimeMinutes } from '../formatters'
+import { formatCanvasDateTimeMinutes, formatPercentNumber } from '../formatters'
+import { shortTaskId } from '../task-upstream-tasks'
 import { useServerTableState } from '../use-server-table-state'
 import {
   CANVAS_COLUMN_SIZES,
@@ -223,11 +224,12 @@ function ContentGuardRules() {
 
 /** The lowest one speaks for the block: every rejected task it was compared with is at least that alike. */
 function SimilarityText(props: { percents: number[] | null }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const { percents } = props
   if (!percents) return t('Text similarity not recorded')
-  const percent = Math.min(...percents)
-  return percent === Math.max(...percents)
+  const lowest = Math.min(...percents)
+  const percent = formatPercentNumber(lowest, i18n.language)
+  return lowest === Math.max(...percents)
     ? t('Text similarity {{percent}}%', { percent })
     : t('Text similarity at least {{percent}}%', { percent })
 }
@@ -332,7 +334,7 @@ function useBlockColumns(
                     aria-label={t('Open task {{id}}', { id: taskId })}
                     onClick={() => onOpenTask(taskId)}
                   >
-                    {taskId.slice(0, 8)}
+                    {shortTaskId(taskId)}
                   </button>
                 ))}
               </p>

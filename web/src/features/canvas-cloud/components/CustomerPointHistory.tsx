@@ -46,6 +46,7 @@ import {
 import { copyText } from '../copy-text'
 import { isCanvasDateRangeValid } from '../date-range'
 import { formatCanvasDateTime } from '../formatters'
+import { shortTaskId } from '../task-upstream-tasks'
 import type { CanvasAdminPointLot, CanvasPointLedgerItem } from '../types'
 import { useServerTableState } from '../use-server-table-state'
 import { BusinessTerm, BusinessTermText } from './BusinessTerm'
@@ -583,11 +584,10 @@ export function CustomerPointHistory({
               )
             }
             if (taskId) {
-              const shortId = `${taskId.slice(0, 8)}…`
               return (
                 <span className='inline-flex items-center gap-2'>
                   <span title={taskId}>
-                    {t('Task')} {shortId}
+                    {t('Task')} {shortTaskId(taskId)}
                     {row.original.outputIndex !== null
                       ? ` · ${t('Result')} ${row.original.outputIndex + 1}`
                       : ''}

@@ -36,7 +36,7 @@ import { isCanvasDateRangeValid } from '../date-range'
 import { formatCanvasDateTime } from '../formatters'
 import { taskErrorCategoryLabels } from '../task-error-categories'
 import { billingLabels, executionLabels } from '../task-status-labels'
-import { upstreamTaskFailed, shortUpstreamTaskId } from '../task-upstream-tasks'
+import { upstreamTaskFailed, shortTaskId } from '../task-upstream-tasks'
 import type {
   CanvasAdminTaskFailureReason,
   CanvasAdminTaskLog,
@@ -366,7 +366,7 @@ export function AdminTaskLogs() {
                 setSelectedTaskId(row.original.id)
               }}
             >
-              {shortUpstreamTaskId(row.original.id)}
+              {shortTaskId(row.original.id)}
             </button>
             <CopyableText value={row.original.id} hideValue />
           </div>

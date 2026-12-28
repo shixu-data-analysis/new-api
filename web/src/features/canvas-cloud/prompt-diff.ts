@@ -25,9 +25,31 @@ export interface PromptDiff {
   changes: number
 }
 
-// A word of an alphabetic script is one unit, so a changed word reads as a whole; every other character, such as a CJK
-// ideograph, a space or a punctuation mark, is one unit of its own with its combining marks.
-const UNIT = /[\p{Script=Latin}\p{Script=Cyrillic}\p{N}\p{M}]+|\P{M}\p{M}*/gu
+const WORD = /^[\p{Script=Latin}\p{Script=Cyrillic}\p{N}\p{M}]+$/u
+const graphemes = new Intl.Segmenter(undefined, { granularity: 'grapheme' })
+
+/**
+ * The units a prompt is compared by. A word of an alphabetic script is one, so a changed word reads as a whole; every
+ * other character as read, such as a CJK ideograph, a joined emoji or a line break, is one of its own.
+ */
+function promptUnits(prompt: string): string[] {
+  const units: string[] = []
+  let word = ''
+  // Windows and other line breaks look the same, so they are not a difference.
+  for (const { segment } of graphemes.segment(
+    prompt.replaceAll('\r\n', '\n')
+  )) {
+    if (WORD.test(segment)) {
+      word += segment
+      continue
+    }
+    if (word) units.push(word)
+    word = ''
+    units.push(segment)
+  }
+  if (word) units.push(word)
+  return units
+}
 
 /** What changed from one prompt to another, word by word, or character by character in Chinese and Japanese. */
 export function diffPrompts(previous: string, next: string): PromptDiff {
@@ -38,10 +60,7 @@ export function diffPrompts(previous: string, next: string): PromptDiff {
     const last = segments.at(-1)
     if (last) last.text = units.join('')
   }
-  for (const item of diffSequences(
-    previous.match(UNIT) ?? [],
-    next.match(UNIT) ?? []
-  )) {
+  for (const item of diffSequences(promptUnits(previous), promptUnits(next))) {
     const last = segments.at(-1)
     if (last?.kind === item.kind) {
       units.push(item.text)

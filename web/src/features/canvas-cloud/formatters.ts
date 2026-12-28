@@ -16,6 +16,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
+import { toIntlLocale } from '@/i18n/languages'
 export function formatMoneyMinor(value: string, currency: string): string {
   const minor = BigInt(value)
   const absolute = minor < 0n ? -minor : minor
@@ -47,4 +48,11 @@ export function formatCanvasDateTimeMinutes(
         minute: '2-digit',
       })
     : fallback
+}
+
+/** A percentage's number in the language's own notation, with at most one decimal; the text around it adds the sign. */
+export function formatPercentNumber(percent: number, language: string): string {
+  return new Intl.NumberFormat(toIntlLocale(language), {
+    maximumFractionDigits: 1,
+  }).format(percent)
 }

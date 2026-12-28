@@ -29,6 +29,7 @@ import {
   taskFailureReason,
 } from '../model-monitoring-overview'
 import { taskErrorCategoryLabels } from '../task-error-categories'
+import { shortTaskId } from '../task-upstream-tasks'
 import type { CanvasModelMonitoringFailures } from '../types'
 import { CanvasTooltip } from './CanvasTooltip'
 import {
@@ -559,7 +560,7 @@ export function ModelMonitoringDetail(props: {
                       <span className='max-w-[10rem] truncate'>
                         {task.customerName ?? t('Unknown customer')}
                       </span>
-                      <span className='font-mono'>{task.id.slice(0, 8)}</span>
+                      <span className='font-mono'>{shortTaskId(task.id)}</span>
                     </span>
                   </button>
                 </li>

@@ -354,6 +354,8 @@ describe('Customer point history', () => {
     expect(
       screen.queryByText('85000000-0000-7000-8000-000000000006')
     ).not.toBeInTheDocument()
+    // IDs of one minute share their first eight characters, so the end shows too.
+    expect(screen.getByText(/85000000…0006/)).toBeVisible()
     const copyTaskIdButton = screen.getByRole('button', {
       name: zh.translation['Copy task ID'],
     })

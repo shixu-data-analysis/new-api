@@ -64,6 +64,7 @@ import type {
   PointSourceCategory,
   ProviderCostIncompleteReason,
 } from '../operating-dashboard-types'
+import { shortTaskId } from '../task-upstream-tasks'
 import { useDashboardFormatters } from '../use-dashboard-formatters'
 import { useServerTableState } from '../use-server-table-state'
 import { AdminTaskRecordDetails } from './AdminTaskRecordDetails'
@@ -300,7 +301,7 @@ function TaskLink(props: {
         className='text-primary focus-visible:ring-ring/50 rounded-sm font-mono text-xs underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:outline-none'
         onClick={(event) => props.onOpen(props.taskId, event.currentTarget)}
       >
-        {props.taskId.slice(0, 8)}…{props.taskId.slice(-4)}
+        {shortTaskId(props.taskId)}
       </button>
       <CopyableText value={props.taskId} hideValue />
     </span>

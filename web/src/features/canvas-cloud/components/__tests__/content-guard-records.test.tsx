@@ -145,7 +145,7 @@ describe('Content guard tab', () => {
   })
 
   it('opens a comparison that marks what the customer changed against each rejected task', async () => {
-    const changed = { ...block, similarityPercents: [96.4, 100] }
+    const changed = { ...block, similarityPercents: [100, 96.4] }
     apiMocks.getContentGuardBlocks.mockResolvedValue({
       page: 1,
       pageSize: 20,
@@ -153,20 +153,21 @@ describe('Content guard tab', () => {
       items: [changed],
     })
     apiMocks.getContentGuardComparison.mockResolvedValue({
-      text: 'A blue car at dusk',
+      text: 'A blue car\n at dusk',
       inputAssetCount: 2,
       rejectedTasks: [
         {
-          id: 'task-1',
+          // Submitted within a minute of each other: the IDs differ only after their first eight characters.
+          id: '019b1234-0000-7000-8000-00000000aaaa',
           submittedAt: '2026-12-22T02:00:00.000Z',
           similarityPercent: 96.4,
           text: 'A red car at dusk',
         },
         {
-          id: 'task-2',
+          id: '019b1234-0000-7000-8000-00000000bbbb',
           submittedAt: '2026-12-22T01:00:00.000Z',
           similarityPercent: 100,
-          text: 'A blue car at dusk',
+          text: 'A blue car\n at dusk',
         },
       ],
     })
@@ -177,25 +178,49 @@ describe('Content guard tab', () => {
     fireEvent.click(screen.getByRole('button', { name: 'View comparison' }))
 
     const before = await screen.findByRole('region', {
-      name: 'Rejected task task-1',
+      name: 'Rejected task 019b1234…aaaa',
     })
     const after = screen.getByRole('region', { name: 'This submission' })
     expect(before).toHaveTextContent('A red car at dusk')
     expect(within(before).getByText('red').tagName).toBe('DEL')
-    expect(after).toHaveTextContent('A blue car at dusk')
+    expect(after).toHaveTextContent('A blue car↵ at dusk')
     expect(within(after).getByText('blue').tagName).toBe('INS')
     expect(
       screen.getByText(
-        'Text similarity 96.4% · Differences in the text: 1 · The same 2 reference media'
+        'Text similarity 96.4% · Differences in the text: 2 · The same reference media'
       )
     ).toBeInTheDocument()
 
-    fireEvent.click(screen.getByRole('tab', { name: 'task-2 · 100%' }))
+    fireEvent.click(screen.getByRole('tab', { name: '019b1234…bbbb · 100%' }))
     expect(
       await screen.findByText(
-        'Text similarity 100% · Identical text · The same 2 reference media'
+        'Text similarity 100% · Identical text · The same reference media'
       )
     ).toBeInTheDocument()
+  })
+
+  it('shows where an invisible character was added, and leaves joined emoji alone', async () => {
+    apiMocks.getContentGuardComparison.mockResolvedValue({
+      text: '一\u200B二👩‍🎨\n\u200D三',
+      inputAssetCount: 0,
+      rejectedTasks: [
+        {
+          id: 'task-1',
+          submittedAt: '2026-12-22T02:00:00.000Z',
+          similarityPercent: 100,
+          text: '一二\n三',
+        },
+      ],
+    })
+    renderRecords()
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'View comparison' })
+    )
+    const after = await screen.findByRole('region', { name: 'This submission' })
+    expect(within(after).getByText('U+200B').closest('ins')).not.toBeNull()
+    expect(within(after).getByText('👩‍🎨').tagName).toBe('INS')
+    // A joiner with nothing before it on its line has nothing to join.
+    expect(within(after).getByText('U+200D').closest('ins')).not.toBeNull()
   })
 
   it('says the similarity was not recorded on an older block and offers no comparison', async () => {
