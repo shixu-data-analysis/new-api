@@ -1102,6 +1102,7 @@ export const STATIC_I18N_KEYS = [
   'Provider model unavailable',
   // New API error-code groups, named by group ID (new-api-errors.ts)
   'New API error group model-config',
+  'New API error group request-refused',
   'New API error group request-mismatch',
   'New API error group quota',
   'New API error group token-invalid',
@@ -1112,11 +1113,13 @@ export const STATIC_I18N_KEYS = [
   'New API error group upstream-failed',
   'New API error group internal',
   'New API error group description model-config',
+  'New API error group description request-refused',
   'New API error group description request-mismatch',
   'New API error group description token-invalid',
   'New API error group description access-denied',
   'New API error group description upstream-failed',
   'New API recognition own error',
+  'New API recognition refused request',
   'New API recognition forwarded error',
   'New API 503 model_not_found',
   // Canvas Cloud provider call detail help

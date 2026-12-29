@@ -1713,7 +1713,7 @@ describe('execution settings', () => {
       )
     const customEmpty = within(form).getByText('No custom mappings yet.')
     const newApiSummary = within(form).getByText(
-      'System defaults handle New API error codes: always mark failed; New API’s own errors are not shown to customers as raw text.'
+      'System defaults handle New API error codes: always mark failed; New API’s own errors are not shown to customers as raw text, except the reason a request was refused (invalid_request).'
     )
     const statusSummary = within(form).getByText(
       /System defaults handle HTTP 429 \(1 modified shown below\)/
@@ -1734,7 +1734,12 @@ describe('execution settings', () => {
     const table = within(form).getByRole('table')
     expect(follows(newApiSummary, table)).toBe(true)
     expect(follows(table, statusSummary)).toBe(true)
-    expect(within(table).getAllByRole('row')).toHaveLength(12)
+    expect(within(table).getAllByRole('row')).toHaveLength(13)
+    const refused = within(table).getByText('Request refused').closest('tr')
+    expect(refused).toHaveTextContent('invalid_request')
+    expect(refused).toHaveTextContent(
+      "This request doesn't meet the model's requirements."
+    )
     expect(
       within(table).getByText('Relay model or channel misconfigured')
     ).toBeVisible()
@@ -1800,7 +1805,7 @@ describe('execution settings', () => {
     const form = await screen.findByRole('form', { name: 'Error mappings' })
     const row = await within(form).findByRole('group', { name: 'HTTP 418' })
     const newApiSummary = within(form).getByText(
-      'System defaults handle New API error codes: always mark failed; New API’s own errors are not shown to customers as raw text.'
+      'System defaults handle New API error codes: always mark failed; New API’s own errors are not shown to customers as raw text, except the reason a request was refused (invalid_request).'
     )
     const statusSummary = within(form).getByText(/System defaults handle HTTP/)
     expect(

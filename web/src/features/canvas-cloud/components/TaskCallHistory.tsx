@@ -15,7 +15,7 @@ import {
   getCanvasAdminTaskInputDownload,
 } from '../api'
 import { formatErrorRuleMatch } from '../error-rule-format'
-import { newApiCodeTableMatch, newApiRecognitionKeys } from '../new-api-errors'
+import { newApiCodeTableMatch, newApiRecognitionKey } from '../new-api-errors'
 import { getCanvasTaskCalls, type CanvasTaskCall } from '../task-call-api'
 import { taskErrorCategoryLabels } from '../task-error-categories'
 import type { TaskOutputOutcome } from '../task-output-outcomes'
@@ -373,9 +373,9 @@ export function CallDetails({
       ),
     ],
     ...(call.gatewayError
-      ? ([
-          ['Recognition', t(newApiRecognitionKeys[call.gatewayError.kind])],
-        ] as Array<[string, ReactNode, boolean?]>)
+      ? ([['Recognition', t(newApiRecognitionKey(call.gatewayError))]] as Array<
+          [string, ReactNode, boolean?]
+        >)
       : []),
     [
       'Provider response judgement',

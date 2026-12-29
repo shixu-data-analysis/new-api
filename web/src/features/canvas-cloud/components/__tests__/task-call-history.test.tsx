@@ -271,6 +271,33 @@ describe('TaskCallHistory', () => {
     ).not.toBeInTheDocument()
   })
 
+  it('says that customers may see the reason of a request New API refused', () => {
+    mountDetails({
+      ...call,
+      finalHttpStatus: 400,
+      errorCategory: 'INVALID_REQUEST',
+      errorRuleId: 'system.new-api.request-refused',
+      errorRuleVersion: 1,
+      matchedRule: null,
+      gatewayError: {
+        gateway: 'NEW_API',
+        kind: 'OWN',
+        code: 'invalid_request',
+        groupId: 'request-refused',
+      },
+      executionJudgement: { status: 'CONFIRMED_FAILED', source: 'SYSTEM' },
+    })
+    fireEvent.click(screen.getByRole('tab', { name: 'Overview' }))
+    expect(
+      screen.getByText(
+        'New API refused the request · reason shown per provider settings'
+      )
+    ).toBeVisible()
+    expect(
+      screen.queryByText('New API’s own error · raw text not shown')
+    ).not.toBeInTheDocument()
+  })
+
   it('shows the New API recognition and the matched code-table group of a recorded submission', () => {
     mountDetails({
       ...call,

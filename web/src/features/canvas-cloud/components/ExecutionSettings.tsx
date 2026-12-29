@@ -95,7 +95,7 @@ import {
   newApiErrorGroupNameKey,
   newApiErrorGroups,
   newApiForwardedCodes,
-  newApiRecognitionKeys,
+  newApiRecognitionKey,
 } from '../new-api-errors'
 import { taskErrorCategoryLabels } from '../task-error-categories'
 import { BusinessTerm } from './BusinessTerm'
@@ -3454,7 +3454,7 @@ function ErrorSection(props: {
                         <dt className='text-muted-foreground'>
                           {t('Recognition')}
                         </dt>
-                        <dd>{t(newApiRecognitionKeys[previewGateway.kind])}</dd>
+                        <dd>{t(newApiRecognitionKey(previewGateway))}</dd>
                       </>
                     ) : null}
                     <dt className='text-muted-foreground'>
@@ -3669,7 +3669,7 @@ function ErrorSection(props: {
         <div className='flex flex-wrap items-center justify-between gap-2 rounded-lg border border-dashed p-3 text-xs'>
           <span className='text-muted-foreground'>
             {t(
-              'System defaults handle New API error codes: always mark failed; New API’s own errors are not shown to customers as raw text.'
+              'System defaults handle New API error codes: always mark failed; New API’s own errors are not shown to customers as raw text, except the reason a request was refused (invalid_request).'
             )}
           </span>
           <Button
@@ -3685,7 +3685,7 @@ function ErrorSection(props: {
         </div>
         {showNewApiCodes ? (
           <div id='new-api-error-codes' className='space-y-2'>
-            {/* Bounded by the code table: 10 groups plus the forwarded row, so no paging. */}
+            {/* Bounded by the code table: 11 groups plus the forwarded row, so no paging. */}
             <StaticDataTable
               columns={[
                 {

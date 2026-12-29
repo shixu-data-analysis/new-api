@@ -50,12 +50,17 @@ export const newApiErrorGroups: NewApiErrorGroup[] = [
     ],
   },
   {
+    id: 'request-refused',
+    category: 'INVALID_REQUEST',
+    hasDescription: true,
+    codes: ['invalid_request'],
+  },
+  {
     id: 'request-mismatch',
     category: 'PROVIDER_MODEL_UNAVAILABLE',
     uncodedStatus: 400,
     hasDescription: true,
     codes: [
-      'invalid_request',
       'invalid_json',
       'invalid_multipart_form',
       'missing_model',
@@ -150,9 +155,14 @@ export const newApiErrorGroupNameKey = (groupId: string) =>
 export const newApiErrorGroupDescriptionKey = (groupId: string) =>
   `New API error group description ${groupId}`
 
-export const newApiRecognitionKeys: Record<GatewayError['kind'], string> = {
-  OWN: 'New API recognition own error',
-  FORWARDED: 'New API recognition forwarded error',
+/** How the recognized error is handled; a refused request is the one own error whose reason customers may see. */
+export function newApiRecognitionKey(gatewayError: GatewayError): string {
+  if (gatewayError.kind === 'FORWARDED') {
+    return 'New API recognition forwarded error'
+  }
+  return gatewayError.groupId === 'request-refused'
+    ? 'New API recognition refused request'
+    : 'New API recognition own error'
 }
 
 /** The matched mapping of an own New API error that hit the code table. */
