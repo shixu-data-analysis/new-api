@@ -1,6 +1,6 @@
 /** Catalog-driven request validation shared by browser and server runtimes. */
-export const REQUEST_VALIDATOR_VERSION = "1.36.0";
-export const REQUEST_VALIDATOR_VECTORS_SHA256 = "b267cfa1479871e9b07c523bad7af9d267805eafeba949c880bfcf1dcd2f9e06";
+export const REQUEST_VALIDATOR_VERSION = "1.38.0";
+export const REQUEST_VALIDATOR_VECTORS_SHA256 = "779a718bb8be9b387288bec9e775265f947035e4903191520c16e01888aa3a8e";
 
 export const CatalogRequestIssueCode = Object.freeze({
   PROMPT_TOO_LONG: "PROMPT_TOO_LONG",
@@ -347,6 +347,9 @@ function checkParameters(interaction, request, issues) {
   for (const [field, allowedField] of [["aspectRatio", "aspectRatios"], ["quality", "qualities"], ["apiQuality", "apiQualities"], ["background", "backgroundModes"]]) {
     if (has(request, field) && Array.isArray(schema[allowedField]) && !schema[allowedField].includes(request[field])) add(issues, CatalogRequestIssueCode.PARAMETER_VALUE_UNSUPPORTED, field, { actual: request[field], allowed: schema[allowedField] });
   }
+  // A model that offers no quality is priced and sent as one fixed quality, so a request naming one is refused: it would
+  // be quoted at the default price and still reach the upstream.
+  if (request.quality !== undefined && !Array.isArray(schema.qualities)) add(issues, CatalogRequestIssueCode.PARAMETER_VALUE_UNSUPPORTED, "quality", { actual: issueValue(request.quality) });
   // minBatchSize equal to maxBatchSize fixes the result count (e.g. one upstream call always returns four images).
   const hasMaxBatch = nonNegativeInteger(schema.maxBatchSize);
   const hasMinBatch = positiveInteger(schema.minBatchSize);

@@ -1149,6 +1149,18 @@ function concatLiteralItems(template) {
   return template.args.reduce((count, argument) => count + (Array.isArray(argument) ? argument.length : 0), 0);
 }
 
+// Whether a field sends a choice, as it is or through a function that keeps it, such as lowercase. The condition of an $if
+// only reads it, and orientationForRatio turns every ratio into one of the two words of its own, so a contract may list
+// what those build.
+function sendsChoice(template, ref) {
+  if (!template || typeof template !== "object" || template.$call === "orientationForRatio") return false;
+  return template.$ref === ref || Object.entries(template).some(([key, value]) => key !== "$if" && sendsChoice(value, ref));
+}
+const sentChoices = (template, ref) => (sendsChoice(template, ref) ? [ref] : []);
+
+// Stands for the size an image model's sizeMap gives, which the Executor writes and no template names.
+const IMAGE_SIZE = "image size";
+
 // A request value whose limits each model declares, the contract keywords that would limit it again, and the model
 // field that holds the limit. Models sharing a contract take different lengths, counts and prompt sizes, so a limit in
 // the contract refuses a model that declares more before sending (PROD 2026-12-10: 45 s against a shared 30 s maximum).
@@ -1156,6 +1168,10 @@ const MODEL_LIMITED_VALUES = [
   { values: (template) => [...templateRefs(template)].filter((ref) => ref === "request.durationSeconds"), keywords: ["minimum", "maximum", "exclusiveMinimum", "exclusiveMaximum", "multipleOf", "enum", "const"], modelField: "paramSchema.durationRange or paramSchema.durations" },
   { values: (template) => [...listedMedia(template)], keywords: ["minItems", "maxItems", "minContains", "maxContains"], modelField: "referenceLimits", fixedItems: concatLiteralItems },
   { values: (template) => [...templateRefs(template)].filter((ref) => ref === "request.prompt"), keywords: ["minLength", "maxLength"], modelField: "referenceLimits.minPromptCharacters and maxPromptCharacters" },
+  { values: (template) => [...templateRefs(template)].filter((ref) => ref === "model.upstreamId"), keywords: ["enum", "const"], modelField: "release.execution.providerModel" },
+  { values: (template) => sentChoices(template, "request.quality"), keywords: ["enum", "const"], modelField: "paramSchema.qualities" },
+  { values: (template) => sentChoices(template, "request.aspectRatio"), keywords: ["enum", "const"], modelField: "paramSchema.aspectRatios" },
+  { values: (template) => sentChoices(template, IMAGE_SIZE), keywords: ["enum", "const"], modelField: "defaultParams.sizeMap" },
 ];
 
 const isTemplateExpression = (value) => Boolean(value) && typeof value === "object" && !Array.isArray(value) && Object.keys(value).some((key) => key.startsWith("$"));
@@ -1224,13 +1240,24 @@ const queryParameters = (document, operation) => [...(operation.operation.parame
 
 /**
  * Why a submit request field limits a value each model declares, or undefined: its contract schema must not bound the
- * duration, the number of reference materials or the prompt length, because the model's own declaration is the one
- * limit and the request validator applies it before the Quote. Follows the submit body and query templates by the
- * shape of the value they build: object fields, literal array items, every $merge and $default member, both $if
- * branches, $map items and the literal arrays concat joins. A member that only reads a value ($ref request.rawParams)
- * names no fields.
+ * duration, the number of reference materials or the prompt length, nor list upstream model IDs, qualities or aspect
+ * ratios, because the model's own declaration is the one limit and the request validator applies it before the Quote.
+ * Follows the submit body and query templates by the shape of the value they build: object fields, literal array items,
+ * every $merge and $default member, both $if branches, $map items and the literal arrays concat joins. Of a member that
+ * only reads a value, $ref request.rawParams alone has fields known here: those the Profile's parameterPolicy names.
  */
 export function modelLimitedFieldIssue(document, profile) {
+  // The Executor writes an image model's size and aspect ratio into rawParams under the names the policy gives. The
+  // quality it writes may be a render tier (low, medium, high) and is not read here.
+  const { sizeParam, aspectRatioParam } = profile.advanced?.request?.parameterPolicy ?? {};
+  const rawParams = { ...(sizeParam ? { [sizeParam]: { $ref: IMAGE_SIZE } } : {}), ...(aspectRatioParam ? { [aspectRatioParam]: { $ref: "request.aspectRatio" } } : {}) };
+  // A field may read one of them by name, inside a function too: it is read as what the Executor writes there.
+  const withRawParamSources = (template) => {
+    if (!template || typeof template !== "object") return template;
+    if (Array.isArray(template)) return template.map(withRawParamSources);
+    const source = typeof template.$ref === "string" && template.$ref.startsWith("request.rawParams.") ? rawParams[template.$ref.slice("request.rawParams.".length)] : undefined;
+    return source ?? Object.fromEntries(Object.entries(template).map(([key, value]) => [key, withRawParamSources(value)]));
+  };
   const fieldIssue = (template, parts, where) => {
     for (const { values, keywords, modelField, fixedItems } of MODEL_LIMITED_VALUES) {
       const limited = values(template);
@@ -1259,6 +1286,7 @@ export function modelLimitedFieldIssue(document, profile) {
       }
       return undefined;
     }
+    if (template.$ref === "request.rawParams") return walk(rawParams, schema, where);
     // Each member of $merge and $default, and each $if branch, builds the value at this same place.
     const alternatives = [...(Array.isArray(template.$merge) ? template.$merge : []), ...(Array.isArray(template.$default) ? template.$default : []), ...("$if" in template ? [template.then, template.else] : [])];
     for (const alternative of alternatives) {
@@ -1303,7 +1331,8 @@ export function modelLimitedFieldIssue(document, profile) {
     }
     return undefined;
   };
-  for (const { template, body, operation, where } of submitTemplates(document, profile)) {
+  for (const { template: written, body, operation, where } of submitTemplates(document, profile)) {
+    const template = withRawParamSources(written);
     if (body) {
       for (const media of Object.values(operation.requestBody?.content ?? {})) {
         const issue = walk(template, media?.schema, `${where} body`);
