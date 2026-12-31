@@ -10,6 +10,7 @@ import type {
   CanvasAdminOutputRetrievalAttempt,
   CanvasAdminTaskManualResult,
   CanvasAdminTaskRecordOutput,
+  CanvasAdminTaskStatus,
 } from './types'
 
 /**
@@ -20,6 +21,8 @@ import type {
 export interface TaskOutputOutcome {
   outputIndex: number
   executionStatus: string
+  /** What administrators read for the result. */
+  status: CanvasAdminTaskStatus
   billingStatus: string
   /** The error category Cloud recorded on the result, such as PROVIDER_OUTPUT_MISSING; null without one. */
   errorCode: string | null
@@ -37,6 +40,7 @@ export interface TaskOutputOutcome {
     lastAt: string
     lastDetails: CanvasAdminOutputRetrievalAttempt['details']
     lastReasonCode: string
+    nextRetryAt: string | null
   } | null
 }
 
@@ -67,6 +71,7 @@ export function taskOutputOutcomes(
       {
         outputIndex: output.outputIndex,
         executionStatus: output.executionStatus,
+        status: output.status,
         billingStatus: output.billingStatus,
         errorCode: output.error?.code ?? null,
         points: settled ? output.settledPoints : output.quotedPoints,
@@ -79,6 +84,7 @@ export function taskOutputOutcomes(
               lastAt: last.occurredAt,
               lastDetails: last.details,
               lastReasonCode: last.reasonCode,
+              nextRetryAt: last.nextRetryAt,
             }
           : null,
       },

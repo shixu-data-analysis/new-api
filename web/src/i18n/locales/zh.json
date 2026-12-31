@@ -7636,8 +7636,6 @@
     "Raw billing status": "原始计费状态",
     "Result points": "结果积分",
     "Still frozen only": "仅看仍冻结的结果",
-    "Accepted count": "已受理 {{count}}",
-    "Processing count": "处理中 {{count}}",
     "Succeeded count": "成功 {{count}}",
     "Failed count": "失败 {{count}}",
     "Unknown count": "未知 {{count}}",
@@ -8292,7 +8290,6 @@
     "Invite capacity changed, but the latest capacity could not be loaded. Submit again to retry the refresh.": "邀请码容量已发生变化，但无法加载最新容量。请重新提交以再次尝试刷新。",
     "Invite capacity could not be expanded": "邀请码扩容失败",
     "Result pending confirmation": "结果待确认",
-    "Pending confirmation count": "待确认 {{count}}",
     "Execution deadline (milliseconds)": "最长处理时间（毫秒）",
     "Unknown result release wait (milliseconds)": "无法查询时的退积分等待（毫秒）",
     "Handle this way": "就这样处理",
@@ -11759,6 +11756,13 @@
     "Change content guard settings": "修改内容拦截设置",
     "Custom customer message": "自定义客户提示",
     "Unmapped error digest": "未映射错误周报",
-    "Mondays from 10:00: failures of the tasks that ended since the last digest that no provider error mapping matched, by provider, model and reason": "每周一 10:00 起发送：上一期之后结束的任务中，没有匹配服务商错误映射的失败，按服务商、模型和原因归类"
+    "Mondays from 10:00: failures of the tasks that ended since the last digest that no provider error mapping matched, by provider, model and reason": "每周一 10:00 起发送：上一期之后结束的任务中，没有匹配服务商错误映射的失败，按服务商、模型和原因归类",
+    "Retrying the download": "下载重试中",
+    "No result retrieved": "未取到结果",
+    "Not retrieved count": "未取到 {{count}}",
+    "Points released to the customer": "积分已释放",
+    "Deducted {{points}} points": "已扣 {{points}} 积分",
+    "Deducted {{deducted}}, released {{released}}": "已扣 {{deducted}}，释放 {{released}}",
+    "Failed {{count}} times": "已失败 {{count}} 次"
   }
 }

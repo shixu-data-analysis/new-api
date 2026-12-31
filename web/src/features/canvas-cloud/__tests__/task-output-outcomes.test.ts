@@ -27,6 +27,7 @@ const output = (
   quotedPoints: '9',
   settledPoints: '9',
   executionStatus: 'SUCCEEDED',
+  status: 'SUCCEEDED',
   billingStatus: 'SETTLED',
   error: null,
   usageSnapshot: null,

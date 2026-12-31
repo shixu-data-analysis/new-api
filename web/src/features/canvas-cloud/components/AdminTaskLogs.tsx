@@ -35,7 +35,7 @@ import { getCanvasAdminTaskLogs, getCanvasTaskLogOptions } from '../api'
 import { isCanvasDateRangeValid } from '../date-range'
 import { formatCanvasDateTime } from '../formatters'
 import { taskErrorCategoryLabels } from '../task-error-categories'
-import { billingLabels, executionLabels } from '../task-status-labels'
+import { adminTaskStatusLabels, billingLabels } from '../task-status-labels'
 import { upstreamTaskFailed, shortTaskId } from '../task-upstream-tasks'
 import type {
   CanvasAdminTaskFailureReason,
@@ -45,11 +45,11 @@ import type {
 } from '../types'
 import { useServerTableState } from '../use-server-table-state'
 import { ActiveFilterTags } from './ActiveFilterTags'
+import { AdminTaskStatusCell } from './AdminTaskStatusCell'
 import { CANVAS_COLUMN_SIZES } from './canvas-table-layout'
 import { CanvasDateRangeFilter } from './CanvasDateRangeFilter'
 import { CanvasLocalizedSelectValue } from './CanvasLocalizedSelectValue'
 import { CanvasServerTable } from './CanvasServerTable'
-import { CanvasStatusBadge } from './CanvasStatusBadge'
 import { CopyableText } from './CopyableText'
 import { ProviderIssue } from './ProviderIssue'
 import { TableRowPanel } from './TableRowPanel'
@@ -57,12 +57,14 @@ import { TaskAcceptedCell, TaskUpstreamIdsCell } from './TaskLogCells'
 import { TaskRecordDetailsSheet } from './TaskRecordDetailsSheet'
 
 const executionStatuses = [
-  'ACCEPTED',
-  'PROCESSING',
+  'QUEUED',
+  'GENERATING',
+  'DOWNLOAD_RETRYING',
+  'UNKNOWN',
   'SUCCEEDED',
   'PARTIAL_SUCCESS',
   'CONFIRMED_FAILED',
-  'UNKNOWN',
+  'NOT_RETRIEVED',
 ] as const
 const settlementProgresses = ['PENDING', 'PROCESSING', 'COMPLETED'] as const
 const billingStatuses = [
@@ -102,31 +104,6 @@ const settlementLabels: Record<string, string> = {
   PENDING: 'Pending',
   PROCESSING: 'Settlement in progress',
   COMPLETED: 'Settlement complete',
-}
-
-function executionSummary(
-  summary: CanvasAdminTaskLog['executionSummary'],
-  t: (key: string, values?: Record<string, number>) => string
-) {
-  const parts = [
-    summary.acceptedResults
-      ? t('Accepted count', { count: summary.acceptedResults })
-      : null,
-    summary.processingResults
-      ? t('Processing count', { count: summary.processingResults })
-      : null,
-    summary.succeededResults
-      ? t('Succeeded count', { count: summary.succeededResults })
-      : null,
-    summary.failedResults
-      ? t('Failed count', { count: summary.failedResults })
-      : null,
-    summary.unknownResults
-      ? t('Pending confirmation count', { count: summary.unknownResults })
-      : null,
-  ].filter((part): part is string => Boolean(part))
-  if (summary.resultsIncomplete) parts.push(t('Results are incomplete'))
-  return parts.join(' · ')
 }
 
 function settlementSummary(
@@ -456,25 +433,7 @@ export function AdminTaskLogs() {
         id: 'derivedExecutionStatus',
         accessorKey: 'derivedExecutionStatus',
         header: t('Execution status'),
-        cell: ({ row }) => (
-          <div className='space-y-1'>
-            <div className='[&>[data-slot=badge]]:h-auto [&>[data-slot=badge]]:whitespace-normal'>
-              {/* Colored as in the customer task table: success, failure and pending confirmation read at a glance. */}
-              <CanvasStatusBadge
-                label={t(
-                  executionLabels[row.original.derivedExecutionStatus] ??
-                    'Unknown'
-                )}
-                status={row.original.derivedExecutionStatus}
-              />
-            </div>
-            {executionSummary(row.original.executionSummary, t) ? (
-              <div className='text-muted-foreground text-xs'>
-                {executionSummary(row.original.executionSummary, t)}
-              </div>
-            ) : null}
-          </div>
-        ),
+        cell: ({ row }) => <AdminTaskStatusCell task={row.original} />,
       },
       {
         size: CANVAS_COLUMN_SIZES.compact,
@@ -583,7 +542,7 @@ export function AdminTaskLogs() {
       key: 'derivedExecutionStatus',
       label: tag(
         t('Execution status'),
-        t(executionLabels[derivedExecutionStatus] ?? 'Unknown')
+        t(adminTaskStatusLabels[derivedExecutionStatus] ?? 'Unknown')
       ),
       remove: () => setDerivedExecutionStatus(''),
     },
@@ -734,7 +693,11 @@ export function AdminTaskLogs() {
           >
             <CanvasLocalizedSelectValue
               value={derivedExecutionStatus}
-              valueLabelKey={executionLabels[derivedExecutionStatus]}
+              valueLabelKey={
+                derivedExecutionStatus
+                  ? adminTaskStatusLabels[derivedExecutionStatus]
+                  : undefined
+              }
               emptyLabelKey='All execution statuses'
             />
           </SelectTrigger>
@@ -742,7 +705,7 @@ export function AdminTaskLogs() {
             <SelectItem value='ALL'>{t('All execution statuses')}</SelectItem>
             {executionStatuses.map((value) => (
               <SelectItem key={value} value={value}>
-                {t(executionLabels[value])}
+                {t(adminTaskStatusLabels[value])}
               </SelectItem>
             ))}
           </SelectContent>

@@ -7636,8 +7636,6 @@
     "Raw billing status": "元の課金状態",
     "Result points": "結果のポイント",
     "Still frozen only": "凍結中の結果のみ",
-    "Accepted count": "受付済み {{count}}",
-    "Processing count": "処理中 {{count}}",
     "Succeeded count": "成功 {{count}}",
     "Failed count": "失敗 {{count}}",
     "Unknown count": "不明 {{count}}",
@@ -8292,7 +8290,6 @@
     "Invite capacity changed, but the latest capacity could not be loaded. Submit again to retry the refresh.": "招待の定員が変更されましたが、最新の定員を読み込めませんでした。再送信して更新を再試行してください。",
     "Invite capacity could not be expanded": "招待の定員を増やせませんでした",
     "Result pending confirmation": "結果確認待ち",
-    "Pending confirmation count": "確認待ち {{count}} 件",
     "Execution deadline (milliseconds)": "最長処理時間（ミリ秒）",
     "Unknown result release wait (milliseconds)": "照会できない場合のポイント返還待ち（ミリ秒）",
     "Handle this way": "処理方法",
@@ -11759,6 +11756,13 @@
     "Change content guard settings": "コンテンツ制限の設定を変更",
     "Custom customer message": "カスタム顧客向けメッセージ",
     "Unmapped error digest": "未マッピングエラー週報",
-    "Mondays from 10:00: failures of the tasks that ended since the last digest that no provider error mapping matched, by provider, model and reason": "毎週月曜 10:00 以降に送信：前回のダイジェスト以降に終了したタスクのうち、どのプロバイダーのエラーマッピングにも一致しなかった失敗を、プロバイダー・モデル・理由ごとにまとめます"
+    "Mondays from 10:00: failures of the tasks that ended since the last digest that no provider error mapping matched, by provider, model and reason": "毎週月曜 10:00 以降に送信：前回のダイジェスト以降に終了したタスクのうち、どのプロバイダーのエラーマッピングにも一致しなかった失敗を、プロバイダー・モデル・理由ごとにまとめます",
+    "Retrying the download": "ダウンロード再試行中",
+    "No result retrieved": "結果を取得できず",
+    "Not retrieved count": "未取得 {{count}}",
+    "Points released to the customer": "ポイント解放済み",
+    "Deducted {{points}} points": "{{points}} ポイント差引済み",
+    "Deducted {{deducted}}, released {{released}}": "差引 {{deducted}}、解放 {{released}}",
+    "Failed {{count}} times": "{{count}} 回失敗"
   }
 }

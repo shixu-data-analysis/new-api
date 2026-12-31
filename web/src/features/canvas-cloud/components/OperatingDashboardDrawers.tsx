@@ -1357,9 +1357,7 @@ export function OperatingDashboardDrawers(props: {
           ) : null}
         </div>
         {detail?.kind === 'task' ? (
-          <div className={sideDrawerFormClassName()}>
-            <AdminTaskRecordDetails key={detail.id} taskId={detail.id} />
-          </div>
+          <AdminTaskRecordDetails key={detail.id} taskId={detail.id} />
         ) : null}
         {detail?.kind === 'lot' ? (
           <div className={sideDrawerFormClassName()}>

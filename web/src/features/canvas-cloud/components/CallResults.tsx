@@ -1,12 +1,12 @@
 /* Copyright (C) 2023-2026 QuantumNous; licensed under GNU AGPL v3 or later. */
-import type { TFunction } from 'i18next'
 import { useTranslation } from 'react-i18next'
 
 import { toIntlLocale } from '@/i18n/languages'
 
 import { taskErrorCategoryLabels } from '../task-error-categories'
 import type { TaskOutputOutcome } from '../task-output-outcomes'
-import { billingLabels, executionLabels } from '../task-status-labels'
+import { retrievalDetail } from '../task-retrieval-detail'
+import { adminTaskStatusLabels, billingLabels } from '../task-status-labels'
 
 const retrievalSteps: Record<
   NonNullable<TaskOutputOutcome['retrieval']>['step'],
@@ -15,33 +15,6 @@ const retrievalSteps: Record<
   DOWNLOAD: 'Result download',
   VALIDATION: 'Result content check',
   STORAGE: 'Result storage',
-}
-
-function retrievalReason(
-  retrieval: NonNullable<TaskOutputOutcome['retrieval']>,
-  t: TFunction
-): string {
-  const { httpStatus, failure } = retrieval.lastDetails
-  if (typeof httpStatus === 'number') {
-    return t('HTTP {{status}}', { status: httpStatus })
-  }
-  if (failure === 'TIMEOUT') return t('Connection timed out')
-  if (failure === 'CONNECTION') return t('Connection failed')
-  return t(
-    taskErrorCategoryLabels[retrieval.lastReasonCode] ??
-      'Unknown error category'
-  )
-}
-
-/** The reason of the last failure, then the connection's own code and the host it happened at. */
-function retrievalDetail(
-  retrieval: NonNullable<TaskOutputOutcome['retrieval']>,
-  t: TFunction
-): string {
-  const { errorCode, host } = retrieval.lastDetails
-  return [retrievalReason(retrieval, t), errorCode, host]
-    .filter(Boolean)
-    .join(' · ')
 }
 
 /**
@@ -97,7 +70,7 @@ export function CallResults({
               </span>
               <span className='min-w-0'>
                 <span className={failed ? 'text-destructive' : undefined}>
-                  {t(executionLabels[outcome.executionStatus] ?? 'Unknown')}
+                  {t(adminTaskStatusLabels[outcome.status] ?? 'Unknown')}
                 </span>
                 {facts.map((fact) => ` · ${fact}`)}
                 {retrieval ? (

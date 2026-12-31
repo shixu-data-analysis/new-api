@@ -7636,8 +7636,6 @@
     "Raw billing status": "原始計費狀態",
     "Result points": "結果積分",
     "Still frozen only": "僅看仍凍結的結果",
-    "Accepted count": "已受理 {{count}}",
-    "Processing count": "處理中 {{count}}",
     "Succeeded count": "成功 {{count}}",
     "Failed count": "失敗 {{count}}",
     "Unknown count": "未知 {{count}}",
@@ -8292,7 +8290,6 @@
     "Invite capacity changed, but the latest capacity could not be loaded. Submit again to retry the refresh.": "邀請碼容量已發生變化，但無法載入最新容量。請重新提交以再次嘗試重新整理。",
     "Invite capacity could not be expanded": "邀請碼擴容失敗",
     "Result pending confirmation": "結果待確認",
-    "Pending confirmation count": "待確認 {{count}}",
     "Execution deadline (milliseconds)": "最長處理時間（毫秒）",
     "Unknown result release wait (milliseconds)": "無法查詢時的退點數等待（毫秒）",
     "Handle this way": "處理方式",
@@ -11759,6 +11756,13 @@
     "Change content guard settings": "修改內容攔截設定",
     "Custom customer message": "自訂客戶提示",
     "Unmapped error digest": "未對應錯誤週報",
-    "Mondays from 10:00: failures of the tasks that ended since the last digest that no provider error mapping matched, by provider, model and reason": "每週一 10:00 起發送：上一期之後結束的任務中，沒有符合服務商錯誤對應的失敗，按服務商、模型和原因歸類"
+    "Mondays from 10:00: failures of the tasks that ended since the last digest that no provider error mapping matched, by provider, model and reason": "每週一 10:00 起發送：上一期之後結束的任務中，沒有符合服務商錯誤對應的失敗，按服務商、模型和原因歸類",
+    "Retrying the download": "下載重試中",
+    "No result retrieved": "未取到結果",
+    "Not retrieved count": "未取到 {{count}}",
+    "Points released to the customer": "積分已釋放",
+    "Deducted {{points}} points": "已扣 {{points}} 積分",
+    "Deducted {{deducted}}, released {{released}}": "已扣 {{deducted}}，釋放 {{released}}",
+    "Failed {{count}} times": "已失敗 {{count}} 次"
   }
 }

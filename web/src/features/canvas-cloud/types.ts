@@ -2035,6 +2035,17 @@ export interface CanvasAdminCustomerTask {
   completedAt: string | null
 }
 
+/** The status administrators read (Cloud AdminTaskExecutionStatus). */
+export type CanvasAdminTaskStatus =
+  | 'QUEUED'
+  | 'GENERATING'
+  | 'DOWNLOAD_RETRYING'
+  | 'UNKNOWN'
+  | 'SUCCEEDED'
+  | 'PARTIAL_SUCCESS'
+  | 'CONFIRMED_FAILED'
+  | 'NOT_RETRIEVED'
+
 export interface CanvasAdminTaskLog {
   modelKey: string
   providerName: string
@@ -2046,7 +2057,7 @@ export interface CanvasAdminTaskLog {
   customerModelId: string
   displayNameSnapshot: string
   outputSummaries: CanvasTaskOutputSummary[]
-  derivedExecutionStatus: string
+  derivedExecutionStatus: CanvasAdminTaskStatus
   executionSummary: CanvasTaskExecutionSummary
   settlementProgress: string
   customerBillingStatus: string
@@ -2099,7 +2110,7 @@ export interface CanvasAdminTaskLogQuery {
   customer?: string
   modelKey?: string
   outcome?: 'FAILED_OR_PENDING'
-  derivedExecutionStatus?: string
+  derivedExecutionStatus?: CanvasAdminTaskStatus
   settlementProgress?: string
   upstreamTaskId?: string
   /** A result still running or of unknown outcome was submitted with (present) or without (absent) a provider task ID. */
@@ -2304,6 +2315,8 @@ export interface CanvasAdminTaskRecordOutput {
   settledPoints: string | null
   executionStatus: string
   billingStatus: string
+  /** What administrators read for this result. */
+  status: CanvasAdminTaskStatus
   /** Unfinished and not handed to the Provider yet; the customer sees it as queued. */
   queued?: boolean
   error: {
@@ -2439,7 +2452,7 @@ export interface CanvasAdminTaskRecordDetail {
   deductedPoints: string | null
   releasedPoints: string | null
   outstandingDebtPoints: string | null
-  derivedExecutionStatus: string
+  derivedExecutionStatus: CanvasAdminTaskStatus
   executionSummary: CanvasTaskExecutionSummary
   settlementProgress: string
   executionStatus: string

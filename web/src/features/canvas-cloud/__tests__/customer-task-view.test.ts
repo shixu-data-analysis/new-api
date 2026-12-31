@@ -33,7 +33,7 @@ const task = (
   }>
 ) => ({
   executionStatus: 'CONFIRMED_FAILED',
-  derivedExecutionStatus: 'CONFIRMED_FAILED',
+  derivedExecutionStatus: 'CONFIRMED_FAILED' as const,
   customerBillingStatus: 'RELEASED_FAILED',
   unknownDeadlineAt: null,
   platformIssue: null,

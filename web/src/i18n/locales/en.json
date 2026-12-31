@@ -7636,8 +7636,6 @@
     "Raw billing status": "Raw billing status",
     "Result points": "Result points",
     "Still frozen only": "Still frozen only",
-    "Accepted count": "Accepted {{count}}",
-    "Processing count": "Processing {{count}}",
     "Succeeded count": "Succeeded {{count}}",
     "Failed count": "Failed {{count}}",
     "Unknown count": "Unknown {{count}}",
@@ -8292,7 +8290,6 @@
     "Invite capacity changed, but the latest capacity could not be loaded. Submit again to retry the refresh.": "Invite capacity changed, but the latest capacity could not be loaded. Submit again to retry the refresh.",
     "Invite capacity could not be expanded": "Invite capacity could not be expanded",
     "Result pending confirmation": "Result pending confirmation",
-    "Pending confirmation count": "Pending confirmation count",
     "Execution deadline (milliseconds)": "Maximum processing time (milliseconds)",
     "Unknown result release wait (milliseconds)": "Refund wait when the result cannot be queried (milliseconds)",
     "Handle this way": "Handle this way",
@@ -11759,6 +11756,13 @@
     "Change content guard settings": "Change content guard settings",
     "Custom customer message": "Custom customer message",
     "Unmapped error digest": "Unmapped error digest",
-    "Mondays from 10:00: failures of the tasks that ended since the last digest that no provider error mapping matched, by provider, model and reason": "Mondays from 10:00: failures of the tasks that ended since the last digest that no provider error mapping matched, by provider, model and reason"
+    "Mondays from 10:00: failures of the tasks that ended since the last digest that no provider error mapping matched, by provider, model and reason": "Mondays from 10:00: failures of the tasks that ended since the last digest that no provider error mapping matched, by provider, model and reason",
+    "Retrying the download": "Retrying the download",
+    "No result retrieved": "No result retrieved",
+    "Not retrieved count": "Not retrieved {{count}}",
+    "Points released to the customer": "Points released",
+    "Deducted {{points}} points": "Deducted {{points}} points",
+    "Deducted {{deducted}}, released {{released}}": "Deducted {{deducted}}, released {{released}}",
+    "Failed {{count}} times": "Failures: {{count}}"
   }
 }

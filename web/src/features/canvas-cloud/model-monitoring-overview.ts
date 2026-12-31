@@ -111,6 +111,8 @@ export function taskFailureLabelKey(task: CanvasAdminTaskLog): string {
   const billing = output?.billingStatus ?? task.customerBillingStatus
   const code = output?.error?.code ?? null
   if (status === 'SUCCEEDED') return 'Succeeded after release (not delivered)'
+  // Without results, the task's own status tells it: NOT_RETRIEVED is a pending result whose points were released.
+  if (status === 'NOT_RETRIEVED') return 'Released after timeout'
   if (status === 'UNKNOWN') {
     return billing === 'RELEASED_TIMEOUT'
       ? 'Released after timeout'

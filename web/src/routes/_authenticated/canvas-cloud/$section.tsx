@@ -64,12 +64,14 @@ const canvasViewSearch = z
 const taskLogSearch = {
   derivedExecutionStatus: z
     .enum([
-      'ACCEPTED',
-      'PROCESSING',
+      'QUEUED',
+      'GENERATING',
+      'DOWNLOAD_RETRYING',
+      'UNKNOWN',
       'SUCCEEDED',
       'PARTIAL_SUCCESS',
       'CONFIRMED_FAILED',
-      'UNKNOWN',
+      'NOT_RETRIEVED',
     ])
     .optional()
     .catch(undefined),

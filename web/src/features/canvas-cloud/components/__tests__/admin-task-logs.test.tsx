@@ -112,6 +112,8 @@ const task = {
   outputSummaries: [] as Array<{
     outputIndex: number
     executionStatus: string
+    billingStatus: string
+    quotedPoints: string
     completedAt: string | null
     error?: {
       code: string
@@ -306,11 +308,15 @@ describe('Canvas administrator task records', () => {
             {
               outputIndex: 0,
               executionStatus: 'SUCCEEDED',
+              billingStatus: 'SETTLED',
+              quotedPoints: '6',
               completedAt: '2026-09-03T00:00:41.000Z',
             },
             {
               outputIndex: 1,
               executionStatus: 'SUCCEEDED',
+              billingStatus: 'SETTLED',
+              quotedPoints: '6',
               completedAt: '2026-09-03T00:01:52.000Z',
             },
           ],
@@ -324,11 +330,15 @@ describe('Canvas administrator task records', () => {
             {
               outputIndex: 0,
               executionStatus: 'SUCCEEDED',
+              billingStatus: 'SETTLED',
+              quotedPoints: '6',
               completedAt: '2026-09-03T01:05:00.000Z',
             },
             {
               outputIndex: 1,
               executionStatus: 'SUCCEEDED',
+              billingStatus: 'SETTLED',
+              quotedPoints: '6',
               completedAt: '2026-09-03T01:05:00.400Z',
             },
           ],
@@ -392,9 +402,9 @@ describe('Canvas administrator task records', () => {
     expect(
       screen.getAllByText('Settlement complete')[0].closest('td')
     ).toHaveClass('whitespace-normal')
-    expect(
-      document.querySelector('td [data-slot=badge]')?.parentElement
-    ).toHaveClass('[&>[data-slot=badge]]:whitespace-normal')
+    expect(document.querySelector('td [data-slot=badge]')).toHaveClass(
+      'whitespace-normal'
+    )
     expect(screen.getByText('Elapsed 1 hr 5 min')).toBeVisible()
     expect(screen.getAllByText(/^Elapsed /)).toHaveLength(2)
     expect(screen.getAllByText(/^Fastest /)).toHaveLength(1)
@@ -437,11 +447,15 @@ describe('Canvas administrator task records', () => {
             {
               outputIndex: 0,
               executionStatus: 'SUCCEEDED',
+              billingStatus: 'SETTLED',
+              quotedPoints: '6',
               completedAt: task.completedAt,
             },
             {
               outputIndex: 1,
               executionStatus: 'CONFIRMED_FAILED',
+              billingStatus: 'RELEASED_FAILED',
+              quotedPoints: '6',
               completedAt: task.completedAt,
               error: {
                 code: 'PROVIDER_UNKNOWN_ERROR',
@@ -533,6 +547,8 @@ describe('Canvas administrator task records', () => {
             {
               outputIndex: 0,
               executionStatus: 'CONFIRMED_FAILED',
+              billingStatus: 'RELEASED_FAILED',
+              quotedPoints: '6',
               completedAt: task.completedAt,
               error: {
                 code: 'PROVIDER_UNKNOWN_ERROR',
@@ -569,6 +585,8 @@ describe('Canvas administrator task records', () => {
     const failed = (outputIndex: number, error: object) => ({
       outputIndex,
       executionStatus: 'CONFIRMED_FAILED',
+      billingStatus: 'RELEASED_FAILED',
+      quotedPoints: '6',
       completedAt: task.completedAt,
       error: error as { code: string; messages: Record<string, string> },
     })
@@ -629,8 +647,16 @@ describe('Canvas administrator task records', () => {
     expect(second).not.toHaveTextContent('PROVIDER_RESPONSE_SCHEMA_INVALID')
   })
 
-  it('colors the execution status as the customer task table does', async () => {
-    const statuses = ['SUCCEEDED', 'CONFIRMED_FAILED', 'UNKNOWN', 'PROCESSING']
+  it('gives each administrator status its own color', async () => {
+    const statuses = [
+      'QUEUED',
+      'GENERATING',
+      'DOWNLOAD_RETRYING',
+      'UNKNOWN',
+      'SUCCEEDED',
+      'CONFIRMED_FAILED',
+      'NOT_RETRIEVED',
+    ]
     apiMocks.getCanvasAdminTaskLogs.mockResolvedValue({
       page: 1,
       pageSize: 20,
@@ -647,13 +673,81 @@ describe('Canvas administrator task records', () => {
       name: '85000000-0000-7000-8000-000000000100',
     })
     for (const [label, variant] of [
-      ['Succeeded', 'secondary'],
+      ['Queued', 'outline'],
+      ['Generating', 'info'],
+      ['Retrying the download', 'warning'],
+      ['Result pending confirmation', 'warning'],
+      ['Succeeded', 'success'],
       ['Confirmed failed', 'destructive'],
-      ['Result pending confirmation', 'outline'],
-      ['Processing', 'warning'],
+      ['No result retrieved', 'destructive'],
     ]) {
       expect(screen.getByText(label)).toHaveAttribute('data-variant', variant)
     }
+  })
+
+  it('says what became of the points of a finished task under its status', async () => {
+    const result = (
+      outputIndex: number,
+      executionStatus: string,
+      billingStatus: string,
+      quotedPoints: string
+    ) => ({
+      outputIndex,
+      executionStatus,
+      billingStatus,
+      quotedPoints,
+      completedAt: task.completedAt,
+    })
+    apiMocks.getCanvasAdminTaskLogs.mockResolvedValue({
+      page: 1,
+      pageSize: 20,
+      total: 3,
+      items: [
+        {
+          ...task,
+          derivedExecutionStatus: 'PARTIAL_SUCCESS',
+          settledPoints: '30',
+          executionSummary: {
+            ...task.executionSummary,
+            expectedResults: 5,
+            recordedResults: 5,
+            succeededResults: 3,
+            failedResults: 1,
+            unknownResults: 1,
+          },
+          outputSummaries: [
+            result(0, 'SUCCEEDED', 'SETTLED', '10'),
+            result(1, 'SUCCEEDED', 'SETTLED', '10'),
+            result(2, 'SUCCEEDED', 'SETTLED', '10'),
+            result(3, 'CONFIRMED_FAILED', 'RELEASED_FAILED', '10'),
+            result(4, 'UNKNOWN', 'RELEASED_TIMEOUT', '10'),
+          ],
+        },
+        {
+          ...task,
+          id: '85000000-0000-7000-8000-000000000101',
+          derivedExecutionStatus: 'NOT_RETRIEVED',
+          settledPoints: '0',
+        },
+        {
+          ...task,
+          id: '85000000-0000-7000-8000-000000000102',
+          derivedExecutionStatus: 'GENERATING',
+          settledPoints: null,
+        },
+      ],
+    })
+    mount()
+
+    expect(
+      await screen.findByText(
+        'Succeeded 3 · Failed 1 · Not retrieved 1 · Deducted 30, released 20'
+      )
+    ).toBeVisible()
+    expect(screen.getAllByText('Points released')).toHaveLength(1)
+    expect(screen.getByText('Generating').parentElement).toHaveTextContent(
+      /^Generating$/
+    )
   })
 
   it('keeps a long table within the screen, with its header and horizontal scrollbar in view', async () => {
@@ -949,11 +1043,15 @@ describe('Canvas administrator task records', () => {
             {
               outputIndex: 0,
               executionStatus: 'CONFIRMED_FAILED',
+              billingStatus: 'RELEASED_FAILED',
+              quotedPoints: '6',
               completedAt: task.completedAt,
             },
             {
               outputIndex: 1,
               executionStatus: 'CONFIRMED_FAILED',
+              billingStatus: 'RELEASED_FAILED',
+              quotedPoints: '6',
               completedAt: task.completedAt,
             },
           ],

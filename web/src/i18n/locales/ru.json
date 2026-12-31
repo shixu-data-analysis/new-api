@@ -7636,8 +7636,6 @@
     "Raw billing status": "Исходный статус расчёта",
     "Result points": "Баллы результата",
     "Still frozen only": "Только ещё замороженные результаты",
-    "Accepted count": "Принято: {{count}}",
-    "Processing count": "В обработке: {{count}}",
     "Succeeded count": "Успешно: {{count}}",
     "Failed count": "Неуспешно: {{count}}",
     "Unknown count": "Неизвестно: {{count}}",
@@ -8292,7 +8290,6 @@
     "Invite capacity changed, but the latest capacity could not be loaded. Submit again to retry the refresh.": "Вместимость приглашения изменилась, но актуальное значение загрузить не удалось. Отправьте форму снова, чтобы повторить обновление.",
     "Invite capacity could not be expanded": "Не удалось увеличить вместимость приглашения",
     "Result pending confirmation": "Результат ожидает подтверждения",
-    "Pending confirmation count": "Ожидают подтверждения: {{count}}",
     "Execution deadline (milliseconds)": "Максимальное время обработки (мс)",
     "Unknown result release wait (milliseconds)": "Ожидание возврата баллов, если результат нельзя запросить (мс)",
     "Handle this way": "Способ обработки",
@@ -11759,6 +11756,13 @@
     "Change content guard settings": "Изменить настройки блокировки контента",
     "Custom customer message": "Своё сообщение клиенту",
     "Unmapped error digest": "Еженедельная сводка несопоставленных ошибок",
-    "Mondays from 10:00: failures of the tasks that ended since the last digest that no provider error mapping matched, by provider, model and reason": "По понедельникам с 10:00: сбои задач, завершившихся после прошлой сводки, которым не подошло ни одно сопоставление ошибок провайдера, по провайдеру, модели и причине"
+    "Mondays from 10:00: failures of the tasks that ended since the last digest that no provider error mapping matched, by provider, model and reason": "По понедельникам с 10:00: сбои задач, завершившихся после прошлой сводки, которым не подошло ни одно сопоставление ошибок провайдера, по провайдеру, модели и причине",
+    "Retrying the download": "Повторная загрузка",
+    "No result retrieved": "Результат не получен",
+    "Not retrieved count": "Не получено: {{count}}",
+    "Points released to the customer": "Баллы освобождены",
+    "Deducted {{points}} points": "Списано баллов: {{points}}",
+    "Deducted {{deducted}}, released {{released}}": "Списано {{deducted}}, освобождено {{released}}",
+    "Failed {{count}} times": "Неудач: {{count}}"
   }
 }

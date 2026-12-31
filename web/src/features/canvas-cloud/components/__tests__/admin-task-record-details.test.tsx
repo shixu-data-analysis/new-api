@@ -241,7 +241,6 @@ describe('AdminTaskRecordDetails UAT-018', () => {
     expect(
       screen.queryByText('Customer-safe text must not be the diagnosis')
     ).not.toBeInTheDocument()
-    expect(screen.getByText('Succeeded 1 · Failed 1')).toBeVisible()
     expect(
       screen.getByText('Partially deducted and partially released')
     ).toBeVisible()
@@ -259,6 +258,50 @@ describe('AdminTaskRecordDetails UAT-018', () => {
         expect.any(AbortSignal)
       )
     )
+  })
+
+  it('counts results by status and says why a download is retried and when the next try is', async () => {
+    const output = (outputIndex: number, status: string) => ({
+      id: `output-${outputIndex}`,
+      outputIndex,
+      quotedPoints: '7',
+      settledPoints: status === 'SUCCEEDED' ? '7' : null,
+      executionStatus: status === 'SUCCEEDED' ? status : 'PROCESSING',
+      status,
+      billingStatus: status === 'SUCCEEDED' ? 'SETTLED' : 'FROZEN',
+      error: null,
+      usageSnapshot: null,
+      completedAt: null,
+      billingFinalizedAt: null,
+      customerSafeErrorDetail: null,
+    })
+    api.getCanvasAdminTaskRecord.mockResolvedValue({
+      ...task,
+      derivedExecutionStatus: 'DOWNLOAD_RETRYING',
+      taskError: null,
+      outputs: [output(0, 'SUCCEEDED'), output(1, 'DOWNLOAD_RETRYING')],
+      outputRetrievalAttempts: [
+        {
+          outputIndex: 1,
+          attemptNumber: 1,
+          reasonCode: 'PROVIDER_OUTPUT_DOWNLOAD_FAILED',
+          step: 'DOWNLOAD',
+          outcome: 'RETRY_SCHEDULED',
+          details: { httpStatus: 403, host: 'cdn.example.com' },
+          occurredAt: '2026-11-05T15:31:00.000Z',
+          nextRetryAt: '2026-11-05T15:36:00.000Z',
+        },
+      ],
+    })
+    mount()
+    expect(
+      await screen.findByText('Succeeded 1 · Retrying the download 1')
+    ).toBeVisible()
+    expect(
+      screen.getByText(
+        /^Result 2 · HTTP 403 · cdn\.example\.com · Failures: 1 · Retrying at about /
+      )
+    ).toBeVisible()
   })
 
   it('shows how long the task took and every provider task ID, red where a result failed', async () => {

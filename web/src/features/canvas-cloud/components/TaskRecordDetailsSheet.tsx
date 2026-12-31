@@ -10,7 +10,6 @@ import { useTranslation } from 'react-i18next'
 
 import {
   sideDrawerContentClassName,
-  sideDrawerFormClassName,
   sideDrawerHeaderClassName,
 } from '@/components/drawer-layout'
 import {
@@ -40,11 +39,9 @@ export function TaskRecordDetailsSheet(props: {
         <SheetHeader className={sideDrawerHeaderClassName()}>
           <SheetTitle>{t('Task details')}</SheetTitle>
         </SheetHeader>
-        <div className={sideDrawerFormClassName()}>
-          {props.taskId ? (
-            <AdminTaskRecordDetails key={props.taskId} taskId={props.taskId} />
-          ) : null}
-        </div>
+        {props.taskId ? (
+          <AdminTaskRecordDetails key={props.taskId} taskId={props.taskId} />
+        ) : null}
       </SheetContent>
     </Sheet>
   )

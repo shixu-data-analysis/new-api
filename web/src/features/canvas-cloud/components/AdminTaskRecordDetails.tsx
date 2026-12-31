@@ -22,12 +22,17 @@ import { Fragment, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import {
+  sideDrawerFooterClassName,
+  sideDrawerFormClassName,
+} from '@/components/drawer-layout'
+import {
   Accordion,
   AccordionContent,
   AccordionItem,
   AccordionTrigger,
 } from '@/components/ui/accordion'
 import { Button } from '@/components/ui/button'
+import { SheetFooter } from '@/components/ui/sheet'
 import { TableCell, TableRow } from '@/components/ui/table'
 import { toIntlLocale } from '@/i18n/languages'
 
@@ -57,13 +62,15 @@ import {
   separationBilledUsage,
   taskOutputOutcomes,
 } from '../task-output-outcomes'
-import { executionLabels } from '../task-status-labels'
+import { retrievalDetail } from '../task-retrieval-detail'
+import { adminTaskStatusLabels } from '../task-status-labels'
 import { shownUpstreamTasks, upstreamTaskFailed } from '../task-upstream-tasks'
 import type {
   CanvasAdminTaskManualResult,
   CanvasAdminTaskOutputRefetch,
   CanvasAdminTaskPointRecord,
   CanvasAdminTaskRecordDetail,
+  CanvasAdminTaskStatus,
   CanvasAdminTokenBilling,
   CanvasTaskPlatformIssue,
   CanvasTokenCategory,
@@ -165,32 +172,62 @@ function formatTime(locale: string | undefined, value: string | null) {
       }).format(new Date(value))
     : '—'
 }
+const outputStatusOrder: CanvasAdminTaskStatus[] = [
+  'SUCCEEDED',
+  'CONFIRMED_FAILED',
+  'NOT_RETRIEVED',
+  'UNKNOWN',
+  'DOWNLOAD_RETRYING',
+  'GENERATING',
+  'QUEUED',
+]
 function outputSummary(
   task: CanvasAdminTaskRecordDetail,
-  t: (key: string, values?: Record<string, number>) => string
+  t: (key: string, values?: Record<string, string | number>) => string
 ) {
-  const summary = task.executionSummary
   return (
-    [
-      summary.succeededResults
-        ? t('Succeeded count', { count: summary.succeededResults })
-        : null,
-      summary.failedResults
-        ? t('Failed count', { count: summary.failedResults })
-        : null,
-      summary.unknownResults
-        ? t('Pending confirmation count', { count: summary.unknownResults })
-        : null,
-      summary.processingResults
-        ? t('Processing count', { count: summary.processingResults })
-        : null,
-      summary.acceptedResults
-        ? t('Accepted count', { count: summary.acceptedResults })
-        : null,
-    ]
-      .filter(Boolean)
+    outputStatusOrder
+      .map((status) => ({
+        label: t(adminTaskStatusLabels[status]),
+        count: task.outputs.filter((output) => output.status === status).length,
+      }))
+      .filter(({ count }) => count > 0)
+      .map(({ label, count }) => `${label} ${count}`)
       .join(' · ') || '—'
   )
+}
+/** Why the results waiting to be downloaded again failed, how often, and when the next try is. */
+function DownloadRetries(props: {
+  task: CanvasAdminTaskRecordDetail
+  locale: string | undefined
+}) {
+  const { t } = useTranslation()
+  const { task } = props
+  return taskOutputOutcomes(
+    task.outputs,
+    task.outputRetrievalAttempts,
+    task.manualResults,
+    task.requestBatchPricing
+  ).map(({ outputIndex, retrieval, status }) => {
+    if (status !== 'DOWNLOAD_RETRYING' || !retrieval) return null
+    const facts = [
+      retrievalDetail(retrieval, t),
+      t('Failed {{count}} times', { count: retrieval.failures }),
+      retrieval.nextRetryAt
+        ? t('Customer task view retry at', {
+            time: formatClock(props.locale, retrieval.nextRetryAt, 'medium'),
+          })
+        : null,
+    ].filter(Boolean)
+    return (
+      <p key={outputIndex} className='text-muted-foreground mt-1 text-xs'>
+        {task.outputs.length > 1
+          ? `${t('Result {{position}}', { position: outputIndex + 1 })} · `
+          : null}
+        {facts.join(' · ')}
+      </p>
+    )
+  })
 }
 function settlementSummary(
   task: CanvasAdminTaskRecordDetail,
@@ -905,7 +942,7 @@ export function AdminTaskRecordDetails({ taskId }: { taskId: string }) {
   }
   if (query.isPending) {
     return (
-      <div className='space-y-4' role='status'>
+      <div className={sideDrawerFormClassName('gap-4')} role='status'>
         <div className='bg-muted h-5 w-1/2 animate-pulse rounded' />
         <div className='bg-muted h-24 animate-pulse rounded' />
       </div>
@@ -913,7 +950,7 @@ export function AdminTaskRecordDetails({ taskId }: { taskId: string }) {
   }
   if (query.isError || !query.data) {
     return (
-      <div className='space-y-3' role='alert'>
+      <div className={sideDrawerFormClassName('gap-3')} role='alert'>
         <p>{t('Task details failed to load')}</p>
         <Button
           type='button'
@@ -990,335 +1027,344 @@ export function AdminTaskRecordDetails({ taskId }: { taskId: string }) {
       : t('The system will not query again; points can be released early.')
   }
   return (
-    <div className='space-y-6'>
-      <dl className='grid grid-cols-2 gap-4 lg:grid-cols-3'>
-        <div className='col-span-full'>
-          <DetailValue label='Task ID'>
-            <span className='font-mono select-text'>
-              <CopyableText value={task.id} noTruncate />
-            </span>
-          </DetailValue>
-        </div>
-        <DetailValue label='Customer'>
-          {task.customerName ? (
-            <a
-              href={`/canvas-cloud/customers?customerId=${encodeURIComponent(task.customerId)}`}
-              className='text-primary underline underline-offset-4'
-            >
-              {task.customerName}
-            </a>
-          ) : (
-            t('Unknown customer')
-          )}
-        </DetailValue>
-        <DetailValue label='Model'>{task.displayNameSnapshot}</DetailValue>
-        <DetailValue label='Task accepted at'>
-          {formatTime(locale, task.acceptedAt)}
-        </DetailValue>
-        <DetailValue label='Completed at'>
-          {task.completedAt
-            ? formatTime(locale, task.completedAt)
-            : t('Not completed')}
-        </DetailValue>
-        <DetailValue label='Elapsed'>
-          {elapsed ? formatElapsed(elapsed.totalMs, t) : '—'}
-          {elapsed?.range ? (
-            <p className='text-muted-foreground mt-1 text-xs'>
-              {t('Fastest {{fastest}}, slowest {{slowest}}', {
-                fastest: formatElapsed(elapsed.range.fastestMs, t),
-                slowest: formatElapsed(elapsed.range.slowestMs, t),
-              })}
-            </p>
-          ) : null}
-        </DetailValue>
-        <DetailValue label='Execution result'>
-          {t(executionLabels[task.derivedExecutionStatus] ?? 'Unknown')}
-        </DetailValue>
-        <DetailValue label='Output results'>
-          {outputSummary(task, t)}
-        </DetailValue>
-        <DetailValue label='Point status'>
-          {settlementSummary(task, t)}
-        </DetailValue>
-        {billedUsage ? (
-          <DetailValue label='Upstream billed seconds'>
-            {billedUsage.tracks === null
-              ? t('{{seconds}} s', billedUsage)
-              : t('Upstream billed seconds value', billedUsage)}
-          </DetailValue>
-        ) : null}
-        {task.tokenBilling ? (
-          <DetailValue label='Billing snapshot'>
-            <TokenBillingSnapshot
-              billing={task.tokenBilling}
-              heldPoints={task.quotedPoints}
-              locale={locale}
-            />
-          </DetailValue>
-        ) : null}
-        {latestReleaseAt !== undefined ? (
-          <DetailValue label='Latest point release time'>
-            {formatTime(locale, latestReleaseAt)}
-          </DetailValue>
-        ) : null}
-        <DetailValue label='Upstream task ID'>
-          {upstreamTasks.length ? (
-            <ul className='space-y-1'>
-              {upstreamTasks.map((upstreamTask) => {
-                const failed = upstreamTaskFailed(upstreamTask, task.outputs)
-                return (
-                  <li
-                    key={upstreamTask.upstreamTaskId}
-                    className='flex flex-wrap items-center gap-x-2'
-                  >
-                    <span
-                      className={
-                        failed ? 'text-destructive font-mono' : 'font-mono'
-                      }
-                    >
-                      <CopyableText
-                        value={upstreamTask.upstreamTaskId}
-                        noTruncate
-                      />
-                    </span>
-                    {upstreamTasks.length > 1 ? (
-                      <span
-                        className={
-                          failed ? 'text-destructive' : 'text-muted-foreground'
-                        }
-                      >
-                        {upstreamTask.outputIndices
-                          .map((index) =>
-                            t('Result {{position}}', { position: index + 1 })
-                          )
-                          .join(' · ')}
-                      </span>
-                    ) : null}
-                  </li>
-                )
-              })}
-            </ul>
-          ) : (
-            '—'
-          )}
-          {upstreamTaskHelp ? (
-            <p className='text-muted-foreground mt-1 text-xs'>
-              {upstreamTaskHelp}
-            </p>
-          ) : null}
-        </DetailValue>
-        {platformIssue ? (
-          <div className='col-span-full rounded-lg border border-amber-500/40 bg-amber-500/5 p-3'>
-            <DetailValue label='Platform error'>
-              {t(
-                'Error at {{occurredAt}}, retried automatically at {{retryAt}}, and at once after the fix is released.',
-                {
-                  occurredAt: formatClock(
-                    locale,
-                    platformIssue.occurredAt,
-                    'medium'
-                  ),
-                  retryAt: formatClock(locale, platformIssue.retryAt, 'medium'),
-                }
-              )}
-              {platformIssueFacts(platformIssue) ? (
-                <p className='text-muted-foreground mt-1 font-mono text-xs [overflow-wrap:anywhere]'>
-                  {platformIssueFacts(platformIssue)}
-                </p>
-              ) : null}
+    <>
+      <div className={sideDrawerFormClassName('block space-y-6')}>
+        <dl className='grid grid-cols-2 gap-4 lg:grid-cols-3'>
+          <div className='col-span-full'>
+            <DetailValue label='Task ID'>
+              <span className='font-mono select-text'>
+                <CopyableText value={task.id} noTruncate />
+              </span>
             </DetailValue>
           </div>
-        ) : null}
-        {failure ? (
-          <div className='col-span-full'>
-            <DetailValue label='Failure summary'>{failure}</DetailValue>
-          </div>
-        ) : null}
-      </dl>
-      <Accordion value={openSections ?? []} onValueChange={setOpenSections}>
-        {task.derivedExecutionStatus !== 'SUCCEEDED' ? (
-          <AccordionItem value='customer-view'>
-            <AccordionTrigger>{t('Customer sees')}</AccordionTrigger>
-            <AccordionContent>
-              <div className='space-y-4 rounded-lg border p-4'>
-                <div className='flex flex-wrap items-center justify-between gap-2'>
-                  <span className='grid min-w-0 gap-0.5'>
-                    <span
-                      className={
-                        nodeReason
-                          ? 'text-destructive text-xs font-medium'
-                          : nodeStatusClassName
-                      }
+          <DetailValue label='Customer'>
+            {task.customerName ? (
+              <a
+                href={`/canvas-cloud/customers?customerId=${encodeURIComponent(task.customerId)}`}
+                className='text-primary underline underline-offset-4'
+              >
+                {task.customerName}
+              </a>
+            ) : (
+              t('Unknown customer')
+            )}
+          </DetailValue>
+          <DetailValue label='Model'>{task.displayNameSnapshot}</DetailValue>
+          <DetailValue label='Task accepted at'>
+            {formatTime(locale, task.acceptedAt)}
+          </DetailValue>
+          <DetailValue label='Completed at'>
+            {task.completedAt
+              ? formatTime(locale, task.completedAt)
+              : t('Not completed')}
+          </DetailValue>
+          <DetailValue label='Elapsed'>
+            {elapsed ? formatElapsed(elapsed.totalMs, t) : '—'}
+            {elapsed?.range ? (
+              <p className='text-muted-foreground mt-1 text-xs'>
+                {t('Fastest {{fastest}}, slowest {{slowest}}', {
+                  fastest: formatElapsed(elapsed.range.fastestMs, t),
+                  slowest: formatElapsed(elapsed.range.slowestMs, t),
+                })}
+              </p>
+            ) : null}
+          </DetailValue>
+          <DetailValue label='Execution result'>
+            {t(adminTaskStatusLabels[task.derivedExecutionStatus] ?? 'Unknown')}
+            <DownloadRetries task={task} locale={locale} />
+          </DetailValue>
+          <DetailValue label='Output results'>
+            {outputSummary(task, t)}
+          </DetailValue>
+          <DetailValue label='Point status'>
+            {settlementSummary(task, t)}
+          </DetailValue>
+          {billedUsage ? (
+            <DetailValue label='Upstream billed seconds'>
+              {billedUsage.tracks === null
+                ? t('{{seconds}} s', billedUsage)
+                : t('Upstream billed seconds value', billedUsage)}
+            </DetailValue>
+          ) : null}
+          {task.tokenBilling ? (
+            <DetailValue label='Billing snapshot'>
+              <TokenBillingSnapshot
+                billing={task.tokenBilling}
+                heldPoints={task.quotedPoints}
+                locale={locale}
+              />
+            </DetailValue>
+          ) : null}
+          {latestReleaseAt !== undefined ? (
+            <DetailValue label='Latest point release time'>
+              {formatTime(locale, latestReleaseAt)}
+            </DetailValue>
+          ) : null}
+          <DetailValue label='Upstream task ID'>
+            {upstreamTasks.length ? (
+              <ul className='space-y-1'>
+                {upstreamTasks.map((upstreamTask) => {
+                  const failed = upstreamTaskFailed(upstreamTask, task.outputs)
+                  return (
+                    <li
+                      key={upstreamTask.upstreamTaskId}
+                      className='flex flex-wrap items-center gap-x-2'
                     >
-                      {t(nodeStatus.key)}
-                    </span>
-                    {nodeReason ? (
-                      <CanvasTooltip content={nodeReason}>
-                        <span className='line-clamp-3 text-sm [overflow-wrap:anywhere] whitespace-pre-line'>
-                          {nodeReason}
-                        </span>
-                      </CanvasTooltip>
-                    ) : null}
-                    {platformIssue ? (
-                      <span className='text-muted-foreground text-xs'>
-                        {t('Customer task view retry at', {
-                          time: formatClock(
-                            locale,
-                            platformIssue.retryAt,
-                            'short'
-                          ),
-                        })}
-                      </span>
-                    ) : null}
-                    {!platformIssue &&
-                    deadline.kind === 'scheduled' &&
-                    !deadline.countdown.expired ? (
-                      <span className='text-muted-foreground text-xs'>
-                        {t('Customer task view release in', {
-                          relative: t(
-                            deadline.countdown.key,
-                            deadline.countdown.values
-                          ),
-                        })}
-                      </span>
-                    ) : null}
-                  </span>
-                  <span className='text-muted-foreground rounded-md border px-2 py-0.5 text-xs'>
-                    {t(
-                      platformIssue
-                        ? 'Customer task view contact us'
-                        : 'Customer task view task information'
-                    )}
-                  </span>
-                </div>
-                {task.outputs.length > 1 ? (
-                  <ul className='grid grid-cols-2 gap-2 sm:grid-cols-4'>
-                    {task.outputs.map((output) => (
-                      <li
-                        key={output.outputIndex}
-                        className='bg-muted/40 rounded-md border p-2 text-xs'
+                      <span
+                        className={
+                          failed ? 'text-destructive font-mono' : 'font-mono'
+                        }
                       >
-                        {t('Customer task view result')}{' '}
-                        {output.outputIndex + 1} ·{' '}
-                        {t(customerOutputLabelKey(output))}
-                      </li>
-                    ))}
-                  </ul>
+                        <CopyableText
+                          value={upstreamTask.upstreamTaskId}
+                          noTruncate
+                        />
+                      </span>
+                      {upstreamTasks.length > 1 ? (
+                        <span
+                          className={
+                            failed
+                              ? 'text-destructive'
+                              : 'text-muted-foreground'
+                          }
+                        >
+                          {upstreamTask.outputIndices
+                            .map((index) =>
+                              t('Result {{position}}', { position: index + 1 })
+                            )
+                            .join(' · ')}
+                        </span>
+                      ) : null}
+                    </li>
+                  )
+                })}
+              </ul>
+            ) : (
+              '—'
+            )}
+            {upstreamTaskHelp ? (
+              <p className='text-muted-foreground mt-1 text-xs'>
+                {upstreamTaskHelp}
+              </p>
+            ) : null}
+          </DetailValue>
+          {platformIssue ? (
+            <div className='col-span-full rounded-lg border border-amber-500/40 bg-amber-500/5 p-3'>
+              <DetailValue label='Platform error'>
+                {t(
+                  'Error at {{occurredAt}}, retried automatically at {{retryAt}}, and at once after the fix is released.',
+                  {
+                    occurredAt: formatClock(
+                      locale,
+                      platformIssue.occurredAt,
+                      'medium'
+                    ),
+                    retryAt: formatClock(
+                      locale,
+                      platformIssue.retryAt,
+                      'medium'
+                    ),
+                  }
+                )}
+                {platformIssueFacts(platformIssue) ? (
+                  <p className='text-muted-foreground mt-1 font-mono text-xs [overflow-wrap:anywhere]'>
+                    {platformIssueFacts(platformIssue)}
+                  </p>
                 ) : null}
-                <section className='space-y-3 rounded-md border p-3 shadow-sm'>
-                  <h4 className='text-sm font-medium'>
-                    {t('Customer task view task information')}
-                  </h4>
-                  <dl className='space-y-3'>
-                    <DetailValue label='Customer task view task ID'>
-                      <CopyableText value={task.id} noTruncate />
-                    </DetailValue>
-                    {platformIssue ? (
-                      <DetailValue label='Customer task view platform note'>
-                        {t('Customer task view platform note text', {
-                          time: formatClock(
-                            locale,
-                            platformIssue.retryAt,
-                            'short'
-                          ),
-                        })}
-                        <p className='text-muted-foreground mt-1 text-xs'>
-                          {t('Customer task view platform contact')}
-                        </p>
+              </DetailValue>
+            </div>
+          ) : null}
+          {failure ? (
+            <div className='col-span-full'>
+              <DetailValue label='Failure summary'>{failure}</DetailValue>
+            </div>
+          ) : null}
+        </dl>
+        <Accordion value={openSections ?? []} onValueChange={setOpenSections}>
+          {task.derivedExecutionStatus !== 'SUCCEEDED' ? (
+            <AccordionItem value='customer-view'>
+              <AccordionTrigger>{t('Customer sees')}</AccordionTrigger>
+              <AccordionContent>
+                <div className='space-y-4 rounded-lg border p-4'>
+                  <div className='flex flex-wrap items-center justify-between gap-2'>
+                    <span className='grid min-w-0 gap-0.5'>
+                      <span
+                        className={
+                          nodeReason
+                            ? 'text-destructive text-xs font-medium'
+                            : nodeStatusClassName
+                        }
+                      >
+                        {t(nodeStatus.key)}
+                      </span>
+                      {nodeReason ? (
+                        <CanvasTooltip content={nodeReason}>
+                          <span className='line-clamp-3 text-sm [overflow-wrap:anywhere] whitespace-pre-line'>
+                            {nodeReason}
+                          </span>
+                        </CanvasTooltip>
+                      ) : null}
+                      {platformIssue ? (
+                        <span className='text-muted-foreground text-xs'>
+                          {t('Customer task view retry at', {
+                            time: formatClock(
+                              locale,
+                              platformIssue.retryAt,
+                              'short'
+                            ),
+                          })}
+                        </span>
+                      ) : null}
+                      {!platformIssue &&
+                      deadline.kind === 'scheduled' &&
+                      !deadline.countdown.expired ? (
+                        <span className='text-muted-foreground text-xs'>
+                          {t('Customer task view release in', {
+                            relative: t(
+                              deadline.countdown.key,
+                              deadline.countdown.values
+                            ),
+                          })}
+                        </span>
+                      ) : null}
+                    </span>
+                    <span className='text-muted-foreground rounded-md border px-2 py-0.5 text-xs'>
+                      {t(
+                        platformIssue
+                          ? 'Customer task view contact us'
+                          : 'Customer task view task information'
+                      )}
+                    </span>
+                  </div>
+                  {task.outputs.length > 1 ? (
+                    <ul className='grid grid-cols-2 gap-2 sm:grid-cols-4'>
+                      {task.outputs.map((output) => (
+                        <li
+                          key={output.outputIndex}
+                          className='bg-muted/40 rounded-md border p-2 text-xs'
+                        >
+                          {t('Customer task view result')}{' '}
+                          {output.outputIndex + 1} ·{' '}
+                          {t(customerOutputLabelKey(output))}
+                        </li>
+                      ))}
+                    </ul>
+                  ) : null}
+                  <section className='space-y-3 rounded-md border p-3 shadow-sm'>
+                    <h4 className='text-sm font-medium'>
+                      {t('Customer task view task information')}
+                    </h4>
+                    <dl className='space-y-3'>
+                      <DetailValue label='Customer task view task ID'>
+                        <CopyableText value={task.id} noTruncate />
                       </DetailValue>
-                    ) : null}
-                    {deadline.kind === 'hidden' ? null : (
-                      <DetailValue label='Customer task view deadline'>
-                        {deadline.kind === 'scheduled'
-                          ? t('Customer task view deadline value', {
-                              date: formatTime(locale, deadline.at),
-                              relative: t(
-                                deadline.countdown.key,
-                                deadline.countdown.values
-                              ),
-                            })
-                          : formatTime(locale, null)}
-                        <p className='text-muted-foreground mt-1 text-xs'>
-                          {t(
-                            deadline.kind === 'scheduled' &&
-                              deadline.countdown.expired
-                              ? 'Customer task view releasing notice'
-                              : 'Customer task view release notice'
+                      {platformIssue ? (
+                        <DetailValue label='Customer task view platform note'>
+                          {t('Customer task view platform note text', {
+                            time: formatClock(
+                              locale,
+                              platformIssue.retryAt,
+                              'short'
+                            ),
+                          })}
+                          <p className='text-muted-foreground mt-1 text-xs'>
+                            {t('Customer task view platform contact')}
+                          </p>
+                        </DetailValue>
+                      ) : null}
+                      {deadline.kind === 'hidden' ? null : (
+                        <DetailValue label='Customer task view deadline'>
+                          {deadline.kind === 'scheduled'
+                            ? t('Customer task view deadline value', {
+                                date: formatTime(locale, deadline.at),
+                                relative: t(
+                                  deadline.countdown.key,
+                                  deadline.countdown.values
+                                ),
+                              })
+                            : formatTime(locale, null)}
+                          <p className='text-muted-foreground mt-1 text-xs'>
+                            {t(
+                              deadline.kind === 'scheduled' &&
+                                deadline.countdown.expired
+                                ? 'Customer task view releasing notice'
+                                : 'Customer task view release notice'
+                            )}
+                          </p>
+                        </DetailValue>
+                      )}
+                      <DetailValue label='Customer task view points'>
+                        {t(points.key, { points: points.points })}
+                        {points.finalizedAt
+                          ? `（${formatTime(locale, points.finalizedAt)}）`
+                          : null}
+                      </DetailValue>
+                      {showCustomerError ? (
+                        <DetailValue label='Customer task view error'>
+                          {resultReasons ? (
+                            <span className='whitespace-pre-line'>
+                              {resultReasons}
+                            </span>
+                          ) : (
+                            shownMessage(errorMessage)
                           )}
-                        </p>
-                      </DetailValue>
-                    )}
-                    <DetailValue label='Customer task view points'>
-                      {t(points.key, { points: points.points })}
-                      {points.finalizedAt
-                        ? `（${formatTime(locale, points.finalizedAt)}）`
-                        : null}
-                    </DetailValue>
-                    {showCustomerError ? (
-                      <DetailValue label='Customer task view error'>
-                        {resultReasons ? (
-                          <span className='whitespace-pre-line'>
-                            {resultReasons}
-                          </span>
-                        ) : (
-                          shownMessage(errorMessage)
-                        )}
-                        {upstreamReason && !resultReasons ? (
-                          <span className='text-muted-foreground block text-xs [overflow-wrap:anywhere]'>
-                            {t('Customer task view upstream reason', {
-                              reason: upstreamReason,
-                            })}
-                          </span>
-                        ) : null}
-                      </DetailValue>
-                    ) : null}
-                  </dl>
-                </section>
-              </div>
-            </AccordionContent>
-          </AccordionItem>
-        ) : null}
-        <AccordionItem value='execution-details'>
-          <AccordionTrigger>{t('Execution details')}</AccordionTrigger>
-          <AccordionContent>
-            <ExecutionDetails task={task} />
-          </AccordionContent>
-        </AccordionItem>
-        {task.manualResults.length > 0 ? (
-          <AccordionItem value='manual-results'>
-            <AccordionTrigger>{t('Manual result records')}</AccordionTrigger>
+                          {upstreamReason && !resultReasons ? (
+                            <span className='text-muted-foreground block text-xs [overflow-wrap:anywhere]'>
+                              {t('Customer task view upstream reason', {
+                                reason: upstreamReason,
+                              })}
+                            </span>
+                          ) : null}
+                        </DetailValue>
+                      ) : null}
+                    </dl>
+                  </section>
+                </div>
+              </AccordionContent>
+            </AccordionItem>
+          ) : null}
+          <AccordionItem value='execution-details'>
+            <AccordionTrigger>{t('Execution details')}</AccordionTrigger>
             <AccordionContent>
-              <ResultRequestRecords
-                records={task.manualResults}
-                statuses={manualResultStatuses}
-                failureReasons={manualResultFailureReasons}
-                locale={locale}
-              />
+              <ExecutionDetails task={task} />
             </AccordionContent>
           </AccordionItem>
-        ) : null}
-        {task.outputRefetches.length > 0 ? (
-          <AccordionItem value='output-refetches'>
-            <AccordionTrigger>{t('Refetch records')}</AccordionTrigger>
+          {task.manualResults.length > 0 ? (
+            <AccordionItem value='manual-results'>
+              <AccordionTrigger>{t('Manual result records')}</AccordionTrigger>
+              <AccordionContent>
+                <ResultRequestRecords
+                  records={task.manualResults}
+                  statuses={manualResultStatuses}
+                  failureReasons={manualResultFailureReasons}
+                  locale={locale}
+                />
+              </AccordionContent>
+            </AccordionItem>
+          ) : null}
+          {task.outputRefetches.length > 0 ? (
+            <AccordionItem value='output-refetches'>
+              <AccordionTrigger>{t('Refetch records')}</AccordionTrigger>
+              <AccordionContent>
+                <ResultRequestRecords
+                  records={task.outputRefetches}
+                  statuses={outputRefetchStatuses}
+                  failureReasons={outputRefetchFailureReasons}
+                  locale={locale}
+                />
+              </AccordionContent>
+            </AccordionItem>
+          ) : null}
+          <AccordionItem value='point-records'>
+            <AccordionTrigger>{t('Point records')}</AccordionTrigger>
             <AccordionContent>
-              <ResultRequestRecords
-                records={task.outputRefetches}
-                statuses={outputRefetchStatuses}
-                failureReasons={outputRefetchFailureReasons}
-                locale={locale}
-              />
+              <TaskPointRecords taskId={task.id} />
             </AccordionContent>
           </AccordionItem>
-        ) : null}
-        <AccordionItem value='point-records'>
-          <AccordionTrigger>{t('Point records')}</AccordionTrigger>
-          <AccordionContent>
-            <TaskPointRecords taskId={task.id} />
-          </AccordionContent>
-        </AccordionItem>
-      </Accordion>
+        </Accordion>
+      </div>
       {endable.count > 0 || task.refetchTargets.length > 0 ? (
-        <div className='bg-background/95 sticky bottom-0 flex justify-end gap-2 border-t py-4 backdrop-blur'>
+        <SheetFooter className={sideDrawerFooterClassName()}>
           {task.refetchTargets.length > 0 ? (
             <Button
               type='button'
@@ -1337,7 +1383,7 @@ export function AdminTaskRecordDetails({ taskId }: { taskId: string }) {
               {t('End task')}
             </Button>
           ) : null}
-        </div>
+        </SheetFooter>
       ) : null}
       <EndTaskDialog
         task={task}
@@ -1355,6 +1401,6 @@ export function AdminTaskRecordDetails({ taskId }: { taskId: string }) {
         open={refetchOpen}
         onOpenChange={setRefetchOpen}
       />
-    </div>
+    </>
   )
 }

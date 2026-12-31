@@ -480,6 +480,7 @@ describe('TaskCallHistory', () => {
     ): TaskOutputOutcome => ({
       outputIndex: 0,
       executionStatus: 'SUCCEEDED',
+      status: 'SUCCEEDED',
       billingStatus: 'SETTLED',
       errorCode: null,
       points: '9',
@@ -492,6 +493,7 @@ describe('TaskCallHistory', () => {
       outcome({
         outputIndex: 0,
         executionStatus: 'CONFIRMED_FAILED',
+        status: 'CONFIRMED_FAILED',
         billingStatus: 'RELEASED_FAILED',
         errorCode: 'PROVIDER_OUTPUT_MISSING',
       }),
@@ -503,12 +505,14 @@ describe('TaskCallHistory', () => {
           lastAt: '2026-11-05T15:34:31.000Z',
           lastDetails: { failure: 'TIMEOUT' },
           lastReasonCode: 'PROVIDER_OUTPUT_DOWNLOAD_FAILED',
+          nextRetryAt: null,
         },
       }),
       outcome({ outputIndex: 2, manualResult: true }),
       outcome({
         outputIndex: 3,
         executionStatus: 'CONFIRMED_FAILED',
+        status: 'CONFIRMED_FAILED',
         billingStatus: 'RELEASED_FAILED',
         errorCode: 'PROVIDER_OUTPUT_MISSING',
         wholeRequest: true,
@@ -541,6 +545,7 @@ describe('TaskCallHistory', () => {
     ): TaskOutputOutcome => ({
       outputIndex,
       executionStatus: 'CONFIRMED_FAILED',
+      status: 'CONFIRMED_FAILED',
       billingStatus: 'RELEASED_FAILED',
       errorCode: 'PROVIDER_OUTPUT_DOWNLOAD_FAILED',
       points: '9',
@@ -552,6 +557,7 @@ describe('TaskCallHistory', () => {
         lastAt: '2026-12-27T05:29:01.000Z',
         lastDetails,
         lastReasonCode: 'PROVIDER_OUTPUT_DOWNLOAD_FAILED',
+        nextRetryAt: null,
       },
     })
     const answer = '{"message":"dependency <b>failed</b>"}'
@@ -650,6 +656,7 @@ describe('TaskCallHistory', () => {
     ): TaskOutputOutcome => ({
       outputIndex,
       executionStatus: 'UNKNOWN',
+      status: 'UNKNOWN',
       billingStatus: 'FROZEN',
       errorCode,
       points: '9',
@@ -687,6 +694,7 @@ describe('TaskCallHistory', () => {
         {
           outputIndex: 0,
           executionStatus: 'CONFIRMED_FAILED',
+          status: 'CONFIRMED_FAILED',
           billingStatus: 'RELEASED_FAILED',
           errorCode: 'PROVIDER_OUTPUT_MISSING',
           points: '9',

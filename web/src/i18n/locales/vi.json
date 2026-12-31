@@ -7636,8 +7636,6 @@
     "Raw billing status": "Trạng thái tính phí gốc",
     "Result points": "Điểm của kết quả",
     "Still frozen only": "Chỉ kết quả còn đóng băng",
-    "Accepted count": "Đã nhận {{count}}",
-    "Processing count": "Đang xử lý {{count}}",
     "Succeeded count": "Thành công {{count}}",
     "Failed count": "Thất bại {{count}}",
     "Unknown count": "Không rõ {{count}}",
@@ -8292,7 +8290,6 @@
     "Invite capacity changed, but the latest capacity could not be loaded. Submit again to retry the refresh.": "Sức chứa lời mời đã thay đổi nhưng không thể tải giá trị mới nhất. Hãy gửi lại để thử làm mới lần nữa.",
     "Invite capacity could not be expanded": "Không thể mở rộng sức chứa lời mời",
     "Result pending confirmation": "Kết quả chờ xác nhận",
-    "Pending confirmation count": "Đang chờ xác nhận: {{count}}",
     "Execution deadline (milliseconds)": "Thời gian xử lý tối đa (mili giây)",
     "Unknown result release wait (milliseconds)": "Thời gian chờ hoàn điểm khi không thể truy vấn (mili giây)",
     "Handle this way": "Cách xử lý",
@@ -11759,6 +11756,13 @@
     "Change content guard settings": "Thay đổi cài đặt chặn nội dung",
     "Custom customer message": "Thông báo tùy chỉnh cho khách hàng",
     "Unmapped error digest": "Báo cáo lỗi chưa ánh xạ hằng tuần",
-    "Mondays from 10:00: failures of the tasks that ended since the last digest that no provider error mapping matched, by provider, model and reason": "Thứ Hai từ 10:00: các lần thất bại của tác vụ kết thúc từ bản tổng hợp trước không khớp ánh xạ lỗi nào của nhà cung cấp, theo nhà cung cấp, mô hình và lý do"
+    "Mondays from 10:00: failures of the tasks that ended since the last digest that no provider error mapping matched, by provider, model and reason": "Thứ Hai từ 10:00: các lần thất bại của tác vụ kết thúc từ bản tổng hợp trước không khớp ánh xạ lỗi nào của nhà cung cấp, theo nhà cung cấp, mô hình và lý do",
+    "Retrying the download": "Đang thử tải lại",
+    "No result retrieved": "Không lấy được kết quả",
+    "Not retrieved count": "Chưa lấy được {{count}}",
+    "Points released to the customer": "Điểm đã được hoàn",
+    "Deducted {{points}} points": "Đã trừ {{points}} điểm",
+    "Deducted {{deducted}}, released {{released}}": "Đã trừ {{deducted}}, hoàn {{released}}",
+    "Failed {{count}} times": "Đã thất bại {{count}} lần"
   }
 }
