@@ -1312,6 +1312,19 @@ const SPECS: Record<string, ActionSpec> = {
       { key: 'resultOrigin', label: 'Result file site' },
     ],
   },
+  'task.execution.result_recovery_requested': {
+    objectType: 'Customer',
+    objectName: customerName(),
+    idLabel: 'Task number',
+    fields: [
+      customerField,
+      reasonField,
+      { key: 'outputIndices', label: 'Output index', kind: 'positions' },
+      { key: 'points', label: 'Deduct points', kind: 'points' },
+      { key: 'calculatedPoints', label: 'Calculated points', kind: 'points' },
+      { key: 'resultOrigins', label: 'Result file site', kind: 'list' },
+    ],
+  },
   'task.execution.admin_output_refetch_requested': {
     objectType: 'Customer',
     objectName: customerName(),
@@ -1427,6 +1440,21 @@ const SPECS: Record<string, ActionSpec> = {
     objectType: 'Task',
     idLabel: 'Task number',
     fields: [{ key: 'outputIndex', label: 'Output index', kind: 'positions' }],
+    reason: { label: 'Failure reason' },
+  },
+  'executor.result_recovery.applied': {
+    objectType: 'Task',
+    idLabel: 'Task number',
+    fields: [
+      { key: 'outputIndices', label: 'Output index', kind: 'positions' },
+    ],
+  },
+  'executor.result_recovery.failed': {
+    objectType: 'Task',
+    idLabel: 'Task number',
+    fields: [
+      { key: 'outputIndices', label: 'Output index', kind: 'positions' },
+    ],
     reason: { label: 'Failure reason' },
   },
   'executor.output_refetch.applied': {
@@ -1600,6 +1628,9 @@ const ACTION_LABEL_KEYS: Record<string, string> = {
   'task.execution.admin_manual_result_requested': 'Enter a manual result',
   'executor.manual_result.applied': 'Manual result applied',
   'executor.manual_result.failed': 'Manual result not applied',
+  'task.execution.result_recovery_requested': 'Recover results',
+  'executor.result_recovery.applied': 'Results delivered',
+  'executor.result_recovery.failed': 'Results not delivered',
   'task.execution.admin_output_refetch_requested': 'Fetch result again',
   'executor.output_refetch.applied': 'Result fetched and stored',
   'executor.output_refetch.failed': 'Result not fetched',
@@ -1698,7 +1729,7 @@ const REASON_VALUE_KEYS: Record<string, string> = {
   RESTORED_DEFAULT: 'Restore default',
   BILLING_UNIT_CHANGED: 'Billing unit changed',
   ADMIN_CONFIRMED_UPSTREAM_FAILED: 'Provider failure confirmed',
-  // Why a manual result was not applied: an output retrieval reason, or its result stopped waiting.
+  // Why a recovery (or a manual result before it) delivered nothing: an output retrieval reason, or its result stopped waiting.
   OUTPUT_NOT_AWAITING_RESULT:
     'The result no longer waited: the provider answered first or the points were released',
   PROVIDER_OUTPUT_TOO_LARGE: 'Result file too large',

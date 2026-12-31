@@ -8,14 +8,14 @@ License, or (at your option) any later version.
 */
 import type {
   CanvasAdminOutputRetrievalAttempt,
-  CanvasAdminTaskManualResult,
   CanvasAdminTaskRecordOutput,
+  CanvasAdminTaskResultRecovery,
   CanvasAdminTaskStatus,
 } from './types'
 
 /**
  * A result that did not simply succeed, as the task details list it under the call it was last submitted in: failed,
- * still open, entered manually, or retrieved only after failed attempts. A call's judgement covers every result it
+ * still open, delivered by an administrator, or retrieved only after failed attempts. A call's judgement covers every result it
  * returned, so a result the Provider left out, or one that failed while downloading or storing, shows only here.
  */
 export interface TaskOutputOutcome {
@@ -33,7 +33,8 @@ export interface TaskOutputOutcome {
    * result and 0 on the others. Any other result quoted 0, such as one share of a small Token total, has points of its own.
    */
   wholeRequest: boolean
-  manualResult: boolean
+  /** An administrator delivered it (TASK-RESULT-RECOVER-001). */
+  recovered: boolean
   retrieval: {
     step: CanvasAdminOutputRetrievalAttempt['step']
     failures: number
@@ -47,7 +48,7 @@ export interface TaskOutputOutcome {
 export function taskOutputOutcomes(
   outputs: ReadonlyArray<CanvasAdminTaskRecordOutput>,
   attempts: ReadonlyArray<CanvasAdminOutputRetrievalAttempt>,
-  manualResults: ReadonlyArray<CanvasAdminTaskManualResult>,
+  recoveries: ReadonlyArray<CanvasAdminTaskResultRecovery>,
   requestBatchPricing: boolean
 ): TaskOutputOutcome[] {
   return outputs.flatMap((output) => {
@@ -59,11 +60,12 @@ export function taskOutputOutcomes(
     const stepFailures = failedAttempts.filter(
       (attempt) => attempt.step === last?.step
     ).length
-    const manualResult = manualResults.some(
-      (manual) =>
-        manual.outputIndex === output.outputIndex && manual.status === 'APPLIED'
+    const recovered = recoveries.some(
+      (recovery) =>
+        recovery.status === 'APPLIED' &&
+        recovery.items.some((item) => item.outputIndex === output.outputIndex)
     )
-    if (output.executionStatus === 'SUCCEEDED' && !last && !manualResult) {
+    if (output.executionStatus === 'SUCCEEDED' && !last && !recovered) {
       return []
     }
     const settled = output.billingStatus === 'SETTLED'
@@ -76,7 +78,7 @@ export function taskOutputOutcomes(
         errorCode: output.error?.code ?? null,
         points: settled ? output.settledPoints : output.quotedPoints,
         wholeRequest: requestBatchPricing && output.quotedPoints === '0',
-        manualResult,
+        recovered,
         retrieval: last
           ? {
               step: last.step,

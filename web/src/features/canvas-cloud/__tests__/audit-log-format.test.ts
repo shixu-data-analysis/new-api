@@ -261,7 +261,40 @@ describe('operation log value names', () => {
         { ...failed, reasonCode: 'OUTPUT_NOT_AWAITING_RESULT' },
         i18next.t
       )?.value
-    ).toBe('不用补录了：服务商已返回结果，或积分已释放')
+    ).toBe('不用取回了：服务商已返回结果，或积分已释放')
+  })
+
+  it('names recovery requests and outcomes, with every result, the points and the file sites', () => {
+    const requested = event(
+      'task.execution.result_recovery_requested',
+      {
+        outputIndices: [0, 2],
+        points: '9',
+        calculatedPoints: '14',
+        reason: '有一条画面损坏',
+        resultOrigins: ['https://a.example.com', 'https://b.example.com'],
+      },
+      { resourceType: 'TASK', reasonCode: 'ADMIN_RESULT_RECOVERY' }
+    )
+    expect(auditActionOptionLabel(requested.action, i18next.t)).toBe('取回结果')
+    expect(rows(requested)).toMatchObject({
+      结果位置: '1、3',
+      扣减积分: '9',
+      系统计算积分: '14',
+      原因: '有一条画面损坏',
+      文件所在网站: 'https://a.example.com、https://b.example.com',
+    })
+    const failed = event(
+      'executor.result_recovery.failed',
+      { outputIndices: [0] },
+      {
+        actorType: 'SYSTEM',
+        resourceType: 'TASK',
+        reasonCode: 'OUTPUT_STORAGE_FAILED',
+      }
+    )
+    expect(auditActionOptionLabel(failed.action, i18next.t)).toBe('未交付')
+    expect(auditReasonRow(failed, i18next.t)?.value).toBe('结果保存失败')
   })
 
   it('names refetch requests and outcomes by their own actions, with the 1-based result position and why one failed', () => {

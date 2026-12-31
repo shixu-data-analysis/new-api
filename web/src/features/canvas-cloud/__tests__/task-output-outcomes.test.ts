@@ -14,7 +14,7 @@ import {
 } from '../task-output-outcomes'
 import type {
   CanvasAdminOutputRetrievalAttempt,
-  CanvasAdminTaskManualResult,
+  CanvasAdminTaskResultRecovery,
   CanvasAdminTaskRecordOutput,
 } from '../types'
 
@@ -55,10 +55,10 @@ const attempt = (
 
 describe('taskOutputOutcomes', () => {
   it('lists only results that did not simply succeed, with the facts each line shows', () => {
-    const manual = {
-      outputIndex: 3,
+    const recovery = {
       status: 'APPLIED',
-    } as CanvasAdminTaskManualResult
+      items: [{ outputIndex: 3 }],
+    } as CanvasAdminTaskResultRecovery
     const outcomes = taskOutputOutcomes(
       [
         output(0),
@@ -77,7 +77,7 @@ describe('taskOutputOutcomes', () => {
         }),
       ],
       [attempt(2, 2), attempt(2, 1, { details: { failure: 'TIMEOUT' } })],
-      [manual],
+      [recovery],
       false
     )
     expect(outcomes.map((outcome) => outcome.outputIndex)).toEqual([1, 2, 3, 4])
@@ -93,7 +93,7 @@ describe('taskOutputOutcomes', () => {
       failures: 2,
       lastDetails: { httpStatus: 403 },
     })
-    expect(outcomes[2]).toMatchObject({ manualResult: true, points: '9' })
+    expect(outcomes[2]).toMatchObject({ recovered: true, points: '9' })
     expect(outcomes[3]).toMatchObject({
       executionStatus: 'UNKNOWN',
       points: '9',

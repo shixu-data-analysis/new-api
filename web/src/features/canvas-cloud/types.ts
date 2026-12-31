@@ -2386,17 +2386,44 @@ export interface CanvasAdminOutputRetrievalAttempt {
   nextRetryAt: string | null
 }
 
-export interface CanvasAdminTaskManualResult {
+/** What an administrator can deliver of a task now (TASK-RESULT-RECOVER-001). */
+export interface CanvasAdminResultRecoveryOptions {
+  mediaType: 'IMAGE' | 'VIDEO' | 'AUDIO'
+  /** Each result that can be delivered, with the Provider task that covers it. */
+  targets: Array<{ outputIndex: number; upstreamTaskId: string | null }>
+  /** How a delivery without the Provider's own usage is priced. */
+  pricing: 'HELD_POINTS' | 'BILLED_SECONDS' | 'TOKEN_USAGE'
+  /** A separation not split into tracks yet takes up to this many files; null for any other task. */
+  maxTracks: number | null
+  heldPoints: string
+}
+
+/** What delivering some results would charge, worked out by Cloud. */
+export interface CanvasAdminResultRecoveryCharge {
+  /** Null while the seconds the Provider billed are not given. */
+  calculatedPoints: string | null
+  maxPoints: string
+  releasedOutputIndices: number[]
+  releasedPoints: string
+}
+
+export interface CanvasAdminTaskResultRecovery {
   id: string
-  outputIndex: number
-  upstreamTaskId: string | null
+  method: 'LINK'
   status: 'PENDING' | 'APPLIED' | 'FAILED'
-  resultUrl: string
+  calculatedPoints: string | null
+  chargedPoints: string | null
+  billedSeconds: string | null
   reason: string | null
   failureReasonCode: string | null
   requestedBy: { principalId: string; displayName: string | null }
   createdAt: string
   completedAt: string | null
+  items: Array<{
+    outputIndex: number
+    resultUrl: string | null
+    failureReasonCode: string | null
+  }>
 }
 
 /** An administrator's request to fetch a released result again (OUTPUT-DOWNLOAD-RETRY-001). */
@@ -2465,14 +2492,11 @@ export interface CanvasAdminTaskRecordDetail {
   earlyReleaseAllowed: boolean
   earlyReleaseBlockedReason:
     | 'TASK_NOT_ELIGIBLE'
-    | 'MANUAL_RESULT_PENDING'
+    | 'RESULT_RECOVERY_PENDING'
     | null
-  /** Results an administrator may enter a manual result for, with the Provider task that covers each. */
-  manualResultTargets: Array<{
-    outputIndex: number
-    upstreamTaskId: string | null
-  }>
-  manualResults: CanvasAdminTaskManualResult[]
+  /** Null when no result can be delivered, or while a recovery waits for the executor. */
+  resultRecovery: CanvasAdminResultRecoveryOptions | null
+  resultRecoveries: CanvasAdminTaskResultRecovery[]
   /** Results whose retrieval failed and whose points were released, which an administrator may fetch again. */
   refetchTargets: Array<{
     outputIndex: number

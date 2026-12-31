@@ -54,7 +54,7 @@ export function CallResults({
                     'Unknown error category'
                 )
               : null,
-            outcome.manualResult ? t('Manual result applied') : null,
+            outcome.recovered ? t('Delivered by an administrator') : null,
             billing,
           ].filter(Boolean)
           const retrieval = outcome.retrieval

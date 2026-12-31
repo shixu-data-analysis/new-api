@@ -20,7 +20,7 @@ import { CanvasLocalizedSelectValue } from './CanvasLocalizedSelectValue'
 import { CopyableText } from './CopyableText'
 
 /**
- * Chooses the result of a manual result or a refetch and shows the Provider task that covers it. Says so when the chosen
+ * Chooses the result of a refetch and shows the Provider task that covers it. Says so when the chosen
  * result stopped qualifying, and names the only result of a task with several results.
  */
 export function ResultRequestTargetField(props: {
@@ -33,8 +33,6 @@ export function ResultRequestTargetField(props: {
   lostKey: string
   noneKey: string
   countKey: string
-  /** Key of a hint under a Provider task ID, if any. */
-  upstreamHintKey?: string
 }) {
   const { t } = useTranslation()
   const { target, eligible, valid, lost, upstreamTaskId } = props.state
@@ -109,11 +107,6 @@ export function ResultRequestTargetField(props: {
           ) : (
             <p className='text-sm'>—</p>
           )}
-          {upstreamTaskId && props.upstreamHintKey ? (
-            <p className='text-muted-foreground text-xs'>
-              {t(props.upstreamHintKey)}
-            </p>
-          ) : null}
           {upstreamTaskId ? null : (
             <p className='text-muted-foreground text-xs'>
               {t('This result has no API provider task ID.')}

@@ -42,16 +42,16 @@ import type { CanvasAdminTaskRecordDetail } from '../types'
 // Mirrors the Cloud release reason bound.
 const REASON_MAX_LENGTH = 1000
 
-type EndTaskChoice = 'manual' | 'failed' | 'unsure'
+type EndTaskChoice = 'recover' | 'failed' | 'unsure'
 
 const earlyReleaseBlockedReasons: Record<string, string> = {
   TASK_NOT_ELIGIBLE: 'This task is not eligible for early point release.',
-  MANUAL_RESULT_PENDING:
-    'A manual result is being processed. Points can be released after it finishes.',
+  RESULT_RECOVERY_PENDING:
+    'Results are being recovered. The task can be ended after that finishes.',
 }
 
 /**
- * One action to end a task the provider has not answered for: enter the result address, or release the frozen points as
+ * One action to end a task the provider has not answered for: recover its results, or release the frozen points as
  * a confirmed failure or by timeout. A release takes the task over first, so the system stops querying the provider; no
  * cancellation request is sent to it.
  */
@@ -59,7 +59,7 @@ export function EndTaskDialog(props: {
   task: CanvasAdminTaskRecordDetail
   open: boolean
   onOpenChange: (open: boolean) => void
-  onEnterManualResult: () => void
+  onRecover: () => void
 }) {
   const { t } = useTranslation()
   const queryClient = useQueryClient()
@@ -141,16 +141,12 @@ export function EndTaskDialog(props: {
     unavailable: string | null
   }> = [
     {
-      value: 'manual',
-      label: 'Enter a manual result',
-      description:
-        'For a result file you found at the provider. The executor downloads it, delivers it and charges the frozen points.',
-      unavailable:
-        task.manualResultTargets.length > 0
-          ? null
-          : t(
-              'Not available: only an unknown media result not billed by Tokens can take a manual result, one at a time.'
-            ),
+      value: 'recover',
+      label: 'Recover results',
+      description: 'The provider generated a result: hand it to the customer.',
+      unavailable: task.resultRecovery
+        ? null
+        : t('Not available: no result can be recovered now.'),
     },
     {
       value: 'failed',
@@ -169,7 +165,7 @@ export function EndTaskDialog(props: {
   ]
   const releaseValues = { points: scope.points, count: scope.count }
   let submitLabel = 'End task'
-  if (choice === 'manual') submitLabel = 'Continue'
+  if (choice === 'recover') submitLabel = 'Continue'
   if (releaseChosen) submitLabel = 'Release points'
 
   return (
@@ -304,10 +300,10 @@ export function EndTaskDialog(props: {
             onClick={(event) => {
               event.preventDefault()
               if (choice === null) return
-              if (choice === 'manual') {
+              if (choice === 'recover') {
                 props.onOpenChange(false)
                 reset()
-                props.onEnterManualResult()
+                props.onRecover()
                 return
               }
               setReasonTried(true)

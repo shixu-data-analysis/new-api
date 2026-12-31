@@ -8,10 +8,10 @@ License, or (at your option) any later version.
 */
 import { useEffect, useState } from 'react'
 
-/** The longest reason of a manual result or a refetch; mirrors Cloud MANUAL_RESULT_REASON_MAX_LENGTH. */
+/** The longest reason of a recovery or a refetch; mirrors Cloud RECOVERY_REASON_MAX_LENGTH. */
 export const RESULT_REQUEST_REASON_MAX_LENGTH = 500
 
-/** A result an administrator may request a manual result or a refetch for, with the Provider task that covers it. */
+/** A result an administrator may request a refetch for, with the Provider task that covers it. */
 export interface ResultRequestTarget {
   outputIndex: number
   upstreamTaskId: string | null

@@ -66,7 +66,6 @@ import { retrievalDetail } from '../task-retrieval-detail'
 import { adminTaskStatusLabels } from '../task-status-labels'
 import { shownUpstreamTasks, upstreamTaskFailed } from '../task-upstream-tasks'
 import type {
-  CanvasAdminTaskManualResult,
   CanvasAdminTaskOutputRefetch,
   CanvasAdminTaskPointRecord,
   CanvasAdminTaskRecordDetail,
@@ -82,12 +81,13 @@ import { CanvasTooltip } from './CanvasTooltip'
 import { CopyableText } from './CopyableText'
 import { DetailValue } from './DetailValue'
 import { EndTaskDialog } from './EndTaskDialog'
-import { ManualResultDialog } from './ManualResultDialog'
 import { PreflightDiagnosticDetails } from './PreflightDiagnosticDetails'
 import {
   ProviderCostRevocationDialog,
   ProviderCostSettlementDialog,
 } from './ProviderCostSettlementDialogs'
+import { RecoverResultDialog } from './RecoverResultDialog'
+import { RecoveryRecords } from './RecoveryRecords'
 import { RefetchResultDialog } from './RefetchResultDialog'
 import { TableRowPanel } from './TableRowPanel'
 import { JsonSnapshot, TaskCallHistory } from './TaskCallHistory'
@@ -129,16 +129,6 @@ const outputRefetchStatuses: Record<string, string> = {
   PENDING: 'Waiting for the executor',
   APPLIED: 'Result fetched and stored',
   FAILED: 'Result not fetched',
-}
-const manualResultStatuses: Record<string, string> = {
-  PENDING: 'Waiting for the executor',
-  APPLIED: 'Manual result applied',
-  FAILED: 'Manual result not applied',
-}
-// A manual result fails for an output retrieval reason (errorCategories) or because its result stopped waiting.
-const manualResultFailureReasons: Record<string, string> = {
-  OUTPUT_NOT_AWAITING_RESULT:
-    'The result no longer waited: the provider answered first or the points were released',
 }
 
 function Points({ value }: { value: string | null | undefined }) {
@@ -206,7 +196,7 @@ function DownloadRetries(props: {
   return taskOutputOutcomes(
     task.outputs,
     task.outputRetrievalAttempts,
-    task.manualResults,
+    task.resultRecoveries,
     task.requestBatchPricing
   ).map(({ outputIndex, retrieval, status }) => {
     if (status !== 'DOWNLOAD_RETRYING' || !retrieval) return null
@@ -525,7 +515,7 @@ function ExecutionDetails({ task }: { task: CanvasAdminTaskRecordDetail }) {
           outcomes={taskOutputOutcomes(
             task.outputs,
             task.outputRetrievalAttempts,
-            task.manualResults,
+            task.resultRecoveries,
             task.requestBatchPricing
           )}
           taskSucceeded={task.derivedExecutionStatus === 'SUCCEEDED'}
@@ -812,9 +802,9 @@ function TaskPointRecords({ taskId }: { taskId: string }) {
   )
 }
 
-/** Manual results and refetches an administrator asked for, each with how the executor ended it. */
+/** Refetches an administrator asked for, each with how the executor ended it. */
 function ResultRequestRecords(props: {
-  records: Array<CanvasAdminTaskManualResult | CanvasAdminTaskOutputRefetch>
+  records: CanvasAdminTaskOutputRefetch[]
   statuses: Record<string, string>
   failureReasons: Record<string, string>
   locale: string | undefined
@@ -855,11 +845,6 @@ function ResultRequestRecords(props: {
               </span>
             </p>
           ) : null}
-          {'resultUrl' in record ? (
-            <p className='font-mono text-xs [overflow-wrap:anywhere]'>
-              {record.resultUrl}
-            </p>
-          ) : null}
           {record.reason ? (
             <p className='[overflow-wrap:anywhere]'>{record.reason}</p>
           ) : null}
@@ -879,7 +864,7 @@ function ResultRequestRecords(props: {
 export function AdminTaskRecordDetails({ taskId }: { taskId: string }) {
   const { t, i18n } = useTranslation()
   const [endTaskOpen, setEndTaskOpen] = useState(false)
-  const [manualResultOpen, setManualResultOpen] = useState(false)
+  const [recoverOpen, setRecoverOpen] = useState(false)
   const [refetchOpen, setRefetchOpen] = useState(false)
   const language = i18n.resolvedLanguage || i18n.language
   const locale = toIntlLocale(language)
@@ -887,10 +872,10 @@ export function AdminTaskRecordDetails({ taskId }: { taskId: string }) {
     queryKey: ['canvas-cloud', 'task-record', taskId],
     queryFn: ({ signal }) => getCanvasAdminTaskRecord(taskId, signal),
     retry: false,
-    // The executor applies a manual result or a refetch after it is submitted; refresh until each one has ended.
+    // The executor applies a recovery or a refetch after it is submitted; refresh until each one has ended.
     refetchInterval: (current) =>
       [
-        ...(current.state.data?.manualResults ?? []),
+        ...(current.state.data?.resultRecoveries ?? []),
         ...(current.state.data?.outputRefetches ?? []),
       ].some((request) => request.status === 'PENDING')
         ? 5_000
@@ -918,14 +903,14 @@ export function AdminTaskRecordDetails({ taskId }: { taskId: string }) {
     tick()
     return () => window.clearInterval(timer)
   }, [releaseDeadlineAt])
-  // A record section opens when it first appears, also while the drawer stays open: after submitting a manual result
+  // A record section opens when it first appears, also while the drawer stays open: after submitting a recovery
   // or a refetch, the administrator watches it change from processing to its outcome. Sections open otherwise stay as
   // the administrator left them.
   const [openSections, setOpenSections] = useState<string[] | null>(null)
   const [recordSections, setRecordSections] = useState<string[]>([])
   if (query.data) {
     const current = [
-      ...(query.data.manualResults.length > 0 ? ['manual-results'] : []),
+      ...(query.data.resultRecoveries.length > 0 ? ['recoveries'] : []),
       ...(query.data.outputRefetches.length > 0 ? ['output-refetches'] : []),
     ]
     const added = current.filter((section) => !recordSections.includes(section))
@@ -1329,15 +1314,14 @@ export function AdminTaskRecordDetails({ taskId }: { taskId: string }) {
               <ExecutionDetails task={task} />
             </AccordionContent>
           </AccordionItem>
-          {task.manualResults.length > 0 ? (
-            <AccordionItem value='manual-results'>
-              <AccordionTrigger>{t('Manual result records')}</AccordionTrigger>
+          {task.resultRecoveries.length > 0 ? (
+            <AccordionItem value='recoveries'>
+              <AccordionTrigger>{t('Recovery records')}</AccordionTrigger>
               <AccordionContent>
-                <ResultRequestRecords
-                  records={task.manualResults}
-                  statuses={manualResultStatuses}
-                  failureReasons={manualResultFailureReasons}
+                <RecoveryRecords
+                  recoveries={task.resultRecoveries}
                   locale={locale}
+                  formatTime={(value) => formatTime(locale, value)}
                 />
               </AccordionContent>
             </AccordionItem>
@@ -1363,8 +1347,19 @@ export function AdminTaskRecordDetails({ taskId }: { taskId: string }) {
           </AccordionItem>
         </Accordion>
       </div>
-      {endable.count > 0 || task.refetchTargets.length > 0 ? (
+      {task.resultRecovery ||
+      endable.count > 0 ||
+      task.refetchTargets.length > 0 ? (
         <SheetFooter className={sideDrawerFooterClassName()}>
+          {task.resultRecovery ? (
+            <Button
+              type='button'
+              variant='outline'
+              onClick={() => setRecoverOpen(true)}
+            >
+              {t('Recover results')}
+            </Button>
+          ) : null}
           {task.refetchTargets.length > 0 ? (
             <Button
               type='button'
@@ -1389,12 +1384,12 @@ export function AdminTaskRecordDetails({ taskId }: { taskId: string }) {
         task={task}
         open={endTaskOpen}
         onOpenChange={setEndTaskOpen}
-        onEnterManualResult={() => setManualResultOpen(true)}
+        onRecover={() => setRecoverOpen(true)}
       />
-      <ManualResultDialog
+      <RecoverResultDialog
         task={task}
-        open={manualResultOpen}
-        onOpenChange={setManualResultOpen}
+        open={recoverOpen}
+        onOpenChange={setRecoverOpen}
       />
       <RefetchResultDialog
         task={task}

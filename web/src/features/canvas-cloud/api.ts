@@ -75,6 +75,7 @@ import type {
   CanvasAdminTaskLog,
   CanvasAdminTaskLogQuery,
   CanvasAdminTaskInputAsset,
+  CanvasAdminResultRecoveryCharge,
   CanvasAdminTaskRecordDetail,
   CanvasTaskLogOptions,
   CanvasAdminTaskPointRecord,
@@ -769,16 +770,40 @@ export async function getCanvasTaskPointLedger(
   ).data
 }
 
-export async function requestCanvasTaskManualResult(
+/** TASK-RESULT-RECOVER-001: what delivering these results would charge; nothing is changed. */
+export async function getCanvasTaskRecoveryCharge(
   taskId: string,
-  outputIndex: number,
-  input: { url: string; reason?: string },
-  requestKey = idempotencyKey('web-task-manual-result')
+  input: { outputIndices: number[]; billedSeconds?: string },
+  signal?: AbortSignal
+): Promise<CanvasAdminResultRecoveryCharge> {
+  return (
+    await api.get<CanvasAdminResultRecoveryCharge>(
+      `${webBase}/admin/tasks/${encodeURIComponent(taskId)}/result-recovery-charge`,
+      {
+        params: { ...input, outputIndices: input.outputIndices.join(',') },
+        signal,
+        skipErrorHandler: true,
+      }
+    )
+  ).data
+}
+
+/** Asks the executor to deliver results from their links and settle them for `points`, all of them or none. */
+export async function requestCanvasTaskResultRecovery(
+  taskId: string,
+  input: {
+    items: Array<{ outputIndex: number; url: string }>
+    billedSeconds?: string
+    calculatedPoints: string | null
+    points: string
+    reason?: string
+  },
+  requestKey = idempotencyKey('web-task-result-recovery')
 ): Promise<CanvasAdminTaskRecordDetail> {
   return (
     await api.post<CanvasAdminTaskRecordDetail>(
-      `${webBase}/admin/tasks/${encodeURIComponent(taskId)}/outputs/${outputIndex}/manual-result`,
-      { ...input, confirmed: true },
+      `${webBase}/admin/tasks/${encodeURIComponent(taskId)}/result-recoveries`,
+      { method: 'LINK', ...input, confirmed: true },
       {
         headers: { 'Idempotency-Key': requestKey },
         skipErrorHandler: true,

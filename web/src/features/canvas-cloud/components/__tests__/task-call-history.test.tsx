@@ -485,7 +485,7 @@ describe('TaskCallHistory', () => {
       errorCode: null,
       points: '9',
       wholeRequest: false,
-      manualResult: false,
+      recovered: false,
       retrieval: null,
       ...overrides,
     })
@@ -508,7 +508,7 @@ describe('TaskCallHistory', () => {
           nextRetryAt: null,
         },
       }),
-      outcome({ outputIndex: 2, manualResult: true }),
+      outcome({ outputIndex: 2, recovered: true }),
       outcome({
         outputIndex: 3,
         executionStatus: 'CONFIRMED_FAILED',
@@ -532,7 +532,9 @@ describe('TaskCallHistory', () => {
     expect(rows[1]).toHaveTextContent(
       /Result download failures: 1, last at .+: Connection timed out; then succeeded/
     )
-    expect(rows[2]).toHaveTextContent('Succeeded · Applied · Settled 9 points')
+    expect(rows[2]).toHaveTextContent(
+      'Succeeded · Delivered by an administrator · Settled 9 points'
+    )
     expect(rows[3]).toHaveTextContent(
       'Billed per whole request, no points of its own'
     )
@@ -550,7 +552,7 @@ describe('TaskCallHistory', () => {
       errorCode: 'PROVIDER_OUTPUT_DOWNLOAD_FAILED',
       points: '9',
       wholeRequest: false,
-      manualResult: false,
+      recovered: false,
       retrieval: {
         step: 'DOWNLOAD',
         failures: 5,
@@ -661,7 +663,7 @@ describe('TaskCallHistory', () => {
       errorCode,
       points: '9',
       wholeRequest: false,
-      manualResult: false,
+      recovered: false,
       retrieval: null,
     })
     mountDetails(call, [
@@ -699,7 +701,7 @@ describe('TaskCallHistory', () => {
           errorCode: 'PROVIDER_OUTPUT_MISSING',
           points: '9',
           wholeRequest: false,
-          manualResult: false,
+          recovered: false,
           retrieval: null,
         },
       ],

@@ -127,8 +127,8 @@ const task = {
 
 const taskDetail = {
   ...task,
-  manualResultTargets: [],
-  manualResults: [],
+  resultRecovery: null,
+  resultRecoveries: [],
   refetchTargets: [],
   outputRefetches: [],
   outputRetrievalAttempts: [],
