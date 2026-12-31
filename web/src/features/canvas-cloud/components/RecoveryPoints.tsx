@@ -14,13 +14,15 @@ import { Textarea } from '@/components/ui/textarea'
 import { toIntlLocale } from '@/i18n/languages'
 
 import { formatExactPointQuantity } from '../number-format'
-import { RESULT_REQUEST_REASON_MAX_LENGTH } from '../result-request-target'
+import { RECOVERY_REASON_MAX_LENGTH } from '../result-recovery'
 import type { CanvasAdminResultRecoveryCharge } from '../types'
 
 /** What the customer pays for the delivered results: Cloud's calculation, which the administrator may change with a reason. */
 export function RecoveryPoints(props: {
   /** What the task holds for all results that can be delivered. */
   heldPoints: string
+  /** The points of every chosen result were released: nothing is deducted, and nothing can be entered. */
+  free: boolean
   /** The administrator reads the billed seconds at the provider and enters them. */
   asksSeconds: boolean
   /** Null while Cloud works the points out. */
@@ -82,6 +84,29 @@ export function RecoveryPoints(props: {
         >
           {t('Retry')}
         </Button>
+      </div>
+    )
+  }
+  const releasesOthers =
+    charge && charge.releasedOutputIndices.length > 0 ? (
+      <p className='text-muted-foreground text-xs'>
+        {t(
+          '{{count}} other results are not delivered; their points are released',
+          {
+            count: charge.releasedOutputIndices.length,
+          }
+        )}
+      </p>
+    ) : null
+  if (props.free) {
+    return (
+      <div className='space-y-3 border-t pt-4'>
+        <p className='text-sm'>
+          {t(
+            'Delivered free of charge. The canvas does not update by itself: tell the customer to download the result from the task records.'
+          )}
+        </p>
+        {releasesOthers}
       </div>
     )
   }
@@ -148,16 +173,7 @@ export function RecoveryPoints(props: {
           ) : null}
         </div>
       </div>
-      {charge && charge.releasedOutputIndices.length > 0 ? (
-        <p className='text-muted-foreground text-xs'>
-          {t(
-            '{{count}} other results are not delivered; their points are released',
-            {
-              count: charge.releasedOutputIndices.length,
-            }
-          )}
-        </p>
-      ) : null}
+      {releasesOthers}
       {props.changed ? (
         <div className='space-y-1'>
           <label htmlFor='recovery-reason' className='text-sm font-medium'>
@@ -166,7 +182,7 @@ export function RecoveryPoints(props: {
           <Textarea
             id='recovery-reason'
             value={props.reason}
-            maxLength={RESULT_REQUEST_REASON_MAX_LENGTH}
+            maxLength={RECOVERY_REASON_MAX_LENGTH}
             onChange={(event) => props.onReasonChange(event.target.value)}
           />
         </div>

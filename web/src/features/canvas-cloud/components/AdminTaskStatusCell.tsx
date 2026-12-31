@@ -44,20 +44,20 @@ function useStatusNote(task: StatusTask): string | null {
     toIntlLocale(i18n.resolvedLanguage || i18n.language)
   )
   const deducted = BigInt(task.settledPoints ?? 0)
-  const undelivered = task.outputSummaries
-    .filter(
-      (output) =>
-        output.executionStatus !== 'SUCCEEDED' &&
-        output.billingStatus.startsWith('RELEASED')
-    )
+  // A result can succeed after its points were released: an administrator delivered it free of charge.
+  const released = task.outputSummaries
+    .filter((output) => output.billingStatus.startsWith('RELEASED'))
     .reduce((sum, output) => sum + BigInt(output.quotedPoints), 0n)
   let points = t('Deducted {{points}} points', {
     points: number.format(deducted),
   })
-  if (undelivered > 0n) {
+  if (status === 'SUCCEEDED' && deducted === 0n && released > 0n) {
+    return t('Delivered free, points released')
+  }
+  if (released > 0n) {
     points = t('Deducted {{deducted}}, released {{released}}', {
       deducted: number.format(deducted),
-      released: number.format(undelivered),
+      released: number.format(released),
     })
   }
   if (status === 'SUCCEEDED') return points

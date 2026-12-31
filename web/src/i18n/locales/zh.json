@@ -9628,7 +9628,6 @@
     "{{provider}} / {{channel}}: <status>{{status}}</status> ({{count}} tasks)": "{{provider}}／{{channel}}：<status>{{status}}</status>（{{count}} 个任务）",
     "Received an unrecognized provider status": "收到未识别的服务商状态",
     "Waiting to retry after a platform error": "平台异常，等待重试",
-    "Choose a result": "选择结果",
     "A price is scheduled. Cancel the schedule first.": "有待生效价格，请先取消预约。",
     "The provider cost has a scheduled version. Cancel the schedule first.": "服务商成本有待生效版本，请先取消预约。",
     "A limited-price special is in progress. Wait until it ends or cancel it before changing prices.": "有进行中的限时特价，请等活动结束或取消活动后再改价。",
@@ -11599,17 +11598,8 @@
     "Wait at least as long as the execution deadline": "不能短于最长处理时间",
     "Enter HTTP statuses from 400 to 599, separated by commas": "填写 400 到 599 之间的 HTTP 状态码，用逗号分隔",
     "Fetch result again": "重新取回结果",
-    "Fetch again": "重新取回",
-    "Refetch records": "重新取回记录",
     "Result fetched and stored": "已取回",
     "Result not fetched": "未取回",
-    "Refetch requested. The executor fetches the result shortly.": "已提交，稍后自动取回结果。",
-    "Unable to request the refetch": "提交失败，请重试。",
-    "The executor asks the API provider once for this result by its task ID. If the provider returns the file, it is stored and the customer can download it from the task records. The result stays failed and no points are deducted. If not, the reason is shown in the refetch records.": "系统按服务商任务编号向服务商查询一次该结果。服务商返回文件时，系统保存文件，客户可在任务记录中下载。该结果仍为失败，不扣积分。取回失败时，原因显示在重新取回记录中。",
-    "Result {{position}} can no longer be fetched again. Choose a result.": "结果 {{position}} 已不能重新取回，请重新选择结果。",
-    "No result of this task can be fetched again now.": "该任务目前没有可重新取回的结果。",
-    "{{count}} results of this task can be fetched again. Request one at a time.": "有 {{count}} 个结果可以重新取回，一次取一个。",
-    "Describe why the result is fetched again. Do not include secrets.": "说明重新取回的原因，不要填写密钥。",
     "The API provider could not be asked": "查询服务商失败",
     "The API provider has no result for this task now": "服务商暂时没有该任务的结果",
     "The API provider reports that the task failed": "服务商报告该任务失败",
@@ -11801,6 +11791,9 @@
     "Add more files": "继续添加",
     "The result {{name}} is": "{{name}} 对应的结果",
     "Uploading file {{current}} of {{total}}…": "正在上传第 {{current}}/{{total}} 个文件…",
-    "Uploaded file: {{name}}": "上传文件：{{name}}"
+    "Uploaded file: {{name}}": "上传文件：{{name}}",
+    "Free delivery": "免费交付",
+    "Delivered free, points released": "免费交付，积分已释放",
+    "Delivered free of charge. The canvas does not update by itself: tell the customer to download the result from the task records.": "免费交付。画布不会自动更新，请通知客户到任务记录下载。"
   }
 }

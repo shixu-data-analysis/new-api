@@ -11,6 +11,7 @@ import { useTranslation } from 'react-i18next'
 import { cn } from '@/lib/utils'
 
 import { formatExactPointQuantity } from '../number-format'
+import { recoveryFailureReasons } from '../result-recovery'
 import { taskErrorCategoryLabels } from '../task-error-categories'
 import type { CanvasAdminTaskResultRecovery } from '../types'
 
@@ -18,11 +19,6 @@ const statusLabels: Record<CanvasAdminTaskResultRecovery['status'], string> = {
   PENDING: 'Waiting for the executor',
   APPLIED: 'Results delivered',
   FAILED: 'Results not delivered',
-}
-// A recovery fails for an output retrieval reason (errorCategories) or because a result stopped waiting.
-const failureReasons: Record<string, string> = {
-  OUTPUT_NOT_AWAITING_RESULT:
-    'The result no longer waited: the provider answered first or the points were released',
 }
 
 /** What administrators asked to deliver, each request with its points and how the executor ended it. */
@@ -36,7 +32,7 @@ export function RecoveryRecords(props: {
     t('Result {{position}}', { position: outputIndex + 1 })
   const failure = (code: string) =>
     t(
-      failureReasons[code] ??
+      recoveryFailureReasons[code] ??
         taskErrorCategoryLabels[code] ??
         'Unknown error category'
     )
@@ -48,6 +44,7 @@ export function RecoveryRecords(props: {
     if (recovery.chargedPoints === null || recovery.status === 'FAILED') {
       return null
     }
+    if (recovery.free) return t('Free delivery')
     const values = {
       points: formatExactPointQuantity(recovery.chargedPoints, props.locale),
     }

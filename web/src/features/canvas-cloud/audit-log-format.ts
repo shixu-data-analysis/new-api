@@ -39,7 +39,7 @@ import {
   formatBusinessPercentFromRate,
   formatExactPointQuantity,
 } from './number-format'
-import { outputRefetchFailureReasons } from './output-refetch'
+import { recoveryFailureReasons } from './result-recovery'
 import { connectionCheckReason } from './runtime-connection-check'
 import { billingLabels, executionLabels } from './task-status-labels'
 import type { CanvasAuditEventPage, CanvasAuditResolvedNames } from './types'
@@ -1740,17 +1740,14 @@ const REASON_VALUE_KEYS: Record<string, string> = {
   RESTORED_DEFAULT: 'Restore default',
   BILLING_UNIT_CHANGED: 'Billing unit changed',
   ADMIN_CONFIRMED_UPSTREAM_FAILED: 'Provider failure confirmed',
-  // Why a recovery (or a manual result before it) delivered nothing: an output retrieval reason, or its result stopped waiting.
-  OUTPUT_NOT_AWAITING_RESULT:
-    'The result no longer waited: the provider answered first or the points were released',
+  // Why a recovery (or a manual result or a refetch before it) delivered nothing: an output retrieval reason or its own.
   PROVIDER_OUTPUT_TOO_LARGE: 'Result file too large',
   PROVIDER_OUTPUT_LOCATION_REJECTED: 'Result address rejected',
   PROVIDER_OUTPUT_DOWNLOAD_FAILED: 'Result download failed',
   PROVIDER_OUTPUT_UNSUPPORTED_MEDIA: 'Result is not usable media',
   PROVIDER_OUTPUT_INVALID: 'Result file invalid',
   OUTPUT_STORAGE_FAILED: 'Result storage failed',
-  // Why a refetch failed: a query reason, or an output retrieval reason above.
-  ...outputRefetchFailureReasons,
+  ...recoveryFailureReasons,
 }
 
 export function auditReasonRow(

@@ -6,7 +6,6 @@ it under the terms of the GNU Affero General Public License as
 published by the Free Software Foundation, either version 3 of the
 License, or (at your option) any later version.
 */
-import { outputRefetchFailureReasons } from './output-refetch'
 import { taskErrorCategoryLabels } from './task-error-categories'
 import type {
   CanvasAdminResultRecoveryOptions,
@@ -15,6 +14,9 @@ import type {
 
 /** The longest result link; mirrors Cloud RECOVERY_URL_MAX_LENGTH. */
 export const RECOVERY_URL_MAX_LENGTH = 2048
+
+/** The longest reason of a changed charge; mirrors Cloud RECOVERY_REASON_MAX_LENGTH. */
+export const RECOVERY_REASON_MAX_LENGTH = 500
 
 /** The largest result file; mirrors Cloud RECOVERY_UPLOAD_MAX_BYTES. */
 export const RECOVERY_UPLOAD_MAX_BYTES = 512 * 1024 * 1024
@@ -79,7 +81,21 @@ export function isStillGenerating(item: QueryItem): boolean {
   return item.failureReasonCode === 'PROVIDER_RESULT_NOT_READY'
 }
 
-const queryFailureReasons: Record<string, string> = {
+/**
+ * Translation keys of why a recovery, or an output refetch before it, got nothing for a result, besides a download or
+ * storage failure, which keeps the output retrieval reason of taskErrorCategoryLabels. PROVIDER_OUTPUT_MISSING is also
+ * a result error code; here it means the provider's answer named no file for the result.
+ */
+export const recoveryFailureReasons: Record<string, string> = {
+  OUTPUT_NOT_AWAITING_RESULT:
+    'The result no longer waited: the provider answered first or the points were released',
+  PROVIDER_QUERY_FAILED: 'The API provider could not be asked',
+  PROVIDER_RESULT_NOT_READY: 'The API provider has no result for this task now',
+  PROVIDER_REPORTED_FAILURE: 'The API provider reports that the task failed',
+  PROVIDER_OUTPUT_MISSING: 'The API provider returned no file for this result',
+  UPSTREAM_TASK_MISSING: 'This result has no API provider task ID.',
+  REFETCH_PREPARATION_FAILED:
+    "The query could not be made from the task's frozen settings or inputs, for example its input files expired",
   PROVIDER_OUTPUT_TOO_MANY_TRACKS:
     'The provider returned more tracks than this model allows',
 }
@@ -94,8 +110,7 @@ export function recoveryQueryProblem(item: QueryItem): string | null {
     return 'Still generating. The system keeps checking.'
   }
   return (
-    queryFailureReasons[code] ??
-    outputRefetchFailureReasons[code] ??
+    recoveryFailureReasons[code] ??
     taskErrorCategoryLabels[code] ??
     'Unknown error category'
   )

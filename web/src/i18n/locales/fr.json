@@ -9629,7 +9629,6 @@
     "{{provider}} / {{channel}}: <status>{{status}}</status> ({{count}} tasks)": "{{provider}} / {{channel}} : <status>{{status}}</status> ({{count}} tâches)",
     "Received an unrecognized provider status": "Statut du fournisseur non reconnu reçu",
     "Waiting to retry after a platform error": "En attente d’un nouvel essai après une erreur de la plateforme",
-    "Choose a result": "Choisir un résultat",
     "A price is scheduled. Cancel the schedule first.": "Un prix est programmé. Annulez d’abord la programmation.",
     "The provider cost has a scheduled version. Cancel the schedule first.": "Le coût fournisseur a une version programmée. Annulez d’abord la programmation.",
     "A limited-price special is in progress. Wait until it ends or cancel it before changing prices.": "Une offre à prix limité est en cours. Attendez sa fin ou annulez-la avant de modifier les prix.",
@@ -11599,17 +11598,8 @@
     "Wait at least as long as the execution deadline": "Ne doit pas être inférieure à la durée maximale de traitement",
     "Enter HTTP statuses from 400 to 599, separated by commas": "Saisissez des statuts HTTP de 400 à 599, séparés par des virgules",
     "Fetch result again": "Récupérer à nouveau le résultat",
-    "Fetch again": "Récupérer à nouveau",
-    "Refetch records": "Historique des récupérations",
     "Result fetched and stored": "Récupéré",
     "Result not fetched": "Non récupéré",
-    "Refetch requested. The executor fetches the result shortly.": "Demande envoyée. Le résultat sera récupéré sous peu.",
-    "Unable to request the refetch": "Échec de l'envoi. Réessayez.",
-    "The executor asks the API provider once for this result by its task ID. If the provider returns the file, it is stored and the customer can download it from the task records. The result stays failed and no points are deducted. If not, the reason is shown in the refetch records.": "Le système interroge une fois le fournisseur d’API pour ce résultat, avec l’identifiant de sa tâche. Si le fournisseur renvoie le fichier, il est enregistré et le client peut le télécharger depuis l’historique des tâches. Le résultat reste en échec et aucun point n’est débité. En cas d’échec, la raison s’affiche dans l’historique des récupérations.",
-    "Result {{position}} can no longer be fetched again. Choose a result.": "Le résultat {{position}} ne peut plus être récupéré. Choisissez un autre résultat.",
-    "No result of this task can be fetched again now.": "Aucun résultat de cette tâche ne peut être récupéré pour l’instant.",
-    "{{count}} results of this task can be fetched again. Request one at a time.": "{{count}} résultats peuvent être récupérés, un à la fois.",
-    "Describe why the result is fetched again. Do not include secrets.": "Raison de la récupération. N’incluez aucun secret.",
     "The API provider could not be asked": "Échec de l’interrogation du fournisseur d’API",
     "The API provider has no result for this task now": "Le fournisseur d’API n’a pas encore de résultat pour cette tâche",
     "The API provider reports that the task failed": "Le fournisseur d’API signale l’échec de la tâche",
@@ -11801,6 +11791,9 @@
     "Add more files": "Ajouter d'autres fichiers",
     "The result {{name}} is": "Résultat correspondant à {{name}}",
     "Uploading file {{current}} of {{total}}…": "Envoi du fichier {{current}} sur {{total}}…",
-    "Uploaded file: {{name}}": "Fichier envoyé : {{name}}"
+    "Uploaded file: {{name}}": "Fichier envoyé : {{name}}",
+    "Free delivery": "Livraison gratuite",
+    "Delivered free, points released": "Livré gratuitement, points libérés",
+    "Delivered free of charge. The canvas does not update by itself: tell the customer to download the result from the task records.": "Livraison gratuite. Le canevas ne se met pas à jour automatiquement : demandez au client de télécharger le résultat depuis l'historique des tâches."
   }
 }

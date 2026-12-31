@@ -130,8 +130,6 @@ const taskDetail = {
   resultRecovery: null,
   resultRecoveryQuery: null,
   resultRecoveries: [],
-  refetchTargets: [],
-  outputRefetches: [],
   outputRetrievalAttempts: [],
   quotedPoints: '20',
   deductedPoints: '12',
@@ -702,7 +700,7 @@ describe('Canvas administrator task records', () => {
     apiMocks.getCanvasAdminTaskLogs.mockResolvedValue({
       page: 1,
       pageSize: 20,
-      total: 3,
+      total: 5,
       items: [
         {
           ...task,
@@ -732,6 +730,23 @@ describe('Canvas administrator task records', () => {
         },
         {
           ...task,
+          id: '85000000-0000-7000-8000-000000000103',
+          derivedExecutionStatus: 'SUCCEEDED',
+          settledPoints: '0',
+          outputSummaries: [result(0, 'SUCCEEDED', 'RELEASED_TIMEOUT', '10')],
+        },
+        {
+          ...task,
+          id: '85000000-0000-7000-8000-000000000104',
+          derivedExecutionStatus: 'SUCCEEDED',
+          settledPoints: '10',
+          outputSummaries: [
+            result(0, 'SUCCEEDED', 'SETTLED', '10'),
+            result(1, 'SUCCEEDED', 'RELEASED_FAILED', '10'),
+          ],
+        },
+        {
+          ...task,
           id: '85000000-0000-7000-8000-000000000102',
           derivedExecutionStatus: 'GENERATING',
           settledPoints: null,
@@ -746,6 +761,9 @@ describe('Canvas administrator task records', () => {
       )
     ).toBeVisible()
     expect(screen.getAllByText('Points released')).toHaveLength(1)
+    // Delivered by an administrator after the points were released.
+    expect(screen.getByText('Delivered free, points released')).toBeVisible()
+    expect(screen.getByText('Deducted 10, released 10')).toBeVisible()
     expect(screen.getByText('Generating').parentElement).toHaveTextContent(
       /^Generating$/
     )

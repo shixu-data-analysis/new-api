@@ -55,7 +55,6 @@ import {
   tokenCategoryLabelKey,
 } from '../lib/token-rate-summary'
 import { formatExactRmbReference } from '../number-format'
-import { outputRefetchFailureReasons } from '../output-refetch'
 import { formatElapsed, taskElapsed } from '../task-elapsed'
 import { taskErrorCategoryLabels } from '../task-error-categories'
 import {
@@ -66,7 +65,6 @@ import { retrievalDetail } from '../task-retrieval-detail'
 import { adminTaskStatusLabels } from '../task-status-labels'
 import { shownUpstreamTasks, upstreamTaskFailed } from '../task-upstream-tasks'
 import type {
-  CanvasAdminTaskOutputRefetch,
   CanvasAdminTaskPointRecord,
   CanvasAdminTaskRecordDetail,
   CanvasAdminTaskStatus,
@@ -88,7 +86,6 @@ import {
 } from './ProviderCostSettlementDialogs'
 import { RecoverResultDialog } from './RecoverResultDialog'
 import { RecoveryRecords } from './RecoveryRecords'
-import { RefetchResultDialog } from './RefetchResultDialog'
 import { TableRowPanel } from './TableRowPanel'
 import { JsonSnapshot, TaskCallHistory } from './TaskCallHistory'
 
@@ -125,12 +122,6 @@ const lotTypes: Record<string, string> = {
   BONUS: 'Bonus points',
   GRACE_BONUS: 'Grace bonus points',
 }
-const outputRefetchStatuses: Record<string, string> = {
-  PENDING: 'Waiting for the executor',
-  APPLIED: 'Result fetched and stored',
-  FAILED: 'Result not fetched',
-}
-
 function Points({ value }: { value: string | null | undefined }) {
   const { i18n } = useTranslation()
   return value === null || value === undefined ? (
@@ -802,86 +793,25 @@ function TaskPointRecords({ taskId }: { taskId: string }) {
   )
 }
 
-/** Refetches an administrator asked for, each with how the executor ended it. */
-function ResultRequestRecords(props: {
-  records: CanvasAdminTaskOutputRefetch[]
-  statuses: Record<string, string>
-  failureReasons: Record<string, string>
-  locale: string | undefined
-}) {
-  const { t } = useTranslation()
-  return (
-    <ul className='divide-y text-sm'>
-      {props.records.map((record) => (
-        <li key={record.id} className='space-y-1 py-3 first:pt-0'>
-          <div className='flex flex-wrap items-center justify-between gap-2'>
-            <span className='font-medium'>
-              {t('Result {{position}}', { position: record.outputIndex + 1 })}
-            </span>
-            <span
-              className={
-                record.status === 'FAILED'
-                  ? 'text-destructive'
-                  : 'text-muted-foreground'
-              }
-            >
-              {t(props.statuses[record.status] ?? 'Unknown')}
-            </span>
-          </div>
-          {record.status === 'FAILED' && record.failureReasonCode ? (
-            <p className='text-destructive'>
-              {t(
-                props.failureReasons[record.failureReasonCode] ??
-                  taskErrorCategoryLabels[record.failureReasonCode] ??
-                  'Unknown error category'
-              )}
-            </p>
-          ) : null}
-          {record.upstreamTaskId ? (
-            <p className='text-muted-foreground text-xs'>
-              {t('Upstream task ID')}{' '}
-              <span className='font-mono [overflow-wrap:anywhere]'>
-                {record.upstreamTaskId}
-              </span>
-            </p>
-          ) : null}
-          {record.reason ? (
-            <p className='[overflow-wrap:anywhere]'>{record.reason}</p>
-          ) : null}
-          <p className='text-muted-foreground text-xs'>
-            {t('Submitted by {{name}} at {{time}}', {
-              name:
-                record.requestedBy.displayName ?? t('Unknown administrator'),
-              time: formatTime(props.locale, record.createdAt),
-            })}
-          </p>
-        </li>
-      ))}
-    </ul>
-  )
-}
-
 export function AdminTaskRecordDetails({ taskId }: { taskId: string }) {
   const { t, i18n } = useTranslation()
   const [endTaskOpen, setEndTaskOpen] = useState(false)
   const [recoverOpen, setRecoverOpen] = useState(false)
-  const [refetchOpen, setRefetchOpen] = useState(false)
   const language = i18n.resolvedLanguage || i18n.language
   const locale = toIntlLocale(language)
   const query = useQuery({
     queryKey: ['canvas-cloud', 'task-record', taskId],
     queryFn: ({ signal }) => getCanvasAdminTaskRecord(taskId, signal),
     retry: false,
-    // The executor applies a recovery or a refetch after it is submitted; refresh until each one has ended. A query is
+    // The executor applies a recovery after it is submitted; refresh until it has ended. A query is
     // waited for in the open dialog, so it is watched more closely.
     refetchInterval: (current) => {
       if (current.state.data?.resultRecoveryQuery?.status === 'PENDING') {
         return 2_000
       }
-      return [
-        ...(current.state.data?.resultRecoveries ?? []),
-        ...(current.state.data?.outputRefetches ?? []),
-      ].some((request) => request.status === 'PENDING')
+      return current.state.data?.resultRecoveries.some(
+        (request) => request.status === 'PENDING'
+      )
         ? 5_000
         : false
     },
@@ -908,16 +838,13 @@ export function AdminTaskRecordDetails({ taskId }: { taskId: string }) {
     tick()
     return () => window.clearInterval(timer)
   }, [releaseDeadlineAt])
-  // A record section opens when it first appears, also while the drawer stays open: after submitting a recovery
-  // or a refetch, the administrator watches it change from processing to its outcome. Sections open otherwise stay as
-  // the administrator left them.
+  // The recovery records open when they first appear, also while the drawer stays open: after submitting a recovery, the
+  // administrator watches it change from processing to its outcome. Sections open otherwise stay as the administrator
+  // left them.
   const [openSections, setOpenSections] = useState<string[] | null>(null)
   const [recordSections, setRecordSections] = useState<string[]>([])
   if (query.data) {
-    const current = [
-      ...(query.data.resultRecoveries.length > 0 ? ['recoveries'] : []),
-      ...(query.data.outputRefetches.length > 0 ? ['output-refetches'] : []),
-    ]
+    const current = query.data.resultRecoveries.length > 0 ? ['recoveries'] : []
     const added = current.filter((section) => !recordSections.includes(section))
     if (openSections === null || added.length > 0) {
       setRecordSections(current)
@@ -1331,19 +1258,6 @@ export function AdminTaskRecordDetails({ taskId }: { taskId: string }) {
               </AccordionContent>
             </AccordionItem>
           ) : null}
-          {task.outputRefetches.length > 0 ? (
-            <AccordionItem value='output-refetches'>
-              <AccordionTrigger>{t('Refetch records')}</AccordionTrigger>
-              <AccordionContent>
-                <ResultRequestRecords
-                  records={task.outputRefetches}
-                  statuses={outputRefetchStatuses}
-                  failureReasons={outputRefetchFailureReasons}
-                  locale={locale}
-                />
-              </AccordionContent>
-            </AccordionItem>
-          ) : null}
           <AccordionItem value='point-records'>
             <AccordionTrigger>{t('Point records')}</AccordionTrigger>
             <AccordionContent>
@@ -1352,9 +1266,7 @@ export function AdminTaskRecordDetails({ taskId }: { taskId: string }) {
           </AccordionItem>
         </Accordion>
       </div>
-      {task.resultRecovery ||
-      endable.count > 0 ||
-      task.refetchTargets.length > 0 ? (
+      {task.resultRecovery || endable.count > 0 ? (
         <SheetFooter className={sideDrawerFooterClassName()}>
           {task.resultRecovery ? (
             <Button
@@ -1363,15 +1275,6 @@ export function AdminTaskRecordDetails({ taskId }: { taskId: string }) {
               onClick={() => setRecoverOpen(true)}
             >
               {t('Recover results')}
-            </Button>
-          ) : null}
-          {task.refetchTargets.length > 0 ? (
-            <Button
-              type='button'
-              variant='outline'
-              onClick={() => setRefetchOpen(true)}
-            >
-              {t('Fetch result again')}
             </Button>
           ) : null}
           {endable.count > 0 ? (
@@ -1395,11 +1298,6 @@ export function AdminTaskRecordDetails({ taskId }: { taskId: string }) {
         task={task}
         open={recoverOpen}
         onOpenChange={setRecoverOpen}
-      />
-      <RefetchResultDialog
-        task={task}
-        open={refetchOpen}
-        onOpenChange={setRefetchOpen}
       />
     </>
   )

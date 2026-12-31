@@ -2389,8 +2389,12 @@ export interface CanvasAdminOutputRetrievalAttempt {
 /** What an administrator can deliver of a task now (TASK-RESULT-RECOVER-001). */
 export interface CanvasAdminResultRecoveryOptions {
   mediaType: 'IMAGE' | 'VIDEO' | 'AUDIO'
-  /** Each result that can be delivered, with the Provider task that covers it. */
-  targets: Array<{ outputIndex: number; upstreamTaskId: string | null }>
+  /** Each result that can be delivered, with the Provider task that covers it. One whose points were released is free. */
+  targets: Array<{
+    outputIndex: number
+    upstreamTaskId: string | null
+    released: boolean
+  }>
   /** How a delivery without the Provider's own usage is priced. */
   pricing: 'HELD_POINTS' | 'BILLED_SECONDS' | 'TOKEN_USAGE'
   /** A separation not split into tracks yet takes up to this many files; null for any other task. */
@@ -2439,6 +2443,8 @@ export interface CanvasAdminTaskResultRecovery {
   id: string
   method: 'LINK' | 'UPSTREAM_ID' | 'UPLOAD'
   status: 'PENDING' | 'APPLIED' | 'FAILED'
+  /** The points of every result were already released when it was asked for. */
+  free: boolean
   calculatedPoints: string | null
   chargedPoints: string | null
   billedSeconds: string | null
@@ -2454,19 +2460,6 @@ export interface CanvasAdminTaskResultRecovery {
     fileName: string | null
     failureReasonCode: string | null
   }>
-}
-
-/** An administrator's request to fetch a released result again (OUTPUT-DOWNLOAD-RETRY-001). */
-export interface CanvasAdminTaskOutputRefetch {
-  id: string
-  outputIndex: number
-  upstreamTaskId: string | null
-  status: 'PENDING' | 'APPLIED' | 'FAILED'
-  reason: string | null
-  failureReasonCode: string | null
-  requestedBy: { principalId: string; displayName: string | null }
-  createdAt: string
-  completedAt: string | null
 }
 
 /** What a Token task's points were worked out from, frozen with its Quote; null for other billing units. */
@@ -2528,12 +2521,6 @@ export interface CanvasAdminTaskRecordDetail {
   resultRecovery: CanvasAdminResultRecoveryOptions | null
   resultRecoveryQuery: CanvasAdminTaskRecoveryQuery | null
   resultRecoveries: CanvasAdminTaskResultRecovery[]
-  /** Results whose retrieval failed and whose points were released, which an administrator may fetch again. */
-  refetchTargets: Array<{
-    outputIndex: number
-    upstreamTaskId: string | null
-  }>
-  outputRefetches: CanvasAdminTaskOutputRefetch[]
   providerCost?: CanvasAdminTaskProviderCost
   parameters: Record<string, string | number | boolean | null> | null
   /** How several results are produced; null for a text task, which has one answer. */

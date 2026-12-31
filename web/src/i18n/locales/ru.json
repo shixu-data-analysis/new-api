@@ -9629,7 +9629,6 @@
     "{{provider}} / {{channel}}: <status>{{status}}</status> ({{count}} tasks)": "{{provider}} / {{channel}}: <status>{{status}}</status> (задач: {{count}})",
     "Received an unrecognized provider status": "Получен нераспознанный статус поставщика",
     "Waiting to retry after a platform error": "Ожидает повтора после ошибки платформы",
-    "Choose a result": "Выберите результат",
     "A price is scheduled. Cancel the schedule first.": "Есть запланированная цена. Сначала отмените планирование.",
     "The provider cost has a scheduled version. Cancel the schedule first.": "Для стоимости поставщика есть запланированная версия. Сначала отмените планирование.",
     "A limited-price special is in progress. Wait until it ends or cancel it before changing prices.": "Идёт акция с ограниченной ценой. Дождитесь её окончания или отмените её, прежде чем менять цены.",
@@ -11599,17 +11598,8 @@
     "Wait at least as long as the execution deadline": "Не может быть меньше максимального времени обработки",
     "Enter HTTP statuses from 400 to 599, separated by commas": "Укажите HTTP-статусы от 400 до 599 через запятую",
     "Fetch result again": "Получить результат повторно",
-    "Fetch again": "Получить повторно",
-    "Refetch records": "История повторных получений",
     "Result fetched and stored": "Получен",
     "Result not fetched": "Не получен",
-    "Refetch requested. The executor fetches the result shortly.": "Запрос отправлен. Результат скоро будет получен.",
-    "Unable to request the refetch": "Не удалось отправить. Попробуйте ещё раз.",
-    "The executor asks the API provider once for this result by its task ID. If the provider returns the file, it is stored and the customer can download it from the task records. The result stays failed and no points are deducted. If not, the reason is shown in the refetch records.": "Система один раз запрашивает этот результат у API-провайдера по идентификатору его задачи. Если провайдер вернёт файл, он будет сохранён, и клиент сможет скачать его в истории задач. Результат остаётся неуспешным, баллы не списываются. При неудаче причина отображается в истории повторных получений.",
-    "Result {{position}} can no longer be fetched again. Choose a result.": "Результат {{position}} больше нельзя получить повторно. Выберите другой результат.",
-    "No result of this task can be fetched again now.": "Сейчас нет результатов этой задачи, которые можно получить повторно.",
-    "{{count}} results of this task can be fetched again. Request one at a time.": "Можно получить повторно результатов: {{count}}, по одному.",
-    "Describe why the result is fetched again. Do not include secrets.": "Причина повторного получения. Не указывайте секреты.",
     "The API provider could not be asked": "Не удалось выполнить запрос к API-провайдеру",
     "The API provider has no result for this task now": "У API-провайдера пока нет результата этой задачи",
     "The API provider reports that the task failed": "API-провайдер сообщает о сбое задачи",
@@ -11801,6 +11791,9 @@
     "Add more files": "Добавить ещё файлы",
     "The result {{name}} is": "Результат, которому соответствует {{name}}",
     "Uploading file {{current}} of {{total}}…": "Загрузка файла {{current}} из {{total}}…",
-    "Uploaded file: {{name}}": "Загруженный файл: {{name}}"
+    "Uploaded file: {{name}}": "Загруженный файл: {{name}}",
+    "Free delivery": "Бесплатная передача",
+    "Delivered free, points released": "Передано бесплатно, баллы освобождены",
+    "Delivered free of charge. The canvas does not update by itself: tell the customer to download the result from the task records.": "Передаётся бесплатно. Холст не обновится сам: сообщите клиенту, чтобы он скачал результат из записей задач."
   }
 }

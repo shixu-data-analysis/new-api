@@ -35,8 +35,8 @@ function options(
   return {
     mediaType: 'VIDEO',
     targets: [
-      { outputIndex: 0, upstreamTaskId: 'upstream-a' },
-      { outputIndex: 2, upstreamTaskId: 'upstream-c' },
+      { outputIndex: 0, upstreamTaskId: 'upstream-a', released: false },
+      { outputIndex: 2, upstreamTaskId: 'upstream-c', released: false },
     ],
     pricing: 'HELD_POINTS',
     maxTracks: null,
@@ -232,7 +232,7 @@ describe('RecoverResultDialog', () => {
       options({
         mediaType: 'AUDIO',
         pricing: 'BILLED_SECONDS',
-        targets: [{ outputIndex: 0, upstreamTaskId: null }],
+        targets: [{ outputIndex: 0, upstreamTaskId: null, released: false }],
         heldPoints: '700',
       })
     )
@@ -287,7 +287,9 @@ describe('RecoverResultDialog', () => {
     mount(
       options({
         mediaType: 'AUDIO',
-        targets: [{ outputIndex: 0, upstreamTaskId: 'upstream-a' }],
+        targets: [
+          { outputIndex: 0, upstreamTaskId: 'upstream-a', released: false },
+        ],
         maxTracks: 3,
       })
     )
@@ -455,7 +457,7 @@ describe('RecoverResultDialog', () => {
       open({
         mediaType: 'AUDIO',
         maxTracks: 2,
-        targets: [{ outputIndex: 0, upstreamTaskId: null }],
+        targets: [{ outputIndex: 0, upstreamTaskId: null, released: false }],
       })
       choose('Choose audio files', file('voice.wav', 'audio/wav'))
       choose('Add more files', file('music.wav', 'audio/wav'))
@@ -631,7 +633,7 @@ describe('RecoverResultDialog', () => {
       mount(
         options({
           queryable: true,
-          targets: [{ outputIndex: 0, upstreamTaskId: null }],
+          targets: [{ outputIndex: 0, upstreamTaskId: null, released: false }],
         })
       )
       fireEvent.click(screen.getByRole('button', { name: 'Look up results' }))
@@ -674,7 +676,9 @@ describe('RecoverResultDialog', () => {
           queryable: true,
           pricing: 'BILLED_SECONDS',
           heldPoints: '900',
-          targets: [{ outputIndex: 0, upstreamTaskId: 'upstream-a' }],
+          targets: [
+            { outputIndex: 0, upstreamTaskId: 'upstream-a', released: false },
+          ],
         }),
         finished([item(0, 'upstream-a')])
       )
@@ -704,7 +708,9 @@ describe('RecoverResultDialog', () => {
           mediaType: 'AUDIO',
           queryable: true,
           maxTracks: 4,
-          targets: [{ outputIndex: 0, upstreamTaskId: 'upstream-a' }],
+          targets: [
+            { outputIndex: 0, upstreamTaskId: 'upstream-a', released: false },
+          ],
         }),
         finished([0, 1, 2].map((index) => item(index, 'upstream-a')))
       )
@@ -738,6 +744,90 @@ describe('RecoverResultDialog', () => {
           expect.objectContaining({ method: 'LINK' })
         )
       )
+    })
+  })
+
+  describe('results whose points were released', () => {
+    const nothing = {
+      calculatedPoints: '0',
+      maxPoints: '0',
+      usageUnknown: false,
+      releasedOutputIndices: [] as number[],
+      releasedPoints: '0',
+    }
+
+    it('delivers them free of charge, without points or seconds to enter', async () => {
+      api.getCanvasTaskRecoveryCharge.mockResolvedValue(nothing)
+      mount(
+        options({
+          pricing: 'BILLED_SECONDS',
+          heldPoints: '0',
+          targets: [
+            { outputIndex: 0, upstreamTaskId: 'upstream-a', released: true },
+          ],
+        })
+      )
+      fill('Download link', 'https://cdn.example.com/a.mp4')
+      expect(
+        await screen.findByText(/^Delivered free of charge\./)
+      ).toBeVisible()
+      expect(screen.queryByLabelText('Deduct points')).not.toBeInTheDocument()
+      expect(
+        screen.queryByLabelText('Seconds billed by the provider')
+      ).not.toBeInTheDocument()
+      await waitFor(() =>
+        expect(screen.getByRole('button', { name: 'Deliver' })).toBeEnabled()
+      )
+      fireEvent.click(screen.getByRole('button', { name: 'Deliver' }))
+      await waitFor(() =>
+        expect(api.requestCanvasTaskResultRecovery).toHaveBeenCalledWith(
+          'task-1',
+          {
+            method: 'LINK',
+            items: [{ outputIndex: 0, url: 'https://cdn.example.com/a.mp4' }],
+            calculatedPoints: '0',
+            points: '0',
+          }
+        )
+      )
+    })
+
+    it('says so when a free delivery releases the points of another result, and asks for points once one still holds them', async () => {
+      api.getCanvasTaskRecoveryCharge.mockImplementation(
+        (_taskId: string, input: { outputIndices: number[] }) =>
+          Promise.resolve(
+            input.outputIndices.includes(2)
+              ? { ...nothing, calculatedPoints: '700', maxPoints: '700' }
+              : {
+                  ...nothing,
+                  releasedOutputIndices: [2],
+                  releasedPoints: '700',
+                }
+          )
+      )
+      mount(
+        options({
+          heldPoints: '700',
+          targets: [
+            { outputIndex: 0, upstreamTaskId: 'upstream-a', released: true },
+            { outputIndex: 2, upstreamTaskId: 'upstream-c', released: false },
+          ],
+        })
+      )
+      fill('Video 1', 'https://cdn.example.com/a.mp4')
+      expect(
+        await screen.findByText(
+          '1 other results are not delivered; their points are released'
+        )
+      ).toBeVisible()
+      expect(screen.getByText(/^Delivered free of charge\./)).toBeVisible()
+      fill('Video 3', 'https://cdn.example.com/c.mp4')
+      expect(
+        await screen.findByRole('button', {
+          name: 'Deliver and deduct 700 points',
+        })
+      ).toBeEnabled()
+      expect(screen.getByLabelText('Deduct points')).toHaveValue('700')
     })
   })
 

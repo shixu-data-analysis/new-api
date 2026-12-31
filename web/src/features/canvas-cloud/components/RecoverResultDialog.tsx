@@ -134,8 +134,19 @@ function RecoverResultForm(props: {
       .map((item) => item.outputIndex)
       .sort((left, right) => left - right),
   }[tab]
-  const secondsInvalid = !byQuery && seconds !== '' && !isBilledSeconds(seconds)
-  const billedSeconds = !byQuery && !secondsInvalid ? seconds : ''
+  // The tracks of a separation not split yet all belong to its one result.
+  const free =
+    positions.length > 0 &&
+    options.targets
+      .filter(
+        (target) =>
+          options.maxTracks !== null || positions.includes(target.outputIndex)
+      )
+      .every((target) => target.released)
+  const asksSeconds = !byQuery && !free && options.pricing === 'BILLED_SECONDS'
+  const secondsInvalid =
+    asksSeconds && seconds !== '' && !isBilledSeconds(seconds)
+  const billedSeconds = asksSeconds && !secondsInvalid ? seconds : ''
   const settledSeconds = useDebounce(billedSeconds, 300)
   const charge = useQuery({
     // Below the task's own key: a refresh of the task works the points out again too.
@@ -253,7 +264,7 @@ function RecoverResultForm(props: {
       total: uploads.progress.total,
     })
   } else if (submit.isPending) submitLabel = t('Submitting…')
-  else if (ready) {
+  else if (ready && !free) {
     submitLabel = t('Deliver and deduct {{points}} points', {
       points: formatExactPointQuantity(points, toIntlLocale(i18n.language)),
     })
@@ -326,7 +337,8 @@ function RecoverResultForm(props: {
         {positions.length > 0 ? (
           <RecoveryPoints
             heldPoints={options.heldPoints}
-            asksSeconds={!byQuery && options.pricing === 'BILLED_SECONDS'}
+            free={free}
+            asksSeconds={asksSeconds}
             charge={current}
             failed={charge.isError}
             onRetry={() => void charge.refetch()}
