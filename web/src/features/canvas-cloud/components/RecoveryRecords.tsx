@@ -44,14 +44,15 @@ export function RecoveryRecords(props: {
     if (recovery.chargedPoints === null || recovery.status === 'FAILED') {
       return null
     }
-    if (recovery.free) return t('Free delivery')
+    const free = recovery.items.filter((item) => item.released)
+    if (free.length === recovery.items.length) return t('Free delivery')
     const values = {
       points: formatExactPointQuantity(recovery.chargedPoints, props.locale),
     }
     const changed =
       recovery.calculatedPoints !== null &&
       recovery.calculatedPoints !== recovery.chargedPoints
-    return changed
+    const charged = changed
       ? t('Deduct {{points}} points · calculated {{calculated}}', {
           ...values,
           calculated: formatExactPointQuantity(
@@ -60,6 +61,15 @@ export function RecoveryRecords(props: {
           ),
         })
       : t('Deduct {{points}} points', values)
+    return [
+      charged,
+      ...free.map((item) =>
+        t('Result {{position}}: {{state}}', {
+          position: item.outputIndex + 1,
+          state: t('Free delivery'),
+        })
+      ),
+    ].join(' · ')
   }
   return (
     <ul className='divide-y text-sm'>
@@ -99,6 +109,14 @@ export function RecoveryRecords(props: {
               </p>
             ) : null}
             {points(recovery) ? <p>{points(recovery)}</p> : null}
+            {recovery.status === 'APPLIED' &&
+            recovery.items.some((item) => item.released) ? (
+              <p>
+                {t(
+                  'Delivered free of charge. The canvas does not update by itself: tell the customer to download the result from the task records.'
+                )}
+              </p>
+            ) : null}
             {recovery.items.map((item) =>
               sourceOf(item) ? (
                 <p

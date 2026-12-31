@@ -47,8 +47,6 @@ const unusableLabels: Record<MediaType, string> = {
 export function RecoveryUploads(props: {
   options: CanvasAdminResultRecoveryOptions
   state: RecoveryUploadsState
-  /** The chosen results changed, so typed points no longer apply. */
-  onChange: () => void
 }) {
   const { t } = useTranslation()
   const { options, state } = props
@@ -68,7 +66,6 @@ export function RecoveryUploads(props: {
     if (tooMany) {
       toast.error(t('More files than results. The extra ones were not added.'))
     }
-    props.onChange()
   }
   return (
     <div className='space-y-2'>
@@ -78,14 +75,8 @@ export function RecoveryUploads(props: {
           item={item}
           mediaType={mediaType}
           targets={targets}
-          onMove={(outputIndex) => {
-            state.move(item.id, outputIndex)
-            props.onChange()
-          }}
-          onRemove={() => {
-            state.remove(item.id)
-            props.onChange()
-          }}
+          onMove={(outputIndex) => state.move(item.id, outputIndex)}
+          onRemove={() => state.remove(item.id)}
         />
       ))}
       {state.free.length > 0 ? (
@@ -174,14 +165,14 @@ function PickedFile(props: {
   onRemove: () => void
 }) {
   const { t } = useTranslation()
-  const { file, outputIndex } = props.item
+  const { file, name, outputIndex } = props.item
   return (
     <div className='flex items-center gap-2.5 rounded-lg border p-1.5'>
       <span className='bg-muted grid size-9 shrink-0 place-items-center overflow-hidden rounded-md'>
         <FilePreview file={file} mediaType={props.mediaType} />
       </span>
-      <span className='min-w-0 flex-1 truncate text-sm' title={file.name}>
-        {file.name}
+      <span className='min-w-0 flex-1 truncate text-sm' title={name}>
+        {name}
       </span>
       {props.targets.length > 1 ? (
         <Select
@@ -195,7 +186,7 @@ function PickedFile(props: {
           <SelectTrigger
             size='sm'
             className='min-w-24 shrink-0'
-            aria-label={t('The result {{name}} is', { name: file.name })}
+            aria-label={t('The result {{name}} is', { name })}
           >
             <SelectValue />
           </SelectTrigger>
@@ -226,7 +217,7 @@ function PickedFile(props: {
         type='button'
         variant='ghost'
         size='icon-sm'
-        aria-label={t('Remove {{value}}', { value: file.name })}
+        aria-label={t('Remove {{value}}', { value: name })}
         onClick={props.onRemove}
       >
         <Trash2 aria-hidden='true' />
@@ -236,11 +227,11 @@ function PickedFile(props: {
 }
 
 /** The picture or the first frame of a file, or an icon when the browser cannot show it. */
-function FilePreview(props: { file: File; mediaType: MediaType }) {
+function FilePreview(props: { file: File | null; mediaType: MediaType }) {
   const { file, mediaType } = props
   const [url, setUrl] = useState<string | null>(null)
   useEffect(() => {
-    if (mediaType === 'AUDIO') return
+    if (!file || mediaType === 'AUDIO') return
     const next = URL.createObjectURL(file)
     setUrl(next)
     return () => URL.revokeObjectURL(next)

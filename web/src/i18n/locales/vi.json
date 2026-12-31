@@ -11733,9 +11733,9 @@
     "Retrying the download": "Đang thử tải lại",
     "No result retrieved": "Không lấy được kết quả",
     "Not retrieved count": "Chưa lấy được {{count}}",
-    "Points released to the customer": "Điểm đã được hoàn",
+    "Points released to the customer": "Điểm đã được giải phóng",
     "Deducted {{points}} points": "Đã trừ {{points}} điểm",
-    "Deducted {{deducted}}, released {{released}}": "Đã trừ {{deducted}}, hoàn {{released}}",
+    "Deducted {{deducted}}, released {{released}}": "Đã trừ {{deducted}}, giải phóng {{released}}",
     "Failed {{count}} times": "Đã thất bại {{count}} lần",
     "Recover results": "Lấy lại kết quả",
     "Delivers results the provider already generated. Nothing is generated again.": "Giao các kết quả nhà cung cấp đã tạo. Không tạo lại.",
@@ -11776,7 +11776,7 @@
     "This ID belongs to another task and cannot be used": "ID này thuộc về tác vụ khác nên không thể dùng",
     "Still generating. The system keeps checking.": "Đang tạo. Hệ thống tiếp tục tự động kiểm tra.",
     "The file is no longer kept. Query again.": "Tệp đã hết hạn. Hãy tra cứu lại.",
-    "The provider returned more tracks than this model allows": "Nhà cung cấp trả về nhiều track hơn mức mô hình cho phép",
+    "The provider returned more tracks than this model allows": "Nhà cung cấp trả về nhiều rãnh hơn mức mô hình cho phép",
     "The lookup did not finish. Try again.": "Tra cứu chưa hoàn tất. Hãy thử lại.",
     "Frozen {{points}} · deducts {{extra}} more": "Đã đóng băng {{points}} · trừ thêm {{extra}}",
     "Choose images or drop them here": "Chọn hình ảnh hoặc thả vào đây",
@@ -11794,6 +11794,16 @@
     "Uploaded file: {{name}}": "Tệp đã tải lên: {{name}}",
     "Free delivery": "Giao miễn phí",
     "Delivered free, points released": "Đã giao miễn phí, điểm đã được giải phóng",
-    "Delivered free of charge. The canvas does not update by itself: tell the customer to download the result from the task records.": "Giao miễn phí. Canvas không tự cập nhật: hãy báo khách hàng tải kết quả từ lịch sử tác vụ."
+    "Delivered free of charge. The canvas does not update by itself: tell the customer to download the result from the task records.": "Giao miễn phí. Canvas không tự cập nhật: hãy báo khách hàng tải kết quả từ lịch sử tác vụ.",
+    "{{results}}: delivered free of charge. The canvas does not update by itself: tell the customer to download from the task records.": "{{results}}: giao miễn phí. Canvas không tự cập nhật: hãy báo khách hàng tải từ lịch sử tác vụ.",
+    "Enter seconds above 0 with at most 3 decimals.": "Nhập số giây lớn hơn 0, tối đa 3 chữ số thập phân.",
+    "The link must not exceed {{max}} characters.": "Liên kết không được vượt quá {{max}} ký tự.",
+    "The system could not finish it. Try again.": "Hệ thống không thể hoàn tất. Hãy thử lại.",
+    "A lookup is still running. You can deliver once it ends.": "Việc tra cứu vẫn đang chạy. Bạn có thể giao kết quả khi tra cứu kết thúc.",
+    "The uploaded files are no longer kept. Check the files and submit again.": "Các tệp đã tải lên không còn được lưu. Hãy kiểm tra tệp và gửi lại.",
+    "One of these IDs belongs to another task and cannot be used": "Một trong các ID này thuộc về tác vụ khác nên không thể dùng",
+    "Enter the seconds billed by the provider, or the points to deduct.": "Nhập số giây nhà cung cấp tính phí hoặc số điểm cần trừ.",
+    "Results are being recovered. See the recovery records for the outcome.": "Đang lấy lại kết quả. Xem kết quả trong lịch sử lấy lại.",
+    "The task or its points changed, but the page could not be refreshed.": "Tác vụ hoặc điểm đã thay đổi nhưng không thể làm mới trang."
   }
 }

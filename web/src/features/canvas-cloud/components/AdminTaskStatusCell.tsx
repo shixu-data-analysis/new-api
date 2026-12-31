@@ -27,6 +27,7 @@ type StatusTask = Pick<
   | 'executionSummary'
   | 'outputSummaries'
   | 'settledPoints'
+  | 'outstandingDebtPoints'
 >
 
 /** What a finished task did with its points; a partial success also counts its results. */
@@ -43,15 +44,25 @@ function useStatusNote(task: StatusTask): string | null {
   const number = new Intl.NumberFormat(
     toIntlLocale(i18n.resolvedLanguage || i18n.language)
   )
-  const deducted = BigInt(task.settledPoints ?? 0)
-  // A result can succeed after its points were released: an administrator delivered it free of charge.
+  const deducted =
+    BigInt(task.settledPoints ?? 0) - BigInt(task.outstandingDebtPoints ?? 0)
+  // A result can succeed after its points were released: an administrator delivered it free of charge, or the provider
+  // answered too late and the customer did not get it.
   const released = task.outputSummaries
     .filter((output) => output.billingStatus.startsWith('RELEASED'))
     .reduce((sum, output) => sum + BigInt(output.quotedPoints), 0n)
   let points = t('Deducted {{points}} points', {
     points: number.format(deducted),
   })
-  if (status === 'SUCCEEDED' && deducted === 0n && released > 0n) {
+  if (
+    status === 'SUCCEEDED' &&
+    deducted === 0n &&
+    task.outputSummaries.some(
+      (output) =>
+        output.billingStatus.startsWith('RELEASED') &&
+        output.deliveredByAdministrator
+    )
+  ) {
     return t('Delivered free, points released')
   }
   if (released > 0n) {

@@ -2088,6 +2088,8 @@ export interface CanvasTaskOutputSummary {
   settledPoints: string | null
   executionStatus: string
   billingStatus: string
+  /** An administrator delivered it with “Recover results”. */
+  deliveredByAdministrator?: boolean
   error: {
     code?: string | null
     messages?: Record<string, string> | null
@@ -2365,7 +2367,7 @@ export interface CanvasAdminTaskProviderCost {
   }>
 }
 
-/** An administrator's manual result for one UNKNOWN output with frozen points, applied by the Executor that next claims the task. */
+/** One failed attempt to fetch, check or store a result the Provider finished. */
 export interface CanvasAdminOutputRetrievalAttempt {
   outputIndex: number
   attemptNumber: number
@@ -2402,6 +2404,13 @@ export interface CanvasAdminResultRecoveryOptions {
   /** Whether the Provider can be asked by an upstream task ID: not for a synchronous channel. */
   queryable: boolean
   heldPoints: string
+  /** Files uploaded for the last delivery, which failed: Cloud keeps them for another try. */
+  uploads: Array<{
+    fileId: string
+    fileName: string
+    sizeBytes: number
+    outputIndex: number
+  }>
 }
 
 /** The latest request to look up results at the Provider by upstream task ID; it changes no result and no points. */
@@ -2435,6 +2444,8 @@ export interface CanvasAdminResultRecoveryCharge {
   maxPoints: string
   /** The points are what the results hold because the usage they should be priced by is unknown. */
   usageUnknown: boolean
+  /** The chosen results whose points were released before: they are delivered free of charge. */
+  freeOutputIndices: number[]
   releasedOutputIndices: number[]
   releasedPoints: string
 }
@@ -2443,8 +2454,6 @@ export interface CanvasAdminTaskResultRecovery {
   id: string
   method: 'LINK' | 'UPSTREAM_ID' | 'UPLOAD'
   status: 'PENDING' | 'APPLIED' | 'FAILED'
-  /** The points of every result were already released when it was asked for. */
-  free: boolean
   calculatedPoints: string | null
   chargedPoints: string | null
   billedSeconds: string | null
@@ -2455,6 +2464,8 @@ export interface CanvasAdminTaskResultRecovery {
   completedAt: string | null
   items: Array<{
     outputIndex: number
+    /** Its points were already released when it was asked for, so its delivery is free. */
+    released: boolean
     resultUrl: string | null
     upstreamTaskId: string | null
     fileName: string | null

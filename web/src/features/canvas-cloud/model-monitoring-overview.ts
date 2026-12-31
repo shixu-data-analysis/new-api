@@ -95,12 +95,18 @@ export function monitoringTickLabelIndexes(
 
 /** A task's first failed or pending result, the one its failure is told by. */
 function firstProblemOutput(task: CanvasAdminTaskLog) {
-  return task.outputSummaries.find(
-    (item) =>
-      item.executionStatus === 'CONFIRMED_FAILED' ||
-      item.executionStatus === 'UNKNOWN' ||
-      (item.executionStatus === 'SUCCEEDED' &&
-        item.billingStatus === 'RELEASED_TIMEOUT')
+  return (
+    task.outputSummaries.find(
+      (item) =>
+        item.executionStatus === 'CONFIRMED_FAILED' ||
+        item.executionStatus === 'UNKNOWN'
+    ) ??
+    // Only then a late success: beside another problem it may be a result an administrator delivered free of charge.
+    task.outputSummaries.find(
+      (item) =>
+        item.executionStatus === 'SUCCEEDED' &&
+        item.billingStatus === 'RELEASED_TIMEOUT'
+    )
   )
 }
 

@@ -1520,6 +1520,7 @@ describe('AdminTaskRecordDetails UAT-018', () => {
         maxTracks: null,
         queryable: false,
         heldPoints: '14',
+        uploads: [],
       },
       resultRecoveries: [
         {
@@ -1530,6 +1531,7 @@ describe('AdminTaskRecordDetails UAT-018', () => {
           items: [
             {
               outputIndex: 0,
+              released: false,
               resultUrl: 'https://cdn.example.com/page.html',
               fileName: null as string | null,
               failureReasonCode: 'PROVIDER_OUTPUT_UNSUPPORTED_MEDIA',
@@ -1641,13 +1643,13 @@ describe('AdminTaskRecordDetails UAT-018', () => {
         maxTracks: null,
         queryable: true,
         heldPoints: '0',
+        uploads: [],
       },
       resultRecoveries: [
         {
           id: 'recovery-1',
           method: 'UPSTREAM_ID',
           status: 'APPLIED',
-          free: true,
           calculatedPoints: '0',
           chargedPoints: '0',
           billedSeconds: null,
@@ -1659,6 +1661,7 @@ describe('AdminTaskRecordDetails UAT-018', () => {
           items: [
             {
               outputIndex: 1,
+              released: true,
               resultUrl: null,
               upstreamTaskId: 'upstream-b',
               fileName: null,
@@ -1670,7 +1673,6 @@ describe('AdminTaskRecordDetails UAT-018', () => {
           id: 'refetch-1',
           method: 'UPSTREAM_ID',
           status: 'FAILED',
-          free: true,
           calculatedPoints: null,
           chargedPoints: null,
           billedSeconds: null,
@@ -1682,6 +1684,7 @@ describe('AdminTaskRecordDetails UAT-018', () => {
           items: [
             {
               outputIndex: 0,
+              released: true,
               resultUrl: null,
               upstreamTaskId: 'upstream-a',
               fileName: null,
@@ -1705,6 +1708,73 @@ describe('AdminTaskRecordDetails UAT-018', () => {
     expect(
       await screen.findByRole('alertdialog', { name: 'Recover results' })
     ).toBeVisible()
+  })
+
+  it('keeps the open dialog and what was entered when a later refresh fails', async () => {
+    api.getCanvasAdminTaskRecord.mockResolvedValueOnce({
+      ...task,
+      derivedExecutionStatus: 'UNKNOWN',
+      executionStatus: 'UNKNOWN',
+      customerBillingStatus: 'FROZEN',
+      resultRecovery: {
+        mediaType: 'VIDEO',
+        targets: [{ outputIndex: 0, upstreamTaskId: null, released: false }],
+        pricing: 'HELD_POINTS',
+        maxTracks: null,
+        queryable: false,
+        heldPoints: '14',
+        uploads: [],
+      },
+    })
+    api.getCanvasAdminTaskRecord.mockRejectedValue(new Error('offline'))
+    api.getCanvasTaskRecoveryCharge.mockRejectedValue({
+      response: { status: 409 },
+    })
+    mount()
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Recover results' })
+    )
+    fireEvent.change(await screen.findByLabelText('Download link'), {
+      target: { value: 'https://cdn.example.com/a.mp4' },
+    })
+    // The changed task is read again, and that read fails.
+    expect(
+      await screen.findByText(
+        'The task or its points changed, but the page could not be refreshed.'
+      )
+    ).toBeVisible()
+    expect(api.getCanvasAdminTaskRecord).toHaveBeenCalledTimes(2)
+    expect(screen.queryByText(/were refreshed/)).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Refresh' }))
+    await waitFor(() =>
+      expect(api.getCanvasAdminTaskRecord).toHaveBeenCalledTimes(3)
+    )
+    expect(screen.getByLabelText('Download link')).toHaveValue(
+      'https://cdn.example.com/a.mp4'
+    )
+    expect(
+      screen.queryByText('Task details failed to load')
+    ).not.toBeInTheDocument()
+  })
+
+  it('tells to notify the customer of a free delivery, also when every result succeeded', async () => {
+    const free = (status: 'APPLIED' | 'FAILED') => ({
+      ...recovery,
+      status,
+      chargedPoints: '0',
+      calculatedPoints: '0',
+      completedAt: '2026-09-14T09:20:10.000Z',
+      items: recovery.items.map((item) => ({ ...item, released: true })),
+    })
+    api.getCanvasAdminTaskRecord.mockResolvedValue({
+      ...task,
+      derivedExecutionStatus: 'SUCCEEDED',
+      resultRecoveries: [free('APPLIED'), { ...free('FAILED'), id: 'failed' }],
+    })
+    mount()
+    expect(
+      await screen.findAllByText(/^Delivered free of charge\./)
+    ).toHaveLength(1)
   })
 
   it('offers no way to end a task without frozen results', async () => {

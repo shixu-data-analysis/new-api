@@ -15,20 +15,29 @@ import type { CanvasAdminResultRecoveryOptions } from './types'
 
 export interface PickedRecoveryFile {
   id: string
-  file: File
+  name: string
+  /** Null for a file Cloud kept from a delivery that failed; its id is the one Cloud names it by. */
+  file: File | null
   /** The result this file is. */
   outputIndex: number
 }
 
 /**
  * The files an administrator picked for a recovery, each for one result. They are uploaded only when the request is sent;
- * one already uploaded is not sent again by a second try.
+ * one already uploaded is not sent again by a second try, also after the dialog was closed.
  */
 export function useRecoveryUploads(
   taskId: string,
   options: CanvasAdminResultRecoveryOptions
 ) {
-  const [picked, setPicked] = useState<PickedRecoveryFile[]>([])
+  const [picked, setPicked] = useState<PickedRecoveryFile[]>(() =>
+    options.uploads.map((kept) => ({
+      id: kept.fileId,
+      name: kept.fileName,
+      file: null,
+      outputIndex: kept.outputIndex,
+    }))
+  )
   /** Files uploaded so far while the request is being sent. */
   const [progress, setProgress] = useState<{
     done: number
@@ -72,6 +81,7 @@ export function useRecoveryUploads(
       ...files,
       ...usable.slice(0, free.length).map((file, index) => ({
         id: crypto.randomUUID(),
+        name: file.name,
         file,
         outputIndex: free[index],
       })),
@@ -107,8 +117,8 @@ export function useRecoveryUploads(
     try {
       for (const { id, file, outputIndex } of files) {
         setProgress({ done: items.length, total: files.length })
-        let fileId = uploaded.current.get(id)
-        if (!fileId) {
+        let fileId = file ? uploaded.current.get(id) : id
+        if (file && !fileId) {
           const digests = await fileDigests(file)
           signal.throwIfAborted()
           const issued = await issueCanvasTaskRecoveryUpload(taskId, {
@@ -121,15 +131,18 @@ export function useRecoveryUploads(
           uploaded.current.set(id, fileId)
         }
         signal.throwIfAborted()
-        items.push({ outputIndex, fileId })
+        items.push({ outputIndex, fileId: fileId as string })
       }
       return items
     } finally {
       setProgress(null)
     }
   }
-  /** Cloud no longer keeps the uploaded files: the next try uploads them again. */
-  const forget = () => uploaded.current.clear()
+  /** Cloud no longer keeps the uploaded files: the next try uploads them again, as far as the browser has them. */
+  const forget = () => {
+    uploaded.current.clear()
+    setPicked(files.filter((item) => item.file !== null))
+  }
 
   return { files, free, unsplit, progress, add, remove, move, upload, forget }
 }

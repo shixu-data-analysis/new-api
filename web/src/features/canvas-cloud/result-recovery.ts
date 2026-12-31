@@ -32,19 +32,25 @@ export const recoveryResultLabelKeys: Record<
 }
 
 /** Mirrors Cloud recoveryUrl: credential-free HTTP(S); Cloud downloads an HTTP address over HTTPS. */
-export function isRecoveryLink(value: string): boolean {
+export function recoveryLinkProblem(
+  value: string
+): 'invalid' | 'too-long' | null {
   let url: URL
   try {
     url = new URL(value.trim())
   } catch {
-    return false
+    return 'invalid'
   }
-  return (
-    (url.protocol === 'https:' || url.protocol === 'http:') &&
-    !url.username &&
-    !url.password &&
-    value.trim().length <= RECOVERY_URL_MAX_LENGTH
-  )
+  if (
+    (url.protocol !== 'https:' && url.protocol !== 'http:') ||
+    url.username ||
+    url.password
+  ) {
+    return 'invalid'
+  }
+  // Cloud measures the encoded address, which is longer than the entered one when it has other characters than ASCII.
+  url.protocol = 'https:'
+  return url.href.length > RECOVERY_URL_MAX_LENGTH ? 'too-long' : null
 }
 
 /**
@@ -89,6 +95,7 @@ export function isStillGenerating(item: QueryItem): boolean {
 export const recoveryFailureReasons: Record<string, string> = {
   OUTPUT_NOT_AWAITING_RESULT:
     'The result no longer waited: the provider answered first or the points were released',
+  EXECUTOR_ATTEMPT_ERROR: 'The system could not finish it. Try again.',
   PROVIDER_QUERY_FAILED: 'The API provider could not be asked',
   PROVIDER_RESULT_NOT_READY: 'The API provider has no result for this task now',
   PROVIDER_REPORTED_FAILURE: 'The API provider reports that the task failed',

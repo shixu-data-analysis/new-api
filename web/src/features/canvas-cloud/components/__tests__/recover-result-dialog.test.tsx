@@ -42,13 +42,15 @@ function options(
     maxTracks: null,
     queryable: false,
     heldPoints: '1400',
+    uploads: [],
     ...overrides,
   }
 }
 
 function mount(
   resultRecovery: CanvasAdminResultRecoveryOptions | null,
-  resultRecoveryQuery: CanvasAdminTaskRecoveryQuery | null = null
+  resultRecoveryQuery: CanvasAdminTaskRecoveryQuery | null = null,
+  resultRecoveries: Array<{ status: string }> = []
 ) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
@@ -61,7 +63,8 @@ function mount(
             id: 'task-1',
             resultRecovery,
             resultRecoveryQuery: query,
-          } as CanvasAdminTaskRecordDetail
+            resultRecoveries,
+          } as unknown as CanvasAdminTaskRecordDetail
         }
         open
         onOpenChange={close}
@@ -121,6 +124,7 @@ describe('RecoverResultDialog', () => {
           calculatedPoints: String(700 * input.outputIndices.length),
           maxPoints: String(700 * input.outputIndices.length),
           usageUnknown: false,
+          freeOutputIndices: [],
           releasedOutputIndices: input.outputIndices.length === 1 ? [2] : [],
           releasedPoints: input.outputIndices.length === 1 ? '700' : '0',
         })
@@ -224,6 +228,7 @@ describe('RecoverResultDialog', () => {
           calculatedPoints: input.billedSeconds ? '95' : null,
           maxPoints: '700',
           usageUnknown: false,
+          freeOutputIndices: [],
           releasedOutputIndices: [],
           releasedPoints: '0',
         })
@@ -270,6 +275,7 @@ describe('RecoverResultDialog', () => {
       calculatedPoints: '700',
       maxPoints: '700',
       usageUnknown: true,
+      freeOutputIndices: [],
       releasedOutputIndices: [],
       releasedPoints: '0',
     })
@@ -334,6 +340,7 @@ describe('RecoverResultDialog', () => {
       calculatedPoints: '650',
       maxPoints: '650',
       usageUnknown: false,
+      freeOutputIndices: [],
       releasedOutputIndices: [],
       releasedPoints: '0',
     })
@@ -353,6 +360,102 @@ describe('RecoverResultDialog', () => {
     )
     expect(api.requestCanvasTaskResultRecovery).toHaveBeenCalledTimes(1)
     expect(close).not.toHaveBeenCalled()
+  })
+
+  it('reads the task again when its points can no longer be calculated because it changed', async () => {
+    api.getCanvasTaskRecoveryCharge.mockRejectedValue({
+      response: { status: 409, data: { message: 'TASK_NOT_ELIGIBLE' } },
+    })
+    const { client } = mount(options())
+    const refresh = vi.spyOn(client, 'invalidateQueries')
+    fill('Video 1', 'https://cdn.example.com/a.mp4')
+    expect(
+      await screen.findByText(
+        'The task or its points changed and were refreshed. Check them and submit again.'
+      )
+    ).toBeVisible()
+    expect(refresh).toHaveBeenCalledTimes(1)
+    expect(refresh).toHaveBeenCalledWith({
+      queryKey: ['canvas-cloud', 'task-record', 'task-1'],
+      exact: true,
+    })
+    expect(api.getCanvasTaskRecoveryCharge).toHaveBeenCalledTimes(1)
+  })
+
+  it('drops typed points when the results they were typed for change', async () => {
+    mount(options())
+    fill('Video 1', 'https://cdn.example.com/a.mp4')
+    await screen.findByRole('button', { name: 'Deliver and deduct 700 points' })
+    fill('Deduct points', '300')
+    expect(screen.getByLabelText('Reason for the change')).toHaveAttribute(
+      'aria-required',
+      'true'
+    )
+    fill('Video 3', 'https://cdn.example.com/c.mp4')
+    expect(
+      await screen.findByRole('button', {
+        name: 'Deliver and deduct 1,400 points',
+      })
+    ).toBeEnabled()
+    expect(screen.getByLabelText('Deduct points')).toHaveValue('1400')
+  })
+
+  it('moves to the first link that is not one, and says when an ID belongs to another task', async () => {
+    mount(options())
+    fill('Video 1', 'https://cdn.example.com/a.mp4')
+    fill('Video 3', 'not a link')
+    fireEvent.click(
+      await screen.findByRole('button', { name: /^Deliver and deduct/ })
+    )
+    expect(screen.getByLabelText('Video 3')).toHaveFocus()
+    expect(api.requestCanvasTaskResultRecovery).not.toHaveBeenCalled()
+
+    fill('Video 3', 'https://cdn.example.com/c.mp4')
+    api.requestCanvasTaskResultRecovery.mockRejectedValueOnce({
+      response: {
+        status: 409,
+        data: { message: 'UPSTREAM_TASK_OF_ANOTHER_TASK' },
+      },
+    })
+    fireEvent.click(
+      await screen.findByRole('button', { name: /^Deliver and deduct/ })
+    )
+    expect(
+      await screen.findByText(
+        'One of these IDs belongs to another task and cannot be used'
+      )
+    ).toBeVisible()
+    fireEvent.click(screen.getByRole('tab', { name: 'Upload files' }))
+    expect(
+      screen.queryByText(
+        'One of these IDs belongs to another task and cannot be used'
+      )
+    ).not.toBeInTheDocument()
+  })
+
+  it('says that a lookup still running keeps links from being delivered', async () => {
+    mount(
+      options({ queryable: true }),
+      finished([], { status: 'PENDING', completedAt: null })
+    )
+    fireEvent.click(screen.getByRole('tab', { name: 'Enter links' }))
+    expect(
+      screen.getByText(
+        'A lookup is still running. You can deliver once it ends.'
+      )
+    ).toBeVisible()
+  })
+
+  it('refuses a link longer than Cloud takes instead of cutting it', async () => {
+    mount(options())
+    const link = `https://cdn.example.com/${'a'.repeat(2048)}`
+    fill('Video 1', link)
+    expect(screen.getByLabelText('Video 1')).toHaveValue(link)
+    fireEvent.click(await screen.findByRole('button', { name: /^Deliver and/ }))
+    expect(
+      await screen.findByText('The link must not exceed 2048 characters.')
+    ).toBeVisible()
+    expect(api.requestCanvasTaskResultRecovery).not.toHaveBeenCalled()
   })
 
   describe('with uploaded files', () => {
@@ -509,9 +612,53 @@ describe('RecoverResultDialog', () => {
       ).toBeVisible()
       await send()
       expect(api.issueCanvasTaskRecoveryUpload).toHaveBeenCalledTimes(1)
-      await screen.findByText(/The task or its points changed/)
+      await screen.findByText(/^The uploaded files are no longer kept\./)
       await send()
       expect(api.issueCanvasTaskRecoveryUpload).toHaveBeenCalledTimes(2)
+    })
+
+    it('offers the files of a delivery that failed again, without another upload', async () => {
+      mount(
+        options({
+          queryable: true,
+          uploads: [
+            {
+              fileId: 'kept-1',
+              fileName: 'kept.mp4',
+              sizeBytes: 9,
+              outputIndex: 2,
+            },
+          ],
+        })
+      )
+      expect(screen.getByRole('tab', { name: 'Upload files' })).toHaveAttribute(
+        'aria-selected',
+        'true'
+      )
+      expect(screen.getByText('kept.mp4')).toBeVisible()
+      api.requestCanvasTaskResultRecovery.mockRejectedValueOnce({
+        response: { status: 409, data: { message: 'RECOVERY_UPLOAD_EXPIRED' } },
+      })
+      fireEvent.click(
+        await screen.findByRole('button', { name: /^Deliver and deduct/ })
+      )
+      await waitFor(() =>
+        expect(api.requestCanvasTaskResultRecovery).toHaveBeenCalledWith(
+          'task-1',
+          expect.objectContaining({
+            method: 'UPLOAD',
+            items: [{ outputIndex: 2, fileId: 'kept-1' }],
+          })
+        )
+      )
+      expect(api.issueCanvasTaskRecoveryUpload).not.toHaveBeenCalled()
+      // The browser does not have this file, so it has to be chosen again.
+      await waitFor(() =>
+        expect(screen.queryByText('kept.mp4')).not.toBeInTheDocument()
+      )
+      expect(
+        screen.getByText(/^The uploaded files are no longer kept\./)
+      ).toBeVisible()
     })
 
     it('delivers nothing after the dialog closed during an upload', async () => {
@@ -668,6 +815,7 @@ describe('RecoverResultDialog', () => {
         calculatedPoints: '1000',
         maxPoints: '900',
         usageUnknown: false,
+        freeOutputIndices: [],
         releasedOutputIndices: [],
         releasedPoints: '0',
       })
@@ -752,12 +900,16 @@ describe('RecoverResultDialog', () => {
       calculatedPoints: '0',
       maxPoints: '0',
       usageUnknown: false,
+      freeOutputIndices: [] as number[],
       releasedOutputIndices: [] as number[],
       releasedPoints: '0',
     }
 
     it('delivers them free of charge, without points or seconds to enter', async () => {
-      api.getCanvasTaskRecoveryCharge.mockResolvedValue(nothing)
+      api.getCanvasTaskRecoveryCharge.mockResolvedValue({
+        ...nothing,
+        freeOutputIndices: [0],
+      })
       mount(
         options({
           pricing: 'BILLED_SECONDS',
@@ -797,9 +949,15 @@ describe('RecoverResultDialog', () => {
         (_taskId: string, input: { outputIndices: number[] }) =>
           Promise.resolve(
             input.outputIndices.includes(2)
-              ? { ...nothing, calculatedPoints: '700', maxPoints: '700' }
+              ? {
+                  ...nothing,
+                  freeOutputIndices: [0],
+                  calculatedPoints: '700',
+                  maxPoints: '700',
+                }
               : {
                   ...nothing,
+                  freeOutputIndices: [0],
                   releasedOutputIndices: [2],
                   releasedPoints: '700',
                 }
@@ -828,7 +986,56 @@ describe('RecoverResultDialog', () => {
         })
       ).toBeEnabled()
       expect(screen.getByLabelText('Deduct points')).toHaveValue('700')
+      // The free one is named, because its customer still has to be told.
+      expect(
+        screen.getByText(/^Video 1: delivered free of charge\./)
+      ).toBeVisible()
     })
+
+    it('trusts Cloud when the points were released after the page loaded', async () => {
+      api.getCanvasTaskRecoveryCharge.mockResolvedValue({
+        ...nothing,
+        freeOutputIndices: [0],
+      })
+      mount(options())
+      fill('Video 1', 'https://cdn.example.com/a.mp4')
+      expect(
+        await screen.findByText(/^Delivered free of charge\./)
+      ).toBeVisible()
+      expect(screen.getByRole('button', { name: 'Deliver' })).toBeEnabled()
+    })
+  })
+
+  it('says that results are being recovered when another request took them', () => {
+    mount(null, null, [{ status: 'PENDING' }])
+    expect(
+      screen.getByText(
+        'Results are being recovered. See the recovery records for the outcome.'
+      )
+    ).toBeVisible()
+  })
+
+  it('names seconds as wrong only once they were left, and asks for seconds or points', async () => {
+    api.getCanvasTaskRecoveryCharge.mockResolvedValue({
+      calculatedPoints: null,
+      maxPoints: '700',
+      usageUnknown: true,
+      freeOutputIndices: [],
+      releasedOutputIndices: [],
+      releasedPoints: '0',
+    })
+    mount(options({ pricing: 'BILLED_SECONDS' }))
+    fill('Video 1', 'https://cdn.example.com/a.mp4')
+    expect(
+      await screen.findByText(
+        'Enter the seconds billed by the provider, or the points to deduct.'
+      )
+    ).toBeVisible()
+    const problem = 'Enter seconds above 0 with at most 3 decimals.'
+    fill('Seconds billed by the provider', '0')
+    expect(screen.queryByText(problem)).not.toBeInTheDocument()
+    fireEvent.blur(screen.getByLabelText('Seconds billed by the provider'))
+    expect(screen.getByText(problem)).toBeVisible()
   })
 
   it('says so when no result can be recovered any more', () => {

@@ -13,7 +13,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 
 import {
-  isRecoveryLink,
+  recoveryLinkProblem,
   RECOVERY_URL_MAX_LENGTH,
   recoveryResultLabelKeys,
 } from '../result-recovery'
@@ -55,8 +55,11 @@ export function RecoveryLinks(props: {
         const label = t(recoveryResultLabelKeys[options.mediaType], {
           count: row.outputIndex + 1,
         })
-        const invalid =
-          props.showErrors && link.trim() !== '' && !isRecoveryLink(link)
+        const problem =
+          props.showErrors && link.trim() !== ''
+            ? recoveryLinkProblem(link)
+            : null
+        const invalid = problem !== null
         return (
           <div key={row.outputIndex} className='space-y-1'>
             <div className='flex items-center gap-2'>
@@ -74,7 +77,6 @@ export function RecoveryLinks(props: {
                 inputMode='url'
                 autoComplete='off'
                 value={link}
-                maxLength={RECOVERY_URL_MAX_LENGTH}
                 aria-label={named ? undefined : t('Download link')}
                 aria-invalid={invalid}
                 aria-describedby={invalid ? `${id}-error` : undefined}
@@ -110,9 +112,13 @@ export function RecoveryLinks(props: {
                 className='text-destructive text-xs'
                 role='alert'
               >
-                {t(
-                  'Enter an HTTP or HTTPS URL without a user name or password.'
-                )}
+                {problem === 'too-long'
+                  ? t('The link must not exceed {{max}} characters.', {
+                      max: RECOVERY_URL_MAX_LENGTH,
+                    })
+                  : t(
+                      'Enter an HTTP or HTTPS URL without a user name or password.'
+                    )}
               </p>
             ) : null}
           </div>

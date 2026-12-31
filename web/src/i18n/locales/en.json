@@ -11794,6 +11794,16 @@
     "Uploaded file: {{name}}": "Uploaded file: {{name}}",
     "Free delivery": "Free delivery",
     "Delivered free, points released": "Delivered free, points released",
-    "Delivered free of charge. The canvas does not update by itself: tell the customer to download the result from the task records.": "Delivered free of charge. The canvas does not update by itself: tell the customer to download the result from the task records."
+    "Delivered free of charge. The canvas does not update by itself: tell the customer to download the result from the task records.": "Delivered free of charge. The canvas does not update by itself: tell the customer to download the result from the task records.",
+    "{{results}}: delivered free of charge. The canvas does not update by itself: tell the customer to download from the task records.": "{{results}}: delivered free of charge. The canvas does not update by itself: tell the customer to download from the task records.",
+    "Enter seconds above 0 with at most 3 decimals.": "Enter seconds above 0 with at most 3 decimals.",
+    "The link must not exceed {{max}} characters.": "The link must not exceed {{max}} characters.",
+    "The system could not finish it. Try again.": "The system could not finish it. Try again.",
+    "A lookup is still running. You can deliver once it ends.": "A lookup is still running. You can deliver once it ends.",
+    "The uploaded files are no longer kept. Check the files and submit again.": "The uploaded files are no longer kept. Check the files and submit again.",
+    "One of these IDs belongs to another task and cannot be used": "One of these IDs belongs to another task and cannot be used",
+    "Enter the seconds billed by the provider, or the points to deduct.": "Enter the seconds billed by the provider, or the points to deduct.",
+    "Results are being recovered. See the recovery records for the outcome.": "Results are being recovered. See the recovery records for the outcome.",
+    "The task or its points changed, but the page could not be refreshed.": "The task or its points changed, but the page could not be refreshed."
   }
 }

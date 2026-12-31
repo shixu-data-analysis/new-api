@@ -865,7 +865,8 @@ export function AdminTaskRecordDetails({ taskId }: { taskId: string }) {
       </div>
     )
   }
-  if (query.isError || !query.data) {
+  // A later refresh that fails keeps what is shown, and with it an open dialog and everything entered there.
+  if (!query.data) {
     return (
       <div className={sideDrawerFormClassName('gap-3')} role='alert'>
         <p>{t('Task details failed to load')}</p>

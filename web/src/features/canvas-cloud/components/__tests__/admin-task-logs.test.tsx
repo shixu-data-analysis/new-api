@@ -700,7 +700,7 @@ describe('Canvas administrator task records', () => {
     apiMocks.getCanvasAdminTaskLogs.mockResolvedValue({
       page: 1,
       pageSize: 20,
-      total: 5,
+      total: 6,
       items: [
         {
           ...task,
@@ -727,19 +727,41 @@ describe('Canvas administrator task records', () => {
           id: '85000000-0000-7000-8000-000000000101',
           derivedExecutionStatus: 'NOT_RETRIEVED',
           settledPoints: '0',
+          outstandingDebtPoints: '0',
         },
         {
           ...task,
           id: '85000000-0000-7000-8000-000000000103',
           derivedExecutionStatus: 'SUCCEEDED',
           settledPoints: '0',
-          outputSummaries: [result(0, 'SUCCEEDED', 'RELEASED_TIMEOUT', '10')],
+          outstandingDebtPoints: '0',
+          outputSummaries: [
+            {
+              ...result(0, 'SUCCEEDED', 'RELEASED_TIMEOUT', '10'),
+              deliveredByAdministrator: true,
+            },
+          ],
+        },
+        {
+          // The provider answered after the points were released: the customer did not get it.
+          ...task,
+          id: '85000000-0000-7000-8000-000000000105',
+          derivedExecutionStatus: 'SUCCEEDED',
+          settledPoints: '0',
+          outstandingDebtPoints: '0',
+          outputSummaries: [
+            {
+              ...result(0, 'SUCCEEDED', 'RELEASED_TIMEOUT', '10'),
+              deliveredByAdministrator: false,
+            },
+          ],
         },
         {
           ...task,
           id: '85000000-0000-7000-8000-000000000104',
           derivedExecutionStatus: 'SUCCEEDED',
           settledPoints: '10',
+          outstandingDebtPoints: '0',
           outputSummaries: [
             result(0, 'SUCCEEDED', 'SETTLED', '10'),
             result(1, 'SUCCEEDED', 'RELEASED_FAILED', '10'),
@@ -757,12 +779,13 @@ describe('Canvas administrator task records', () => {
 
     expect(
       await screen.findByText(
-        'Succeeded 3 · Failed 1 · Not retrieved 1 · Deducted 30, released 20'
+        'Succeeded 3 · Failed 1 · Not retrieved 1 · Deducted 27, released 20'
       )
     ).toBeVisible()
     expect(screen.getAllByText('Points released')).toHaveLength(1)
     // Delivered by an administrator after the points were released.
     expect(screen.getByText('Delivered free, points released')).toBeVisible()
+    expect(screen.getByText('Deducted 0, released 10')).toBeVisible()
     expect(screen.getByText('Deducted 10, released 10')).toBeVisible()
     expect(screen.getByText('Generating').parentElement).toHaveTextContent(
       /^Generating$/

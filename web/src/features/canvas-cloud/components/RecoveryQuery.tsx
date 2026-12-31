@@ -34,6 +34,7 @@ type QueryItem = CanvasAdminTaskRecoveryQuery['items'][number]
 const errorLabels: Record<RecoveryQueryError, string> = {
   empty: 'Enter an upstream task ID',
   taken: 'This ID belongs to another task and cannot be used',
+  'one-taken': 'One of these IDs belongs to another task and cannot be used',
   changed:
     'The task or its points changed and were refreshed. Check them and submit again.',
   failed: 'Submission failed. Please try again.',
@@ -45,7 +46,6 @@ export function RecoveryQuery(props: {
   /** A separation that has not split yet asks with one ID and finds one result per track. */
   unsplit: boolean
   state: ReturnType<typeof useRecoveryQuery>
-  onChange: () => void
 }) {
   const { t } = useTranslation()
   const { state } = props
@@ -64,10 +64,9 @@ export function RecoveryQuery(props: {
       aria-label={t('Deliver {{value}}', { value: label(item.outputIndex) })}
       disabled={!item.file}
       checked={state.chosen.includes(item.outputIndex)}
-      onCheckedChange={(checked) => {
+      onCheckedChange={(checked) =>
         state.setChosen(item.outputIndex, checked === true)
-        props.onChange()
-      }}
+      }
     />
   )
   const queryButton = (
@@ -76,10 +75,7 @@ export function RecoveryQuery(props: {
       variant='outline'
       className='shrink-0'
       disabled={state.waiting}
-      onClick={() => {
-        props.onChange()
-        state.query()
-      }}
+      onClick={state.query}
     >
       {state.waiting ? t('Querying...') : t('Look up results')}
     </Button>
@@ -118,10 +114,9 @@ export function RecoveryQuery(props: {
                 aria-invalid={invalid}
                 aria-describedby={invalid ? 'recovery-query-error' : undefined}
                 disabled={state.waiting}
-                onChange={(event) => {
+                onChange={(event) =>
                   state.setId(row.outputIndex, event.target.value)
-                  props.onChange()
-                }}
+                }
               />
               {several ? null : queryButton}
             </div>

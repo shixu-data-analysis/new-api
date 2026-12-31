@@ -15,7 +15,13 @@ import type {
   CanvasAdminTaskRecoveryQuery,
 } from './types'
 
-export type RecoveryQueryError = 'empty' | 'taken' | 'changed' | 'failed'
+export type RecoveryQueryError =
+  | 'empty'
+  | 'taken'
+  /** Cloud does not say which of several IDs it is. */
+  | 'one-taken'
+  | 'changed'
+  | 'failed'
 
 /**
  * Looking results up by upstream task ID: the entered IDs, what the latest query of the task found for them, and which of
@@ -65,13 +71,15 @@ export function useRecoveryQuery(
       setExcluded([])
       queryClient.setQueryData(['canvas-cloud', 'task-record', taskId], task)
     },
-    onError: async (failure) => {
+    onError: async (failure, items) => {
       const response = (
         failure as { response?: { status?: number; data?: unknown } }
       ).response
       if (response?.status !== 409) return setError('failed')
       const { message } = (response.data ?? {}) as { message?: string }
-      if (message === 'UPSTREAM_TASK_OF_ANOTHER_TASK') return setError('taken')
+      if (message === 'UPSTREAM_TASK_OF_ANOTHER_TASK') {
+        return setError(items.length > 1 ? 'one-taken' : 'taken')
+      }
       setError('changed')
       await queryClient.invalidateQueries({
         queryKey: ['canvas-cloud', 'task-record', taskId],

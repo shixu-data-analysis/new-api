@@ -6,6 +6,7 @@ it under the terms of the GNU Affero General Public License as
 published by the Free Software Foundation, either version 3 of the
 License, or (at your option) any later version.
 */
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '@/components/ui/button'
@@ -23,6 +24,8 @@ export function RecoveryPoints(props: {
   heldPoints: string
   /** The points of every chosen result were released: nothing is deducted, and nothing can be entered. */
   free: boolean
+  /** Names the free results when others are charged; null otherwise. */
+  freeResults: string | null
   /** The administrator reads the billed seconds at the provider and enters them. */
   asksSeconds: boolean
   /** Null while Cloud works the points out. */
@@ -41,6 +44,9 @@ export function RecoveryPoints(props: {
 }) {
   const { t, i18n } = useTranslation()
   const { asksSeconds, charge, heldPoints, points, typed } = props
+  /** Half-typed seconds are no mistake yet. */
+  const [secondsLeft, setSecondsLeft] = useState(false)
+  const secondsInvalid = props.secondsInvalid && secondsLeft
   const locale = toIntlLocale(i18n.language)
   const format = (value: string) => formatExactPointQuantity(value, locale)
   let summary = t('Frozen {{points}}', {
@@ -67,6 +73,10 @@ export function RecoveryPoints(props: {
     problem = t('Enter a whole number from 0 to {{max}}.', {
       max: format(charge.maxPoints),
     })
+  } else if (charge?.calculatedPoints === null && typed === null) {
+    problem = t(
+      'Enter the seconds billed by the provider, or the points to deduct.'
+    )
   } else if (charge?.usageUnknown && typed === null) {
     problem = t('Actual usage is unknown. Check it at the provider.')
   }
@@ -98,6 +108,15 @@ export function RecoveryPoints(props: {
         )}
       </p>
     ) : null
+  const freeNotice = props.freeResults
+    ? t(
+        '{{results}}: delivered free of charge. The canvas does not update by itself: tell the customer to download from the task records.',
+        { results: props.freeResults }
+      )
+    : null
+  const secondsProblem = secondsInvalid
+    ? t('Enter seconds above 0 with at most 3 decimals.')
+    : ''
   if (props.free) {
     return (
       <div className='space-y-3 border-t pt-4'>
@@ -119,7 +138,7 @@ export function RecoveryPoints(props: {
           <div className='space-y-1.5'>
             <label
               htmlFor='recovery-seconds'
-              className='block h-5 text-sm leading-5 font-medium'
+              className='block min-h-5 text-sm leading-5 font-medium'
             >
               {t('Seconds billed by the provider')}
             </label>
@@ -129,17 +148,30 @@ export function RecoveryPoints(props: {
               autoComplete='off'
               placeholder={t('Leave empty if unknown')}
               value={props.seconds}
-              aria-invalid={props.secondsInvalid}
+              onBlur={() => setSecondsLeft(true)}
+              aria-invalid={secondsInvalid}
+              aria-describedby={
+                secondsProblem ? 'recovery-seconds-problem' : undefined
+              }
               onChange={(event) => {
                 if (/^\d*\.?\d{0,3}$/.test(event.target.value)) {
                   props.onSecondsChange(event.target.value)
                 }
               }}
             />
+            {secondsProblem ? (
+              <p
+                id='recovery-seconds-problem'
+                className='text-destructive text-xs'
+                role='alert'
+              >
+                {secondsProblem}
+              </p>
+            ) : null}
           </div>
         ) : null}
         <div className='space-y-1.5'>
-          <div className='flex h-5 items-center justify-between gap-2'>
+          <div className='flex min-h-5 flex-wrap items-center justify-between gap-x-2'>
             <label htmlFor='recovery-points' className='text-sm font-medium'>
               {t('Deduct points')}
             </label>
@@ -173,14 +205,19 @@ export function RecoveryPoints(props: {
           ) : null}
         </div>
       </div>
+      {freeNotice ? <p className='text-sm'>{freeNotice}</p> : null}
       {releasesOthers}
       {props.changed ? (
         <div className='space-y-1'>
           <label htmlFor='recovery-reason' className='text-sm font-medium'>
             {t('Reason for the change')}
           </label>
+          <span aria-hidden='true' className='text-destructive text-sm'>
+            {' *'}
+          </span>
           <Textarea
             id='recovery-reason'
+            aria-required='true'
             value={props.reason}
             maxLength={RECOVERY_REASON_MAX_LENGTH}
             onChange={(event) => props.onReasonChange(event.target.value)}
