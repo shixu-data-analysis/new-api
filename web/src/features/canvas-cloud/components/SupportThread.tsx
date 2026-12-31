@@ -43,10 +43,10 @@ import {
   markCanvasAdminSupportHandled,
   replyCanvasAdminSupportConversation,
   supportQueryKeys,
-  uploadCanvasSupportAttachment,
+  uploadIssuedCanvasFile,
 } from '../api'
+import { fileDigests } from '../lib/file-digests'
 import {
-  attachmentDigests,
   compressSupportImage,
   SUPPORT_IMAGES_PER_SEND,
   SupportImageError,
@@ -194,11 +194,11 @@ export function SupportThread(props: {
             kind: 'IMAGE',
             mimeType: 'image/webp',
             sizeBytes: blob.size,
-            ...(await attachmentDigests(blob)),
+            ...(await fileDigests(blob)),
           },
           idempotencyKey: crypto.randomUUID(),
         })
-        await uploadCanvasSupportAttachment(issued.upload, blob)
+        await uploadIssuedCanvasFile(issued.upload, blob)
         attachmentIds.push(issued.attachmentId)
       }
       const text = draft.trim()

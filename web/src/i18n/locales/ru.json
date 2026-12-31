@@ -11788,6 +11788,19 @@
     "The file is no longer kept. Query again.": "Срок хранения файла истёк. Найдите его снова.",
     "The provider returned more tracks than this model allows": "Провайдер вернул больше дорожек, чем допускает модель",
     "The lookup did not finish. Try again.": "Поиск не завершён. Попробуйте снова.",
-    "Frozen {{points}} · deducts {{extra}} more": "Заморожено {{points}} · дополнительно спишется {{extra}}"
+    "Frozen {{points}} · deducts {{extra}} more": "Заморожено {{points}} · дополнительно спишется {{extra}}",
+    "Choose images or drop them here": "Выберите изображения или перетащите их сюда",
+    "Choose videos or drop them here": "Выберите видео или перетащите их сюда",
+    "Choose audio files or drop them here": "Выберите аудиофайлы или перетащите их сюда",
+    "Only image files up to 512 MB can be chosen": "Можно выбрать только изображения размером до 512 МБ",
+    "Only video files up to 512 MB can be chosen": "Можно выбрать только видео размером до 512 МБ",
+    "Only audio files up to 512 MB can be chosen": "Можно выбрать только аудиофайлы размером до 512 МБ",
+    "More files than results. The extra ones were not added.": "Файлов больше, чем результатов. Лишние не добавлены.",
+    "Up to {{count}} files, 512 MB each": "До {{count}} файлов, каждый до 512 МБ",
+    "Up to 512 MB": "До 512 МБ",
+    "Add more files": "Добавить ещё файлы",
+    "The result {{name}} is": "Результат, которому соответствует {{name}}",
+    "Uploading file {{current}} of {{total}}…": "Загрузка файла {{current}} из {{total}}…",
+    "Uploaded file: {{name}}": "Загруженный файл: {{name}}"
   }
 }

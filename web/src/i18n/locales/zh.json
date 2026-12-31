@@ -11788,6 +11788,19 @@
     "The file is no longer kept. Query again.": "文件已过期，请重新查询",
     "The provider returned more tracks than this model allows": "上游返回的轨数超过这个模型的上限",
     "The lookup did not finish. Try again.": "查询没有完成，请重试",
-    "Frozen {{points}} · deducts {{extra}} more": "已冻结 {{points}} · 补扣 {{extra}}"
+    "Frozen {{points}} · deducts {{extra}} more": "已冻结 {{points}} · 补扣 {{extra}}",
+    "Choose images or drop them here": "点击选择图片，或拖到这里",
+    "Choose videos or drop them here": "点击选择视频，或拖到这里",
+    "Choose audio files or drop them here": "点击选择音频，或拖到这里",
+    "Only image files up to 512 MB can be chosen": "只能选图片文件，单个最大 512 MB",
+    "Only video files up to 512 MB can be chosen": "只能选视频文件，单个最大 512 MB",
+    "Only audio files up to 512 MB can be chosen": "只能选音频文件，单个最大 512 MB",
+    "More files than results. The extra ones were not added.": "文件比结果多，多出的没有添加",
+    "Up to {{count}} files, 512 MB each": "最多 {{count}} 个，每个不超过 512 MB",
+    "Up to 512 MB": "不超过 512 MB",
+    "Add more files": "继续添加",
+    "The result {{name}} is": "{{name}} 对应的结果",
+    "Uploading file {{current}} of {{total}}…": "正在上传第 {{current}}/{{total}} 个文件…",
+    "Uploaded file: {{name}}": "上传文件：{{name}}"
   }
 }

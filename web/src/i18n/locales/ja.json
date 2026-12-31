@@ -11788,6 +11788,19 @@
     "The file is no longer kept. Query again.": "ファイルの保存期限が切れました。もう一度検索してください。",
     "The provider returned more tracks than this model allows": "プロバイダーが返したトラック数がこのモデルの上限を超えています",
     "The lookup did not finish. Try again.": "検索が完了しませんでした。もう一度お試しください。",
-    "Frozen {{points}} · deducts {{extra}} more": "凍結中 {{points}} · 追加で {{extra}} 差し引き"
+    "Frozen {{points}} · deducts {{extra}} more": "凍結中 {{points}} · 追加で {{extra}} 差し引き",
+    "Choose images or drop them here": "画像を選択するか、ここにドロップ",
+    "Choose videos or drop them here": "動画を選択するか、ここにドロップ",
+    "Choose audio files or drop them here": "音声ファイルを選択するか、ここにドロップ",
+    "Only image files up to 512 MB can be chosen": "選択できるのは 512 MB までの画像ファイルのみです",
+    "Only video files up to 512 MB can be chosen": "選択できるのは 512 MB までの動画ファイルのみです",
+    "Only audio files up to 512 MB can be chosen": "選択できるのは 512 MB までの音声ファイルのみです",
+    "More files than results. The extra ones were not added.": "ファイルが結果より多いため、余分なものは追加されませんでした。",
+    "Up to {{count}} files, 512 MB each": "最大 {{count}} 個、1 個あたり 512 MB まで",
+    "Up to 512 MB": "512 MB まで",
+    "Add more files": "ファイルを追加",
+    "The result {{name}} is": "{{name}} に対応する結果",
+    "Uploading file {{current}} of {{total}}…": "ファイルをアップロード中（{{current}}/{{total}}）…",
+    "Uploaded file: {{name}}": "アップロードしたファイル：{{name}}"
   }
 }

@@ -31,6 +31,7 @@ import { useDebounce } from '@/hooks'
 import { toIntlLocale } from '@/i18n/languages'
 
 import {
+  type CanvasTaskResultRecoverySource,
   getCanvasTaskRecoveryCharge,
   requestCanvasTaskResultRecovery,
 } from '../api'
@@ -47,9 +48,11 @@ import type {
   CanvasAdminTaskRecoveryQuery,
 } from '../types'
 import { useRecoveryQuery } from '../use-recovery-query'
+import { useRecoveryUploads } from '../use-recovery-uploads'
 import { RecoveryLinks } from './RecoveryLinks'
 import { RecoveryPoints } from './RecoveryPoints'
 import { RecoveryQuery } from './RecoveryQuery'
+import { RecoveryUploads } from './RecoveryUploads'
 
 /**
  * Delivers results the provider generated and Cloud did not get (TASK-RESULT-RECOVER-001). Cloud works out the points and
@@ -107,7 +110,8 @@ function RecoverResultForm(props: {
   const { t, i18n } = useTranslation()
   const queryClient = useQueryClient()
   const lookup = useRecoveryQuery(taskId, options, props.query)
-  const [tab, setTab] = useState<'query' | 'link'>(
+  const uploads = useRecoveryUploads(taskId, options)
+  const [tab, setTab] = useState<'query' | 'link' | 'file'>(
     options.queryable ? 'query' : 'link'
   )
   const [links, setLinks] = useState<string[]>([])
@@ -120,14 +124,18 @@ function RecoverResultForm(props: {
   const [submitError, setSubmitError] = useState('')
 
   const items = recoveryItems(options, links)
-  const byLink = tab === 'link'
-  const queryId = byLink ? null : lookup.queryId
-  const positions = byLink
-    ? items.map((item) => item.outputIndex)
-    : lookup.chosen
   // A query reads the billed seconds itself.
-  const secondsInvalid = byLink && seconds !== '' && !isBilledSeconds(seconds)
-  const billedSeconds = byLink && !secondsInvalid ? seconds : ''
+  const byQuery = tab === 'query'
+  const queryId = byQuery ? lookup.queryId : null
+  const positions = {
+    query: lookup.chosen,
+    link: items.map((item) => item.outputIndex),
+    file: uploads.files
+      .map((item) => item.outputIndex)
+      .sort((left, right) => left - right),
+  }[tab]
+  const secondsInvalid = !byQuery && seconds !== '' && !isBilledSeconds(seconds)
+  const billedSeconds = !byQuery && !secondsInvalid ? seconds : ''
   const settledSeconds = useDebounce(billedSeconds, 300)
   const charge = useQuery({
     // Below the task's own key: a refresh of the task works the points out again too.
@@ -181,16 +189,19 @@ function RecoverResultForm(props: {
     queryClient.invalidateQueries({
       queryKey: ['canvas-cloud', 'task-record', taskId],
     })
+  const source = async (): Promise<CanvasTaskResultRecoverySource> => {
+    if (queryId) {
+      return { method: 'UPSTREAM_ID', queryId, outputIndices: positions }
+    }
+    const entered = billedSeconds ? { billedSeconds } : {}
+    return tab === 'file'
+      ? { method: 'UPLOAD', items: await uploads.upload(), ...entered }
+      : { method: 'LINK', items, ...entered }
+  }
   const submit = useMutation({
-    mutationFn: () =>
+    mutationFn: async () =>
       requestCanvasTaskResultRecovery(taskId, {
-        ...(queryId
-          ? { method: 'UPSTREAM_ID', queryId, outputIndices: positions }
-          : {
-              method: 'LINK',
-              items,
-              ...(billedSeconds ? { billedSeconds } : {}),
-            }),
+        ...(await source()),
         calculatedPoints: calculated,
         points: points as string,
         ...(changed ? { reason: reason.trim() } : {}),
@@ -209,9 +220,15 @@ function RecoverResultForm(props: {
     },
     // A conflict means the task or its points changed: both are refreshed, and the request is not retried.
     onError: async (error) => {
-      const status = (error as { response?: { status?: number } }).response
-        ?.status
-      if (status === 409) {
+      const response = (
+        error as {
+          response?: { status?: number; data?: { message?: string } }
+        }
+      ).response
+      if (response?.status === 409) {
+        if (response.data?.message === 'RECOVERY_UPLOAD_EXPIRED') {
+          uploads.forget()
+        }
         setSubmitError('')
         setConflict(true)
         setTyped(null)
@@ -224,11 +241,18 @@ function RecoverResultForm(props: {
   const send = () => {
     setTried(true)
     setConflict(false)
-    if (byLink && items.some((item) => !isRecoveryLink(item.url))) return
+    if (tab === 'link' && items.some((item) => !isRecoveryLink(item.url))) {
+      return
+    }
     submit.mutate()
   }
   let submitLabel = t('Deliver')
-  if (submit.isPending) submitLabel = t('Submitting…')
+  if (uploads.progress) {
+    submitLabel = t('Uploading file {{current}} of {{total}}…', {
+      current: uploads.progress.done + 1,
+      total: uploads.progress.total,
+    })
+  } else if (submit.isPending) submitLabel = t('Submitting…')
   else if (ready) {
     submitLabel = t('Deliver and deduct {{points}} points', {
       points: formatExactPointQuantity(points, toIntlLocale(i18n.language)),
@@ -237,7 +261,8 @@ function RecoverResultForm(props: {
 
   return (
     <>
-      <div className='min-w-0 space-y-4'>
+      {/* An upload takes a while: what it sends must not change meanwhile. */}
+      <div className='min-w-0 space-y-4' inert={submit.isPending}>
         {conflict ? (
           <p
             className='border-destructive/35 text-destructive rounded-md border p-3 text-sm'
@@ -268,6 +293,9 @@ function RecoverResultForm(props: {
             <TabsTrigger className='flex-none px-0' value='link'>
               {t('Enter links')}
             </TabsTrigger>
+            <TabsTrigger className='flex-none px-0' value='file'>
+              {t('Upload files')}
+            </TabsTrigger>
           </TabsList>
           {options.queryable ? (
             <TabsContent value='query' className='min-w-0 pt-3'>
@@ -287,11 +315,18 @@ function RecoverResultForm(props: {
               onChange={changeLinks}
             />
           </TabsContent>
+          <TabsContent value='file' className='min-w-0 pt-3'>
+            <RecoveryUploads
+              options={options}
+              state={uploads}
+              onChange={() => setTyped(null)}
+            />
+          </TabsContent>
         </Tabs>
         {positions.length > 0 ? (
           <RecoveryPoints
             heldPoints={options.heldPoints}
-            asksSeconds={byLink && options.pricing === 'BILLED_SECONDS'}
+            asksSeconds={!byQuery && options.pricing === 'BILLED_SECONDS'}
             charge={current}
             failed={charge.isError}
             onRetry={() => void charge.refetch()}

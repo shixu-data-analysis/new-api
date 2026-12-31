@@ -16,6 +16,9 @@ import type {
 /** The longest result link; mirrors Cloud RECOVERY_URL_MAX_LENGTH. */
 export const RECOVERY_URL_MAX_LENGTH = 2048
 
+/** The largest result file; mirrors Cloud RECOVERY_UPLOAD_MAX_BYTES. */
+export const RECOVERY_UPLOAD_MAX_BYTES = 512 * 1024 * 1024
+
 /** Names a result by its kind and its place, such as "Video 2" ({{count}} is the place). */
 export const recoveryResultLabelKeys: Record<
   CanvasAdminResultRecoveryOptions['mediaType'],

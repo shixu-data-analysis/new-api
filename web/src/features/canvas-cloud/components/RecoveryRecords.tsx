@@ -40,6 +40,10 @@ export function RecoveryRecords(props: {
         taskErrorCategoryLabels[code] ??
         'Unknown error category'
     )
+  const sourceOf = (item: CanvasAdminTaskResultRecovery['items'][number]) =>
+    item.fileName === null
+      ? (item.resultUrl ?? item.upstreamTaskId)
+      : t('Uploaded file: {{name}}', { name: item.fileName })
   const points = (recovery: CanvasAdminTaskResultRecovery) => {
     if (recovery.chargedPoints === null || recovery.status === 'FAILED') {
       return null
@@ -99,12 +103,12 @@ export function RecoveryRecords(props: {
             ) : null}
             {points(recovery) ? <p>{points(recovery)}</p> : null}
             {recovery.items.map((item) =>
-              (item.resultUrl ?? item.upstreamTaskId) ? (
+              sourceOf(item) ? (
                 <p
                   key={item.outputIndex}
                   className='font-mono text-xs [overflow-wrap:anywhere]'
                 >
-                  {item.resultUrl ?? item.upstreamTaskId}
+                  {sourceOf(item)}
                 </p>
               ) : null
             )}

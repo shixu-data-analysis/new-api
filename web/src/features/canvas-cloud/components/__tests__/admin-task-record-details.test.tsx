@@ -176,6 +176,7 @@ const recovery = {
     {
       outputIndex: 0,
       resultUrl: 'https://cdn.example.com/result.mp4',
+      fileName: null as string | null,
       failureReasonCode: null as string | null,
     },
   ],
@@ -1533,6 +1534,7 @@ describe('AdminTaskRecordDetails UAT-018', () => {
             {
               outputIndex: 0,
               resultUrl: 'https://cdn.example.com/page.html',
+              fileName: null as string | null,
               failureReasonCode: 'PROVIDER_OUTPUT_UNSUPPORTED_MEDIA',
             },
           ],

@@ -11788,6 +11788,19 @@
     "The file is no longer kept. Query again.": "The file is no longer kept. Look it up again.",
     "The provider returned more tracks than this model allows": "The provider returned more tracks than this model allows",
     "The lookup did not finish. Try again.": "The lookup did not finish. Try again.",
-    "Frozen {{points}} · deducts {{extra}} more": "Frozen {{points}} · deducts {{extra}} more"
+    "Frozen {{points}} · deducts {{extra}} more": "Frozen {{points}} · deducts {{extra}} more",
+    "Choose images or drop them here": "Choose images or drop them here",
+    "Choose videos or drop them here": "Choose videos or drop them here",
+    "Choose audio files or drop them here": "Choose audio files or drop them here",
+    "Only image files up to 512 MB can be chosen": "Only image files up to 512 MB can be chosen",
+    "Only video files up to 512 MB can be chosen": "Only video files up to 512 MB can be chosen",
+    "Only audio files up to 512 MB can be chosen": "Only audio files up to 512 MB can be chosen",
+    "More files than results. The extra ones were not added.": "More files than results. The extra ones were not added.",
+    "Up to {{count}} files, 512 MB each": "Up to {{count}} files, 512 MB each",
+    "Up to 512 MB": "Up to 512 MB",
+    "Add more files": "Add more files",
+    "The result {{name}} is": "The result {{name}} is",
+    "Uploading file {{current}} of {{total}}…": "Uploading file {{current}} of {{total}}…",
+    "Uploaded file: {{name}}": "Uploaded file: {{name}}"
   }
 }

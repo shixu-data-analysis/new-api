@@ -128,7 +128,7 @@ import type {
   CanvasSupportFailureAlerts,
   CanvasSupportSettings,
   CanvasSupportSettingsInput,
-  CanvasSupportUpload,
+  CanvasIssuedUpload,
   CanvasNotificationSettings,
   CanvasNotificationSettingsInput,
   CanvasNotificationTest,
@@ -806,6 +806,24 @@ export async function requestCanvasTaskRecoveryQuery(
   ).data
 }
 
+/** Asks where to upload one result file; the upload alone changes nothing about the task. */
+export async function issueCanvasTaskRecoveryUpload(
+  taskId: string,
+  file: { fileName: string; sizeBytes: number; sha256: string; md5: string },
+  requestKey = idempotencyKey('web-task-result-recovery-upload')
+): Promise<{ fileId: string; upload: CanvasIssuedUpload }> {
+  return (
+    await api.post<{ fileId: string; upload: CanvasIssuedUpload }>(
+      `${webBase}/admin/tasks/${encodeURIComponent(taskId)}/result-recovery-uploads`,
+      file,
+      {
+        headers: { 'Idempotency-Key': requestKey },
+        skipErrorHandler: true,
+      }
+    )
+  ).data
+}
+
 /** Where the results of a recovery come from. */
 export type CanvasTaskResultRecoverySource =
   | {
@@ -814,6 +832,11 @@ export type CanvasTaskResultRecoverySource =
       billedSeconds?: string
     }
   | { method: 'UPSTREAM_ID'; queryId: string; outputIndices: number[] }
+  | {
+      method: 'UPLOAD'
+      items: Array<{ outputIndex: number; fileId: string }>
+      billedSeconds?: string
+    }
 
 /** Asks the executor to deliver results and settle them for `points`, all of them or none. */
 export async function requestCanvasTaskResultRecovery(
@@ -2461,13 +2484,15 @@ export async function issueCanvasAdminSupportAttachment(request: {
 const cloudPath = (url: string) => url.startsWith('/v1/')
 
 /** Sends the bytes where Cloud issued them: a signed PUT, a Qiniu form POST, or the local Mock store. */
-export async function uploadCanvasSupportAttachment(
-  upload: CanvasSupportUpload,
-  file: Blob
+export async function uploadIssuedCanvasFile(
+  upload: CanvasIssuedUpload,
+  file: Blob,
+  signal?: AbortSignal
 ): Promise<void> {
   if (cloudPath(upload.url)) {
     await api.put(`/canvas-api${upload.url}`, file, {
       headers: { 'Content-Type': file.type || 'application/octet-stream' },
+      signal,
       skipErrorHandler: true,
     })
     return
@@ -2478,6 +2503,7 @@ export async function uploadCanvasSupportAttachment(
           method: 'PUT',
           headers: upload.headers,
           body: file,
+          signal,
         })
       : await fetch(upload.url, {
           method: 'POST',
@@ -2489,6 +2515,7 @@ export async function uploadCanvasSupportAttachment(
             form.append(upload.fileField, file)
             return form
           })(),
+          signal,
         })
   if (!response.ok) {
     throw new Error(`Upload failed with HTTP ${response.status}`)

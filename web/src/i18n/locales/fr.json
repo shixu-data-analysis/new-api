@@ -11788,6 +11788,19 @@
     "The file is no longer kept. Query again.": "Le fichier a expiré. Relancez la recherche.",
     "The provider returned more tracks than this model allows": "Le fournisseur a renvoyé plus de pistes que ce modèle n’en autorise",
     "The lookup did not finish. Try again.": "La recherche n’a pas abouti. Réessayez.",
-    "Frozen {{points}} · deducts {{extra}} more": "{{points}} gelés · {{extra}} déduits en plus"
+    "Frozen {{points}} · deducts {{extra}} more": "{{points}} gelés · {{extra}} déduits en plus",
+    "Choose images or drop them here": "Choisissez des images ou déposez-les ici",
+    "Choose videos or drop them here": "Choisissez des vidéos ou déposez-les ici",
+    "Choose audio files or drop them here": "Choisissez des fichiers audio ou déposez-les ici",
+    "Only image files up to 512 MB can be chosen": "Seules les images de 512 Mo maximum sont acceptées",
+    "Only video files up to 512 MB can be chosen": "Seules les vidéos de 512 Mo maximum sont acceptées",
+    "Only audio files up to 512 MB can be chosen": "Seuls les fichiers audio de 512 Mo maximum sont acceptés",
+    "More files than results. The extra ones were not added.": "Plus de fichiers que de résultats. Les fichiers en trop n'ont pas été ajoutés.",
+    "Up to {{count}} files, 512 MB each": "Jusqu'à {{count}} fichiers, 512 Mo chacun",
+    "Up to 512 MB": "512 Mo maximum",
+    "Add more files": "Ajouter d'autres fichiers",
+    "The result {{name}} is": "Résultat correspondant à {{name}}",
+    "Uploading file {{current}} of {{total}}…": "Envoi du fichier {{current}} sur {{total}}…",
+    "Uploaded file: {{name}}": "Fichier envoyé : {{name}}"
   }
 }

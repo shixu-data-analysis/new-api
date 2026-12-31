@@ -6,6 +6,7 @@ import {
   screen,
   waitFor,
 } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type {
@@ -19,8 +20,12 @@ const api = vi.hoisted(() => ({
   getCanvasTaskRecoveryCharge: vi.fn(),
   requestCanvasTaskResultRecovery: vi.fn(),
   requestCanvasTaskRecoveryQuery: vi.fn(),
+  issueCanvasTaskRecoveryUpload: vi.fn(),
+  uploadIssuedCanvasFile: vi.fn(),
 }))
 vi.mock('../../api', () => api)
+const toastError = vi.hoisted(() => vi.fn())
+vi.mock('sonner', () => ({ toast: { error: toastError, success: vi.fn() } }))
 
 const close = vi.fn()
 
@@ -348,6 +353,191 @@ describe('RecoverResultDialog', () => {
     expect(close).not.toHaveBeenCalled()
   })
 
+  describe('with uploaded files', () => {
+    const file = (name: string, type = 'video/mp4', content = name) =>
+      new File([content], name, { type })
+    const choose = (label: string, ...files: File[]) =>
+      fireEvent.change(screen.getByLabelText(new RegExp(`^${label}`)), {
+        target: { files },
+      })
+    const open = (overrides?: Partial<CanvasAdminResultRecoveryOptions>) => {
+      const view = mount(options(overrides))
+      fireEvent.click(screen.getByRole('tab', { name: 'Upload files' }))
+      return view
+    }
+    const upload = { method: 'PUT', url: 'https://storage.test', headers: {} }
+
+    beforeEach(() => {
+      URL.createObjectURL = vi.fn(() => 'blob:preview')
+      URL.revokeObjectURL = vi.fn()
+      api.issueCanvasTaskRecoveryUpload.mockImplementation(
+        (_taskId: string, input: { fileName: string }) =>
+          Promise.resolve({ fileId: `id-${input.fileName}`, upload })
+      )
+      api.uploadIssuedCanvasFile.mockResolvedValue(undefined)
+    })
+
+    it('gives the files to the results in order, swaps them on request and uploads them before the delivery', async () => {
+      open()
+      const [first, second] = [file('a.mp4'), file('b.mp4')]
+      choose('Choose videos or drop them here', first, second)
+      expect(screen.queryByText('Add more files')).not.toBeInTheDocument()
+      expect(
+        screen.getByRole('combobox', { name: 'The result a.mp4 is' })
+      ).toHaveTextContent('Video 1')
+      const user = userEvent.setup()
+      await user.click(
+        screen.getByRole('combobox', { name: 'The result a.mp4 is' })
+      )
+      await user.click(await screen.findByRole('option', { name: /Video 3/ }))
+      await waitFor(() =>
+        expect(
+          screen.getByRole('combobox', { name: 'The result b.mp4 is' })
+        ).toHaveTextContent('Video 1')
+      )
+      // Nothing leaves the computer before the request is sent.
+      expect(api.issueCanvasTaskRecoveryUpload).not.toHaveBeenCalled()
+      fireEvent.click(
+        await screen.findByRole('button', {
+          name: 'Deliver and deduct 1,400 points',
+        })
+      )
+      await waitFor(() => expect(close).toHaveBeenCalledWith(false))
+      expect(api.issueCanvasTaskRecoveryUpload).toHaveBeenCalledWith('task-1', {
+        fileName: 'a.mp4',
+        sizeBytes: 5,
+        sha256: expect.stringMatching(/^[0-9a-f]{64}$/),
+        md5: expect.stringMatching(/^[0-9a-f]{32}$/),
+      })
+      expect(api.uploadIssuedCanvasFile).toHaveBeenCalledWith(
+        upload,
+        first,
+        expect.any(AbortSignal)
+      )
+      expect(api.requestCanvasTaskResultRecovery).toHaveBeenCalledWith(
+        'task-1',
+        {
+          method: 'UPLOAD',
+          items: [
+            { outputIndex: 2, fileId: 'id-a.mp4' },
+            { outputIndex: 0, fileId: 'id-b.mp4' },
+          ],
+          calculatedPoints: '1400',
+          points: '1400',
+        }
+      )
+    })
+
+    it('leaves out files of another kind and files beyond the results, and says so', () => {
+      open()
+      choose(
+        'Choose videos or drop them here',
+        file('cover.png', 'image/png'),
+        file('a.mp4')
+      )
+      expect(toastError).toHaveBeenLastCalledWith(
+        'Only video files up to 512 MB can be chosen'
+      )
+      expect(screen.queryByText('cover.png')).not.toBeInTheDocument()
+      choose('Add more files', file('b.mp4'), file('c.mp4'))
+      expect(toastError).toHaveBeenLastCalledWith(
+        'More files than results. The extra ones were not added.'
+      )
+      expect(screen.queryByText('c.mp4')).not.toBeInTheDocument()
+      fireEvent.click(screen.getByRole('button', { name: 'Remove a.mp4' }))
+      choose('Add more files', file('c.mp4'))
+      expect(
+        screen.getByRole('combobox', { name: 'The result c.mp4 is' })
+      ).toHaveTextContent('Video 1')
+    })
+
+    it('takes one file per track of a separation, up to its limit', async () => {
+      open({
+        mediaType: 'AUDIO',
+        maxTracks: 2,
+        targets: [{ outputIndex: 0, upstreamTaskId: null }],
+      })
+      choose('Choose audio files', file('voice.wav', 'audio/wav'))
+      choose('Add more files', file('music.wav', 'audio/wav'))
+      expect(screen.queryByText('Add more files')).not.toBeInTheDocument()
+      expect(screen.queryByRole('combobox')).not.toBeInTheDocument()
+      fireEvent.click(
+        await screen.findByRole('button', { name: /^Deliver and/ })
+      )
+      await waitFor(() =>
+        expect(api.requestCanvasTaskResultRecovery).toHaveBeenCalledWith(
+          'task-1',
+          expect.objectContaining({
+            items: [
+              { outputIndex: 0, fileId: 'id-voice.wav' },
+              { outputIndex: 1, fileId: 'id-music.wav' },
+            ],
+          })
+        )
+      )
+    })
+
+    it('does not upload a file again on a second try, unless Cloud no longer keeps it', async () => {
+      open()
+      choose('Choose videos or drop them here', file('a.mp4'))
+      const send = async () => {
+        const calls = api.requestCanvasTaskResultRecovery.mock.calls.length
+        const button = await screen.findByRole('button', {
+          name: 'Deliver and deduct 700 points',
+        })
+        await waitFor(() => expect(button).toBeEnabled())
+        fireEvent.click(button)
+        await waitFor(() =>
+          expect(api.requestCanvasTaskResultRecovery).toHaveBeenCalledTimes(
+            calls + 1
+          )
+        )
+      }
+      api.requestCanvasTaskResultRecovery
+        .mockRejectedValueOnce(new Error('offline'))
+        .mockRejectedValueOnce({
+          response: {
+            status: 409,
+            data: { message: 'RECOVERY_UPLOAD_EXPIRED' },
+          },
+        })
+      await send()
+      expect(
+        await screen.findByText('Submission failed. Please try again.')
+      ).toBeVisible()
+      await send()
+      expect(api.issueCanvasTaskRecoveryUpload).toHaveBeenCalledTimes(1)
+      await screen.findByText(/The task or its points changed/)
+      await send()
+      expect(api.issueCanvasTaskRecoveryUpload).toHaveBeenCalledTimes(2)
+    })
+
+    it('delivers nothing after the dialog closed during an upload', async () => {
+      let finish = () => {}
+      api.uploadIssuedCanvasFile.mockReturnValue(
+        new Promise<void>((resolve) => {
+          finish = resolve
+        })
+      )
+      open()
+      choose('Choose videos or drop them here', file('a.mp4'))
+      fireEvent.click(
+        await screen.findByRole('button', {
+          name: 'Deliver and deduct 700 points',
+        })
+      )
+      expect(
+        await screen.findByText('Uploading file 1 of 1…')
+      ).toBeInTheDocument()
+      await waitFor(() => expect(api.uploadIssuedCanvasFile).toHaveBeenCalled())
+      cleanup()
+      expect(api.uploadIssuedCanvasFile.mock.calls[0][2].aborted).toBe(true)
+      finish()
+      await new Promise((resolve) => setTimeout(resolve, 20))
+      expect(api.requestCanvasTaskResultRecovery).not.toHaveBeenCalled()
+    })
+  })
+
   describe('by provider task ID', () => {
     const queryable = options({ queryable: true })
 
@@ -466,10 +656,9 @@ describe('RecoverResultDialog', () => {
           'This ID belongs to another task and cannot be used'
         )
       ).toBeVisible()
-      expect(screen.getByLabelText('Provider task ID to look up')).toHaveAttribute(
-        'aria-invalid',
-        'true'
-      )
+      expect(
+        screen.getByLabelText('Provider task ID to look up')
+      ).toHaveAttribute('aria-invalid', 'true')
     })
 
     it('settles usage above the frozen points as calculated, and caps changed points at the frozen ones', async () => {

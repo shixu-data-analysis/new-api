@@ -2437,7 +2437,7 @@ export interface CanvasAdminResultRecoveryCharge {
 
 export interface CanvasAdminTaskResultRecovery {
   id: string
-  method: 'LINK' | 'UPSTREAM_ID'
+  method: 'LINK' | 'UPSTREAM_ID' | 'UPLOAD'
   status: 'PENDING' | 'APPLIED' | 'FAILED'
   calculatedPoints: string | null
   chargedPoints: string | null
@@ -2451,6 +2451,7 @@ export interface CanvasAdminTaskResultRecovery {
     outputIndex: number
     resultUrl: string | null
     upstreamTaskId: string | null
+    fileName: string | null
     failureReasonCode: string | null
   }>
 }
@@ -2726,7 +2727,8 @@ export interface CanvasAdminSupportConversationQuery {
   pageSize: number
 }
 
-export type CanvasSupportUpload =
+/** Where Cloud lets the browser upload one declared file. */
+export type CanvasIssuedUpload =
   | {
       method: 'PUT'
       url: string
@@ -2743,7 +2745,7 @@ export type CanvasSupportUpload =
 
 export interface CanvasSupportAttachmentIssued {
   attachmentId: string
-  upload: CanvasSupportUpload
+  upload: CanvasIssuedUpload
 }
 
 export type CanvasSupportRetentionDays = 3 | 7 | 15 | 30

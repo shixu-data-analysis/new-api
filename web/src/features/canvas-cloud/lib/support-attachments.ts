@@ -16,8 +16,6 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import SparkMD5 from 'spark-md5'
-
 // Support reply images (SUPPORT-CHAT-001 spec 4.4): at most 10 MB before compression, sent as one WebP of at most 2048 px on
 // the long edge, declared to Cloud by size, SHA-256 and MD5 before the upload.
 const SUPPORT_IMAGE_SOURCE_MAX_BYTES = 10 * 1024 * 1024
@@ -65,19 +63,4 @@ export async function compressSupportImage(file: Blob): Promise<Blob> {
   } finally {
     bitmap.close()
   }
-}
-
-/**
- * What Cloud asks of an upload: SHA-256 for storage that checks it, MD5 for storage that checks Content-MD5 instead
- * (its contentLock, e.g. Aliyun OSS). Both are sent, so the storage can change without changing this page.
- */
-export async function attachmentDigests(
-  blob: Blob
-): Promise<{ sha256: string; md5: string }> {
-  const bytes = await blob.arrayBuffer()
-  const digest = await crypto.subtle.digest('SHA-256', bytes)
-  const sha256 = Array.from(new Uint8Array(digest), (byte) =>
-    byte.toString(16).padStart(2, '0')
-  ).join('')
-  return { sha256, md5: SparkMD5.ArrayBuffer.hash(bytes) }
 }

@@ -11788,6 +11788,19 @@
     "The file is no longer kept. Query again.": "Tệp đã hết hạn. Hãy tra cứu lại.",
     "The provider returned more tracks than this model allows": "Nhà cung cấp trả về nhiều track hơn mức mô hình cho phép",
     "The lookup did not finish. Try again.": "Tra cứu chưa hoàn tất. Hãy thử lại.",
-    "Frozen {{points}} · deducts {{extra}} more": "Đã đóng băng {{points}} · trừ thêm {{extra}}"
+    "Frozen {{points}} · deducts {{extra}} more": "Đã đóng băng {{points}} · trừ thêm {{extra}}",
+    "Choose images or drop them here": "Chọn hình ảnh hoặc thả vào đây",
+    "Choose videos or drop them here": "Chọn video hoặc thả vào đây",
+    "Choose audio files or drop them here": "Chọn tệp âm thanh hoặc thả vào đây",
+    "Only image files up to 512 MB can be chosen": "Chỉ chọn được tệp hình ảnh tối đa 512 MB",
+    "Only video files up to 512 MB can be chosen": "Chỉ chọn được tệp video tối đa 512 MB",
+    "Only audio files up to 512 MB can be chosen": "Chỉ chọn được tệp âm thanh tối đa 512 MB",
+    "More files than results. The extra ones were not added.": "Số tệp nhiều hơn số kết quả. Các tệp thừa chưa được thêm.",
+    "Up to {{count}} files, 512 MB each": "Tối đa {{count}} tệp, mỗi tệp 512 MB",
+    "Up to 512 MB": "Tối đa 512 MB",
+    "Add more files": "Thêm tệp khác",
+    "The result {{name}} is": "Kết quả tương ứng với {{name}}",
+    "Uploading file {{current}} of {{total}}…": "Đang tải lên tệp {{current}}/{{total}}…",
+    "Uploaded file: {{name}}": "Tệp đã tải lên: {{name}}"
   }
 }
