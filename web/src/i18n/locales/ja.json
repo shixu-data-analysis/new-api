@@ -11775,6 +11775,19 @@
     "Results not delivered": "未渡し",
     "Delivered by an administrator": "管理者が取得",
     "Deduct {{points}} points": "{{points}} ポイントを差し引き",
-    "Deduct {{points}} points · calculated {{calculated}}": "{{points}} ポイントを差し引き · 計算値 {{calculated}}"
+    "Deduct {{points}} points · calculated {{calculated}}": "{{points}} ポイントを差し引き · 計算値 {{calculated}}",
+    "By provider task ID": "タスク ID で検索",
+    "Enter links": "リンクを入力",
+    "Provider task ID to look up": "プロバイダーのタスク ID",
+    "Look up results": "検索",
+    "Look up results to recover": "プロバイダーの結果を検索",
+    "Deliver {{value}}": "{{value}} を納品",
+    "Enter an upstream task ID": "プロバイダーのタスク ID を入力してください",
+    "This ID belongs to another task and cannot be used": "この ID は別のタスクのものなので使用できません",
+    "Still generating. The system keeps checking.": "生成中です。システムが自動で確認を続けます。",
+    "The file is no longer kept. Query again.": "ファイルの保存期限が切れました。もう一度検索してください。",
+    "The provider returned more tracks than this model allows": "プロバイダーが返したトラック数がこのモデルの上限を超えています",
+    "The lookup did not finish. Try again.": "検索が完了しませんでした。もう一度お試しください。",
+    "Frozen {{points}} · deducts {{extra}} more": "凍結中 {{points}} · 追加で {{extra}} 差し引き"
   }
 }

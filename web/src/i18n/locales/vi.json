@@ -11775,6 +11775,19 @@
     "Results not delivered": "Chưa giao kết quả",
     "Delivered by an administrator": "Quản trị viên lấy lại",
     "Deduct {{points}} points": "Trừ {{points}} điểm",
-    "Deduct {{points}} points · calculated {{calculated}}": "Trừ {{points}} điểm · hệ thống tính {{calculated}}"
+    "Deduct {{points}} points · calculated {{calculated}}": "Trừ {{points}} điểm · hệ thống tính {{calculated}}",
+    "By provider task ID": "Theo ID tác vụ",
+    "Enter links": "Nhập liên kết",
+    "Provider task ID to look up": "ID tác vụ của nhà cung cấp",
+    "Look up results": "Tra cứu",
+    "Look up results to recover": "Tra cứu kết quả tại nhà cung cấp",
+    "Deliver {{value}}": "Giao {{value}}",
+    "Enter an upstream task ID": "Hãy nhập ID tác vụ của nhà cung cấp",
+    "This ID belongs to another task and cannot be used": "ID này thuộc về tác vụ khác nên không thể dùng",
+    "Still generating. The system keeps checking.": "Đang tạo. Hệ thống tiếp tục tự động kiểm tra.",
+    "The file is no longer kept. Query again.": "Tệp đã hết hạn. Hãy tra cứu lại.",
+    "The provider returned more tracks than this model allows": "Nhà cung cấp trả về nhiều track hơn mức mô hình cho phép",
+    "The lookup did not finish. Try again.": "Tra cứu chưa hoàn tất. Hãy thử lại.",
+    "Frozen {{points}} · deducts {{extra}} more": "Đã đóng băng {{points}} · trừ thêm {{extra}}"
   }
 }

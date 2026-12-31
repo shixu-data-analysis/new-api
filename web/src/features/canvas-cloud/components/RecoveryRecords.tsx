@@ -99,12 +99,12 @@ export function RecoveryRecords(props: {
             ) : null}
             {points(recovery) ? <p>{points(recovery)}</p> : null}
             {recovery.items.map((item) =>
-              item.resultUrl ? (
+              (item.resultUrl ?? item.upstreamTaskId) ? (
                 <p
                   key={item.outputIndex}
                   className='font-mono text-xs [overflow-wrap:anywhere]'
                 >
-                  {item.resultUrl}
+                  {item.resultUrl ?? item.upstreamTaskId}
                 </p>
               ) : null
             )}

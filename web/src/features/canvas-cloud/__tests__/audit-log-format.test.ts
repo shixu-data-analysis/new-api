@@ -284,6 +284,18 @@ describe('operation log value names', () => {
       原因: '有一条画面损坏',
       文件所在网站: 'https://a.example.com、https://b.example.com',
     })
+    const queried = event(
+      'task.execution.result_recovery_queried',
+      { outputIndices: [0], upstreamTaskIds: ['upstream-a'] },
+      { resourceType: 'TASK', reasonCode: 'ADMIN_RESULT_RECOVERY' }
+    )
+    expect(auditActionOptionLabel(queried.action, i18next.t)).toBe(
+      '查询上游结果'
+    )
+    expect(rows(queried)).toMatchObject({
+      结果位置: '1',
+      服务商任务编号: 'upstream-a',
+    })
     const failed = event(
       'executor.result_recovery.failed',
       { outputIndices: [0] },

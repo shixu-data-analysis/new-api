@@ -26,6 +26,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useDebounce } from '@/hooks'
 import { toIntlLocale } from '@/i18n/languages'
 
@@ -43,9 +44,12 @@ import {
 import type {
   CanvasAdminResultRecoveryOptions,
   CanvasAdminTaskRecordDetail,
+  CanvasAdminTaskRecoveryQuery,
 } from '../types'
+import { useRecoveryQuery } from '../use-recovery-query'
 import { RecoveryLinks } from './RecoveryLinks'
 import { RecoveryPoints } from './RecoveryPoints'
+import { RecoveryQuery } from './RecoveryQuery'
 
 /**
  * Delivers results the provider generated and Cloud did not get (TASK-RESULT-RECOVER-001). Cloud works out the points and
@@ -74,6 +78,7 @@ export function RecoverResultDialog(props: {
           <RecoverResultForm
             taskId={props.task.id}
             options={options}
+            query={props.task.resultRecoveryQuery}
             onClose={() => props.onOpenChange(false)}
           />
         ) : (
@@ -95,11 +100,16 @@ export function RecoverResultDialog(props: {
 function RecoverResultForm(props: {
   taskId: string
   options: CanvasAdminResultRecoveryOptions
+  query: CanvasAdminTaskRecoveryQuery | null
   onClose: () => void
 }) {
   const { taskId, options } = props
   const { t, i18n } = useTranslation()
   const queryClient = useQueryClient()
+  const lookup = useRecoveryQuery(taskId, options, props.query)
+  const [tab, setTab] = useState<'query' | 'link'>(
+    options.queryable ? 'query' : 'link'
+  )
   const [links, setLinks] = useState<string[]>([])
   const [seconds, setSeconds] = useState('')
   /** Points the administrator typed; null keeps the calculated ones. */
@@ -110,9 +120,14 @@ function RecoverResultForm(props: {
   const [submitError, setSubmitError] = useState('')
 
   const items = recoveryItems(options, links)
-  const positions = items.map((item) => item.outputIndex)
-  const secondsInvalid = seconds !== '' && !isBilledSeconds(seconds)
-  const billedSeconds = secondsInvalid ? '' : seconds
+  const byLink = tab === 'link'
+  const queryId = byLink ? null : lookup.queryId
+  const positions = byLink
+    ? items.map((item) => item.outputIndex)
+    : lookup.chosen
+  // A query reads the billed seconds itself.
+  const secondsInvalid = byLink && seconds !== '' && !isBilledSeconds(seconds)
+  const billedSeconds = byLink && !secondsInvalid ? seconds : ''
   const settledSeconds = useDebounce(billedSeconds, 300)
   const charge = useQuery({
     // Below the task's own key: a refresh of the task works the points out again too.
@@ -123,6 +138,7 @@ function RecoverResultForm(props: {
       'recovery-charge',
       positions.join(','),
       settledSeconds,
+      queryId,
     ],
     queryFn: ({ signal }) =>
       getCanvasTaskRecoveryCharge(
@@ -130,15 +146,16 @@ function RecoverResultForm(props: {
         {
           outputIndices: positions,
           ...(settledSeconds ? { billedSeconds: settledSeconds } : {}),
+          ...(queryId ? { queryId } : {}),
         },
         signal
       ),
-    enabled: items.length > 0,
+    enabled: positions.length > 0,
     placeholderData: keepPreviousData,
     retry: false,
   })
   const current =
-    items.length > 0 &&
+    positions.length > 0 &&
     charge.data &&
     !charge.isPlaceholderData &&
     settledSeconds === billedSeconds
@@ -146,11 +163,10 @@ function RecoverResultForm(props: {
       : null
   const calculated = current?.calculatedPoints ?? null
   const points =
-    current && typed !== null
-      ? typedRecoveryPoints(typed, current.maxPoints)
-      : calculated
+    current && typed !== null ? typedRecoveryPoints(typed, current) : calculated
   const changed = typed !== null && points !== null && points !== calculated
   const ready =
+    !lookup.waiting &&
     current !== null &&
     points !== null &&
     !secondsInvalid &&
@@ -168,8 +184,13 @@ function RecoverResultForm(props: {
   const submit = useMutation({
     mutationFn: () =>
       requestCanvasTaskResultRecovery(taskId, {
-        items,
-        ...(billedSeconds ? { billedSeconds } : {}),
+        ...(queryId
+          ? { method: 'UPSTREAM_ID', queryId, outputIndices: positions }
+          : {
+              method: 'LINK',
+              items,
+              ...(billedSeconds ? { billedSeconds } : {}),
+            }),
         calculatedPoints: calculated,
         points: points as string,
         ...(changed ? { reason: reason.trim() } : {}),
@@ -203,7 +224,7 @@ function RecoverResultForm(props: {
   const send = () => {
     setTried(true)
     setConflict(false)
-    if (items.some((item) => !isRecoveryLink(item.url))) return
+    if (byLink && items.some((item) => !isRecoveryLink(item.url))) return
     submit.mutate()
   }
   let submitLabel = t('Deliver')
@@ -227,15 +248,50 @@ function RecoverResultForm(props: {
             )}
           </p>
         ) : null}
-        <RecoveryLinks
-          options={options}
-          links={links}
-          showErrors={tried}
-          onChange={changeLinks}
-        />
-        {items.length > 0 ? (
+        <Tabs
+          value={tab}
+          onValueChange={(value) => {
+            setTab(value as typeof tab)
+            setTyped(null)
+            setReason('')
+          }}
+        >
+          <TabsList
+            variant='line'
+            className='w-full justify-start gap-4 border-b'
+          >
+            {options.queryable ? (
+              <TabsTrigger className='flex-none px-0' value='query'>
+                {t('By provider task ID')}
+              </TabsTrigger>
+            ) : null}
+            <TabsTrigger className='flex-none px-0' value='link'>
+              {t('Enter links')}
+            </TabsTrigger>
+          </TabsList>
+          {options.queryable ? (
+            <TabsContent value='query' className='min-w-0 pt-3'>
+              <RecoveryQuery
+                mediaType={options.mediaType}
+                unsplit={options.maxTracks !== null}
+                state={lookup}
+                onChange={() => setTyped(null)}
+              />
+            </TabsContent>
+          ) : null}
+          <TabsContent value='link' className='min-w-0 pt-3'>
+            <RecoveryLinks
+              options={options}
+              links={links}
+              showErrors={tried}
+              onChange={changeLinks}
+            />
+          </TabsContent>
+        </Tabs>
+        {positions.length > 0 ? (
           <RecoveryPoints
-            options={options}
+            heldPoints={options.heldPoints}
+            asksSeconds={byLink && options.pricing === 'BILLED_SECONDS'}
             charge={current}
             failed={charge.isError}
             onRetry={() => void charge.refetch()}

@@ -11775,6 +11775,19 @@
     "Results not delivered": "未交付",
     "Delivered by an administrator": "管理員取回",
     "Deduct {{points}} points": "扣除 {{points}} 積分",
-    "Deduct {{points}} points · calculated {{calculated}}": "扣除 {{points}} 積分 · 系統計算 {{calculated}}"
+    "Deduct {{points}} points · calculated {{calculated}}": "扣除 {{points}} 積分 · 系統計算 {{calculated}}",
+    "By provider task ID": "按上游任務 ID",
+    "Enter links": "填寫連結",
+    "Provider task ID to look up": "上游任務 ID",
+    "Look up results": "查詢",
+    "Look up results to recover": "查詢上游結果",
+    "Deliver {{value}}": "交付{{value}}",
+    "Enter an upstream task ID": "請填寫上游任務 ID",
+    "This ID belongs to another task and cannot be used": "這個 ID 屬於另一個任務，不能使用",
+    "Still generating. The system keeps checking.": "生成中，系統會繼續自動查詢",
+    "The file is no longer kept. Query again.": "檔案已過期，請重新查詢",
+    "The provider returned more tracks than this model allows": "上游返回的軌數超過這個模型的上限",
+    "The lookup did not finish. Try again.": "查詢沒有完成，請重試",
+    "Frozen {{points}} · deducts {{extra}} more": "已凍結 {{points}} · 補扣 {{extra}}"
   }
 }

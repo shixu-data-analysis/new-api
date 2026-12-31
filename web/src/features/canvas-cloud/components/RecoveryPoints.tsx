@@ -15,14 +15,14 @@ import { toIntlLocale } from '@/i18n/languages'
 
 import { formatExactPointQuantity } from '../number-format'
 import { RESULT_REQUEST_REASON_MAX_LENGTH } from '../result-request-target'
-import type {
-  CanvasAdminResultRecoveryCharge,
-  CanvasAdminResultRecoveryOptions,
-} from '../types'
+import type { CanvasAdminResultRecoveryCharge } from '../types'
 
-/** What the customer pays for the delivered results: Cloud's calculation, which the administrator may lower with a reason. */
+/** What the customer pays for the delivered results: Cloud's calculation, which the administrator may change with a reason. */
 export function RecoveryPoints(props: {
-  options: CanvasAdminResultRecoveryOptions
+  /** What the task holds for all results that can be delivered. */
+  heldPoints: string
+  /** The administrator reads the billed seconds at the provider and enters them. */
+  asksSeconds: boolean
   /** Null while Cloud works the points out. */
   charge: CanvasAdminResultRecoveryCharge | null
   failed: boolean
@@ -38,20 +38,24 @@ export function RecoveryPoints(props: {
   onReasonChange: (value: string) => void
 }) {
   const { t, i18n } = useTranslation()
-  const { charge, options, points, typed } = props
+  const { asksSeconds, charge, heldPoints, points, typed } = props
   const locale = toIntlLocale(i18n.language)
   const format = (value: string) => formatExactPointQuantity(value, locale)
-  const bySeconds = options.pricing === 'BILLED_SECONDS'
   let summary = t('Frozen {{points}}', {
-    points: format(options.heldPoints),
+    points: format(heldPoints),
   })
   if (charge && points !== null) {
     const released =
       BigInt(charge.releasedPoints) + BigInt(charge.maxPoints) - BigInt(points)
     if (released > 0n) {
       summary = t('Frozen {{points}} · releases {{released}}', {
-        points: format(options.heldPoints),
+        points: format(heldPoints),
         released: format(released.toString()),
+      })
+    } else if (released < 0n) {
+      summary = t('Frozen {{points}} · deducts {{extra}} more', {
+        points: format(heldPoints),
+        extra: format((-released).toString()),
       })
     }
   }
@@ -61,7 +65,7 @@ export function RecoveryPoints(props: {
     problem = t('Enter a whole number from 0 to {{max}}.', {
       max: format(charge.maxPoints),
     })
-  } else if (options.pricing === 'TOKEN_USAGE' && typed === null) {
+  } else if (charge?.usageUnknown && typed === null) {
     problem = t('Actual usage is unknown. Check it at the provider.')
   }
   if (props.failed) {
@@ -83,8 +87,10 @@ export function RecoveryPoints(props: {
   }
   return (
     <div className='space-y-3 border-t pt-4'>
-      <div className={bySeconds ? 'grid items-start gap-3 sm:grid-cols-2' : ''}>
-        {bySeconds ? (
+      <div
+        className={asksSeconds ? 'grid items-start gap-3 sm:grid-cols-2' : ''}
+      >
+        {asksSeconds ? (
           <div className='space-y-1.5'>
             <label
               htmlFor='recovery-seconds'

@@ -6,7 +6,12 @@ it under the terms of the GNU Affero General Public License as
 published by the Free Software Foundation, either version 3 of the
 License, or (at your option) any later version.
 */
-import type { CanvasAdminResultRecoveryOptions } from './types'
+import { outputRefetchFailureReasons } from './output-refetch'
+import { taskErrorCategoryLabels } from './task-error-categories'
+import type {
+  CanvasAdminResultRecoveryOptions,
+  CanvasAdminTaskRecoveryQuery,
+} from './types'
 
 /** The longest result link; mirrors Cloud RECOVERY_URL_MAX_LENGTH. */
 export const RECOVERY_URL_MAX_LENGTH = 2048
@@ -61,12 +66,50 @@ export function isBilledSeconds(value: string): boolean {
   return /^(?=.*[1-9])(?:0|[1-9]\d{0,5})(?:\.\d{1,3})?$/.test(value)
 }
 
-/** Points an administrator typed, as Cloud takes them, or null when they are not a whole number from 0 to `maxPoints`. */
+/** The longest upstream task ID; mirrors Cloud UPSTREAM_TASK_ID_MAX_LENGTH. */
+export const UPSTREAM_TASK_ID_MAX_LENGTH = 255
+
+type QueryItem = CanvasAdminTaskRecoveryQuery['items'][number]
+
+/** The provider still generates the result: nothing went wrong, and Cloud keeps asking. */
+export function isStillGenerating(item: QueryItem): boolean {
+  return item.failureReasonCode === 'PROVIDER_RESULT_NOT_READY'
+}
+
+const queryFailureReasons: Record<string, string> = {
+  PROVIDER_OUTPUT_TOO_MANY_TRACKS:
+    'The provider returned more tracks than this model allows',
+}
+
+/** Translation key of why a query has no file to deliver for a result, or null when it has one. */
+export function recoveryQueryProblem(item: QueryItem): string | null {
+  const code = item.failureReasonCode
+  if (code === null) {
+    return item.file ? null : 'The file is no longer kept. Query again.'
+  }
+  if (isStillGenerating(item)) {
+    return 'Still generating. The system keeps checking.'
+  }
+  return (
+    queryFailureReasons[code] ??
+    outputRefetchFailureReasons[code] ??
+    taskErrorCategoryLabels[code] ??
+    'Unknown error category'
+  )
+}
+
+/**
+ * Points an administrator typed, as Cloud takes them: a whole number up to what the delivered results hold, or the
+ * calculated points themselves, which may be above it. Null for anything else.
+ */
 export function typedRecoveryPoints(
   value: string,
-  maxPoints: string
+  charge: { calculatedPoints: string | null; maxPoints: string }
 ): string | null {
   if (!/^\d{1,15}$/.test(value)) return null
   const points = BigInt(value)
-  return points <= BigInt(maxPoints) ? points.toString() : null
+  return points <= BigInt(charge.maxPoints) ||
+    points.toString() === charge.calculatedPoints
+    ? points.toString()
+    : null
 }

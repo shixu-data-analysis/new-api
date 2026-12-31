@@ -2395,7 +2395,33 @@ export interface CanvasAdminResultRecoveryOptions {
   pricing: 'HELD_POINTS' | 'BILLED_SECONDS' | 'TOKEN_USAGE'
   /** A separation not split into tracks yet takes up to this many files; null for any other task. */
   maxTracks: number | null
+  /** Whether the Provider can be asked by an upstream task ID: not for a synchronous channel. */
+  queryable: boolean
   heldPoints: string
+}
+
+/** The latest request to look up results at the Provider by upstream task ID; it changes no result and no points. */
+export interface CanvasAdminTaskRecoveryQuery {
+  id: string
+  status: 'PENDING' | 'APPLIED' | 'FAILED'
+  failureReasonCode: string | null
+  createdAt: string
+  completedAt: string | null
+  items: Array<{
+    outputIndex: number
+    upstreamTaskId: string
+    /** Null when a file was found. */
+    failureReasonCode: string | null
+    /** The found file while Cloud keeps it, 24 hours or until it is delivered. */
+    file: {
+      mediaType: 'IMAGE' | 'VIDEO' | 'AUDIO'
+      mimeType: string
+      sizeBytes: number
+      widthPx: number | null
+      heightPx: number | null
+      durationMs: number | null
+    } | null
+  }>
 }
 
 /** What delivering some results would charge, worked out by Cloud. */
@@ -2403,13 +2429,15 @@ export interface CanvasAdminResultRecoveryCharge {
   /** Null while the seconds the Provider billed are not given. */
   calculatedPoints: string | null
   maxPoints: string
+  /** The points are what the results hold because the usage they should be priced by is unknown. */
+  usageUnknown: boolean
   releasedOutputIndices: number[]
   releasedPoints: string
 }
 
 export interface CanvasAdminTaskResultRecovery {
   id: string
-  method: 'LINK'
+  method: 'LINK' | 'UPSTREAM_ID'
   status: 'PENDING' | 'APPLIED' | 'FAILED'
   calculatedPoints: string | null
   chargedPoints: string | null
@@ -2422,6 +2450,7 @@ export interface CanvasAdminTaskResultRecovery {
   items: Array<{
     outputIndex: number
     resultUrl: string | null
+    upstreamTaskId: string | null
     failureReasonCode: string | null
   }>
 }
@@ -2496,6 +2525,7 @@ export interface CanvasAdminTaskRecordDetail {
     | null
   /** Null when no result can be delivered, or while a recovery waits for the executor. */
   resultRecovery: CanvasAdminResultRecoveryOptions | null
+  resultRecoveryQuery: CanvasAdminTaskRecoveryQuery | null
   resultRecoveries: CanvasAdminTaskResultRecovery[]
   /** Results whose retrieval failed and whose points were released, which an administrator may fetch again. */
   refetchTargets: Array<{

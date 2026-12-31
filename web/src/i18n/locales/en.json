@@ -11775,6 +11775,19 @@
     "Results not delivered": "Results not delivered",
     "Delivered by an administrator": "Delivered by an administrator",
     "Deduct {{points}} points": "Deduct {{points}} points",
-    "Deduct {{points}} points · calculated {{calculated}}": "Deduct {{points}} points · calculated {{calculated}}"
+    "Deduct {{points}} points · calculated {{calculated}}": "Deduct {{points}} points · calculated {{calculated}}",
+    "By provider task ID": "By provider task ID",
+    "Enter links": "Enter links",
+    "Provider task ID to look up": "Provider task ID",
+    "Look up results": "Look up",
+    "Look up results to recover": "Look up results to recover",
+    "Deliver {{value}}": "Deliver {{value}}",
+    "Enter an upstream task ID": "Enter a provider task ID",
+    "This ID belongs to another task and cannot be used": "This ID belongs to another task and cannot be used",
+    "Still generating. The system keeps checking.": "Still generating. The system keeps checking.",
+    "The file is no longer kept. Query again.": "The file is no longer kept. Look it up again.",
+    "The provider returned more tracks than this model allows": "The provider returned more tracks than this model allows",
+    "The lookup did not finish. Try again.": "The lookup did not finish. Try again.",
+    "Frozen {{points}} · deducts {{extra}} more": "Frozen {{points}} · deducts {{extra}} more"
   }
 }

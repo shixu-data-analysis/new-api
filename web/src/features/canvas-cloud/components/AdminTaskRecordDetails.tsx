@@ -872,14 +872,19 @@ export function AdminTaskRecordDetails({ taskId }: { taskId: string }) {
     queryKey: ['canvas-cloud', 'task-record', taskId],
     queryFn: ({ signal }) => getCanvasAdminTaskRecord(taskId, signal),
     retry: false,
-    // The executor applies a recovery or a refetch after it is submitted; refresh until each one has ended.
-    refetchInterval: (current) =>
-      [
+    // The executor applies a recovery or a refetch after it is submitted; refresh until each one has ended. A query is
+    // waited for in the open dialog, so it is watched more closely.
+    refetchInterval: (current) => {
+      if (current.state.data?.resultRecoveryQuery?.status === 'PENDING') {
+        return 2_000
+      }
+      return [
         ...(current.state.data?.resultRecoveries ?? []),
         ...(current.state.data?.outputRefetches ?? []),
       ].some((request) => request.status === 'PENDING')
         ? 5_000
-        : false,
+        : false
+    },
   })
   // While the drawer stays open, the customer view counts down to the point release; the clock stops once the deadline
   // has passed, and whether the points were released still comes from the API.

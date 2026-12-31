@@ -1312,6 +1312,16 @@ const SPECS: Record<string, ActionSpec> = {
       { key: 'resultOrigin', label: 'Result file site' },
     ],
   },
+  'task.execution.result_recovery_queried': {
+    objectType: 'Customer',
+    objectName: customerName(),
+    idLabel: 'Task number',
+    fields: [
+      customerField,
+      { key: 'outputIndices', label: 'Output index', kind: 'positions' },
+      { key: 'upstreamTaskIds', label: 'Upstream task ID', kind: 'list' },
+    ],
+  },
   'task.execution.result_recovery_requested': {
     objectType: 'Customer',
     objectName: customerName(),
@@ -1628,6 +1638,7 @@ const ACTION_LABEL_KEYS: Record<string, string> = {
   'task.execution.admin_manual_result_requested': 'Enter a manual result',
   'executor.manual_result.applied': 'Manual result applied',
   'executor.manual_result.failed': 'Manual result not applied',
+  'task.execution.result_recovery_queried': 'Look up results to recover',
   'task.execution.result_recovery_requested': 'Recover results',
   'executor.result_recovery.applied': 'Results delivered',
   'executor.result_recovery.failed': 'Results not delivered',

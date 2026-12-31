@@ -128,6 +128,7 @@ const task = {
 const taskDetail = {
   ...task,
   resultRecovery: null,
+  resultRecoveryQuery: null,
   resultRecoveries: [],
   refetchTargets: [],
   outputRefetches: [],

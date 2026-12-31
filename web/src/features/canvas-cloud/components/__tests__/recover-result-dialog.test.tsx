@@ -11,12 +11,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type {
   CanvasAdminResultRecoveryOptions,
   CanvasAdminTaskRecordDetail,
+  CanvasAdminTaskRecoveryQuery,
 } from '../../types'
 import { RecoverResultDialog } from '../RecoverResultDialog'
 
 const api = vi.hoisted(() => ({
   getCanvasTaskRecoveryCharge: vi.fn(),
   requestCanvasTaskResultRecovery: vi.fn(),
+  requestCanvasTaskRecoveryQuery: vi.fn(),
 }))
 vi.mock('../../api', () => api)
 
@@ -33,26 +35,74 @@ function options(
     ],
     pricing: 'HELD_POINTS',
     maxTracks: null,
+    queryable: false,
     heldPoints: '1400',
     ...overrides,
   }
 }
 
-function mount(resultRecovery: CanvasAdminResultRecoveryOptions | null) {
-  render(
-    <QueryClientProvider
-      client={
-        new QueryClient({ defaultOptions: { queries: { retry: false } } })
-      }
-    >
+function mount(
+  resultRecovery: CanvasAdminResultRecoveryOptions | null,
+  resultRecoveryQuery: CanvasAdminTaskRecoveryQuery | null = null
+) {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  })
+  const dialog = (query: CanvasAdminTaskRecoveryQuery | null) => (
+    <QueryClientProvider client={client}>
       <RecoverResultDialog
-        task={{ id: 'task-1', resultRecovery } as CanvasAdminTaskRecordDetail}
+        task={
+          {
+            id: 'task-1',
+            resultRecovery,
+            resultRecoveryQuery: query,
+          } as CanvasAdminTaskRecordDetail
+        }
         open
         onOpenChange={close}
       />
     </QueryClientProvider>
   )
+  const view = render(dialog(resultRecoveryQuery))
+  return {
+    client,
+    refresh: (query: CanvasAdminTaskRecoveryQuery) =>
+      view.rerender(dialog(query)),
+  }
 }
+
+const video = {
+  mediaType: 'VIDEO' as const,
+  mimeType: 'video/mp4',
+  sizeBytes: 12.5 * 1024 * 1024,
+  widthPx: 1920,
+  heightPx: 1080,
+  durationMs: 5000,
+}
+type QueryItem = CanvasAdminTaskRecoveryQuery['items'][number]
+const item = (
+  outputIndex: number,
+  upstreamTaskId: string,
+  overrides: Partial<QueryItem> = {}
+): QueryItem => ({
+  outputIndex,
+  upstreamTaskId,
+  failureReasonCode: null,
+  file: video,
+  ...overrides,
+})
+const finished = (
+  items: QueryItem[],
+  overrides: Partial<CanvasAdminTaskRecoveryQuery> = {}
+): CanvasAdminTaskRecoveryQuery => ({
+  id: 'query-1',
+  status: 'APPLIED',
+  failureReasonCode: null,
+  createdAt: '2026-12-31T10:00:00.000Z',
+  completedAt: '2026-12-31T10:00:05.000Z',
+  items,
+  ...overrides,
+})
 
 const fill = (label: string, value: string) =>
   fireEvent.change(screen.getByLabelText(label), { target: { value } })
@@ -65,6 +115,7 @@ describe('RecoverResultDialog', () => {
         Promise.resolve({
           calculatedPoints: String(700 * input.outputIndices.length),
           maxPoints: String(700 * input.outputIndices.length),
+          usageUnknown: false,
           releasedOutputIndices: input.outputIndices.length === 1 ? [2] : [],
           releasedPoints: input.outputIndices.length === 1 ? '700' : '0',
         })
@@ -101,6 +152,7 @@ describe('RecoverResultDialog', () => {
       expect(api.requestCanvasTaskResultRecovery).toHaveBeenCalledWith(
         'task-1',
         {
+          method: 'LINK',
           items: [
             { outputIndex: 0, url: 'https://cdn.example.com/a.mp4' },
             { outputIndex: 2, url: 'https://cdn.example.com/c.mp4' },
@@ -166,6 +218,7 @@ describe('RecoverResultDialog', () => {
         Promise.resolve({
           calculatedPoints: input.billedSeconds ? '95' : null,
           maxPoints: '700',
+          usageUnknown: false,
           releasedOutputIndices: [],
           releasedPoints: '0',
         })
@@ -197,6 +250,7 @@ describe('RecoverResultDialog', () => {
       expect(api.requestCanvasTaskResultRecovery).toHaveBeenCalledWith(
         'task-1',
         {
+          method: 'LINK',
           items: [{ outputIndex: 0, url: 'https://cdn.example.com/a.wav' }],
           billedSeconds: '18.12',
           calculatedPoints: '95',
@@ -207,6 +261,13 @@ describe('RecoverResultDialog', () => {
   })
 
   it('warns that the real usage of a Token-billed task is unknown until the points are changed', async () => {
+    api.getCanvasTaskRecoveryCharge.mockResolvedValue({
+      calculatedPoints: '700',
+      maxPoints: '700',
+      usageUnknown: true,
+      releasedOutputIndices: [],
+      releasedPoints: '0',
+    })
     mount(options({ pricing: 'TOKEN_USAGE' }))
     fill('Video 1', 'https://cdn.example.com/a.mp4')
     const warning = await screen.findByText(
@@ -265,6 +326,7 @@ describe('RecoverResultDialog', () => {
     api.getCanvasTaskRecoveryCharge.mockResolvedValue({
       calculatedPoints: '650',
       maxPoints: '650',
+      usageUnknown: false,
       releasedOutputIndices: [],
       releasedPoints: '0',
     })
@@ -284,6 +346,210 @@ describe('RecoverResultDialog', () => {
     )
     expect(api.requestCanvasTaskResultRecovery).toHaveBeenCalledTimes(1)
     expect(close).not.toHaveBeenCalled()
+  })
+
+  describe('by provider task ID', () => {
+    const queryable = options({ queryable: true })
+
+    it('looks the IDs up, shows what was found and delivers the chosen results from the query', async () => {
+      const { refresh, client } = mount(queryable)
+      const pending = { ...finished([]), status: 'PENDING' as const }
+      api.requestCanvasTaskRecoveryQuery.mockResolvedValue({
+        id: 'task-1',
+        resultRecoveryQuery: pending,
+      })
+      expect(screen.getByLabelText('Video 1')).toHaveValue('upstream-a')
+      fill('Video 3', ' found-c ')
+      fireEvent.click(screen.getByRole('button', { name: 'Look up results' }))
+      await waitFor(() =>
+        expect(api.requestCanvasTaskRecoveryQuery).toHaveBeenCalledWith(
+          'task-1',
+          [
+            { outputIndex: 0, upstreamTaskId: 'upstream-a' },
+            { outputIndex: 2, upstreamTaskId: 'found-c' },
+          ]
+        )
+      )
+      // The task record, which the page watches until the query ends, carries the waiting query.
+      await waitFor(() =>
+        expect(
+          client.getQueryData(['canvas-cloud', 'task-record', 'task-1'])
+        ).toMatchObject({ resultRecoveryQuery: { status: 'PENDING' } })
+      )
+      refresh(pending)
+      expect(screen.getByRole('button', { name: 'Querying...' })).toBeDisabled()
+
+      refresh(finished([item(0, 'upstream-a'), item(2, 'found-c')]))
+      expect(
+        screen.getAllByText('MP4 · 1920×1080 · 12.5 MB · 5 s')
+      ).toHaveLength(2)
+      expect(
+        await screen.findByRole('button', {
+          name: 'Deliver and deduct 1,400 points',
+        })
+      ).toBeEnabled()
+      fireEvent.click(screen.getByRole('checkbox', { name: 'Deliver Video 3' }))
+      fireEvent.click(
+        await screen.findByRole('button', {
+          name: 'Deliver and deduct 700 points',
+        })
+      )
+      await waitFor(() =>
+        expect(api.requestCanvasTaskResultRecovery).toHaveBeenCalledWith(
+          'task-1',
+          {
+            method: 'UPSTREAM_ID',
+            queryId: 'query-1',
+            outputIndices: [0],
+            calculatedPoints: '700',
+            points: '700',
+          }
+        )
+      )
+    })
+
+    it('hides an outcome when its ID changes, and says why a result has no file', () => {
+      mount(
+        queryable,
+        finished([
+          item(0, 'upstream-a', {
+            file: null,
+            failureReasonCode: 'PROVIDER_RESULT_NOT_READY',
+          }),
+          item(2, 'upstream-c', {
+            file: null,
+            failureReasonCode: 'PROVIDER_REPORTED_FAILURE',
+          }),
+        ])
+      )
+      expect(
+        screen.getByText('Still generating. The system keeps checking.')
+      ).not.toHaveClass('text-destructive')
+      const failed = screen.getByText(
+        'The API provider reports that the task failed'
+      )
+      expect(failed).toHaveClass('text-destructive')
+      for (const box of screen.getAllByRole('checkbox')) {
+        expect(box).toHaveAttribute('aria-disabled', 'true')
+      }
+      expect(screen.queryByLabelText('Deduct points')).not.toBeInTheDocument()
+      fill('Video 3', 'other')
+      expect(failed).not.toBeInTheDocument()
+    })
+
+    it('refuses an empty ID and one of another task', async () => {
+      mount(
+        options({
+          queryable: true,
+          targets: [{ outputIndex: 0, upstreamTaskId: null }],
+        })
+      )
+      fireEvent.click(screen.getByRole('button', { name: 'Look up results' }))
+      expect(screen.getByText('Enter an upstream task ID')).toHaveClass(
+        'text-destructive'
+      )
+      expect(api.requestCanvasTaskRecoveryQuery).not.toHaveBeenCalled()
+
+      api.requestCanvasTaskRecoveryQuery.mockRejectedValue({
+        response: {
+          status: 409,
+          data: {
+            code: 'INVALID_STATE_TRANSITION',
+            message: 'UPSTREAM_TASK_OF_ANOTHER_TASK',
+          },
+        },
+      })
+      fill('Provider task ID to look up', 'theirs')
+      fireEvent.click(screen.getByRole('button', { name: 'Look up results' }))
+      expect(
+        await screen.findByText(
+          'This ID belongs to another task and cannot be used'
+        )
+      ).toBeVisible()
+      expect(screen.getByLabelText('Provider task ID to look up')).toHaveAttribute(
+        'aria-invalid',
+        'true'
+      )
+    })
+
+    it('settles usage above the frozen points as calculated, and caps changed points at the frozen ones', async () => {
+      api.getCanvasTaskRecoveryCharge.mockResolvedValue({
+        calculatedPoints: '1000',
+        maxPoints: '900',
+        usageUnknown: false,
+        releasedOutputIndices: [],
+        releasedPoints: '0',
+      })
+      mount(
+        options({
+          queryable: true,
+          pricing: 'BILLED_SECONDS',
+          heldPoints: '900',
+          targets: [{ outputIndex: 0, upstreamTaskId: 'upstream-a' }],
+        }),
+        finished([item(0, 'upstream-a')])
+      )
+      expect(
+        await screen.findByText('Frozen 900 · deducts 100 more')
+      ).toBeVisible()
+      // The query read the seconds, so nobody enters them.
+      expect(
+        screen.queryByLabelText('Seconds billed by the provider')
+      ).not.toBeInTheDocument()
+      fill('Deduct points', '950')
+      expect(
+        screen.getByText('Enter a whole number from 0 to 900.')
+      ).toBeVisible()
+      fill('Deduct points', '1000')
+      expect(
+        screen.getByRole('button', { name: 'Deliver and deduct 1,000 points' })
+      ).toBeEnabled()
+      expect(
+        screen.queryByLabelText('Reason for the change')
+      ).not.toBeInTheDocument()
+    })
+
+    it('picks among the tracks one ID returned for a separation', async () => {
+      mount(
+        options({
+          mediaType: 'AUDIO',
+          queryable: true,
+          maxTracks: 4,
+          targets: [{ outputIndex: 0, upstreamTaskId: 'upstream-a' }],
+        }),
+        finished([0, 1, 2].map((index) => item(index, 'upstream-a')))
+      )
+      fireEvent.click(screen.getByRole('checkbox', { name: 'Deliver Audio 2' }))
+      fireEvent.click(
+        await screen.findByRole('button', {
+          name: 'Deliver and deduct 1,400 points',
+        })
+      )
+      await waitFor(() =>
+        expect(api.requestCanvasTaskResultRecovery).toHaveBeenCalledWith(
+          'task-1',
+          expect.objectContaining({ outputIndices: [0, 2] })
+        )
+      )
+    })
+
+    it('keeps links available beside the lookup', async () => {
+      mount(queryable, finished([item(0, 'upstream-a')]))
+      fireEvent.click(screen.getByRole('tab', { name: 'Enter links' }))
+      expect(screen.queryByLabelText('Deduct points')).not.toBeInTheDocument()
+      fill('Video 1', 'https://cdn.example.com/a.mp4')
+      fireEvent.click(
+        await screen.findByRole('button', {
+          name: 'Deliver and deduct 700 points',
+        })
+      )
+      await waitFor(() =>
+        expect(api.requestCanvasTaskResultRecovery).toHaveBeenCalledWith(
+          'task-1',
+          expect.objectContaining({ method: 'LINK' })
+        )
+      )
+    })
   })
 
   it('says so when no result can be recovered any more', () => {

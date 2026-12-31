@@ -68,6 +68,7 @@ const task = {
   earlyReleaseAllowed: false,
   earlyReleaseBlockedReason: null,
   resultRecovery: null,
+  resultRecoveryQuery: null,
   resultRecoveries: [],
   refetchTargets: [],
   outputRefetches: [],
@@ -1519,6 +1520,7 @@ describe('AdminTaskRecordDetails UAT-018', () => {
         targets: [{ outputIndex: 0, upstreamTaskId: 'upstream-a' }],
         pricing: 'HELD_POINTS',
         maxTracks: null,
+        queryable: false,
         heldPoints: '14',
       },
       resultRecoveries: [

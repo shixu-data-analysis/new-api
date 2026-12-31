@@ -11775,6 +11775,19 @@
     "Results not delivered": "Результаты не переданы",
     "Delivered by an administrator": "Передан администратором",
     "Deduct {{points}} points": "Списание: {{points}} баллов",
-    "Deduct {{points}} points · calculated {{calculated}}": "Списание: {{points}} баллов · расчёт {{calculated}}"
+    "Deduct {{points}} points · calculated {{calculated}}": "Списание: {{points}} баллов · расчёт {{calculated}}",
+    "By provider task ID": "По ID задачи провайдера",
+    "Enter links": "Указать ссылки",
+    "Provider task ID to look up": "ID задачи провайдера",
+    "Look up results": "Найти",
+    "Look up results to recover": "Поиск результатов у провайдера",
+    "Deliver {{value}}": "Выдать: {{value}}",
+    "Enter an upstream task ID": "Укажите ID задачи провайдера",
+    "This ID belongs to another task and cannot be used": "Этот ID принадлежит другой задаче, использовать его нельзя",
+    "Still generating. The system keeps checking.": "Ещё генерируется. Система продолжает проверять.",
+    "The file is no longer kept. Query again.": "Срок хранения файла истёк. Найдите его снова.",
+    "The provider returned more tracks than this model allows": "Провайдер вернул больше дорожек, чем допускает модель",
+    "The lookup did not finish. Try again.": "Поиск не завершён. Попробуйте снова.",
+    "Frozen {{points}} · deducts {{extra}} more": "Заморожено {{points}} · дополнительно спишется {{extra}}"
   }
 }

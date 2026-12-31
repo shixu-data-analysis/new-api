@@ -11775,6 +11775,19 @@
     "Results not delivered": "Résultats non remis",
     "Delivered by an administrator": "Remis par un administrateur",
     "Deduct {{points}} points": "{{points}} points déduits",
-    "Deduct {{points}} points · calculated {{calculated}}": "{{points}} points déduits · calculés {{calculated}}"
+    "Deduct {{points}} points · calculated {{calculated}}": "{{points}} points déduits · calculés {{calculated}}",
+    "By provider task ID": "Par identifiant de tâche",
+    "Enter links": "Saisir des liens",
+    "Provider task ID to look up": "Identifiant de tâche du fournisseur",
+    "Look up results": "Rechercher",
+    "Look up results to recover": "Rechercher les résultats chez le fournisseur",
+    "Deliver {{value}}": "Livrer {{value}}",
+    "Enter an upstream task ID": "Saisissez un identifiant de tâche",
+    "This ID belongs to another task and cannot be used": "Cet identifiant appartient à une autre tâche et ne peut pas être utilisé",
+    "Still generating. The system keeps checking.": "Génération en cours. Le système continue de vérifier.",
+    "The file is no longer kept. Query again.": "Le fichier a expiré. Relancez la recherche.",
+    "The provider returned more tracks than this model allows": "Le fournisseur a renvoyé plus de pistes que ce modèle n’en autorise",
+    "The lookup did not finish. Try again.": "La recherche n’a pas abouti. Réessayez.",
+    "Frozen {{points}} · deducts {{extra}} more": "{{points}} gelés · {{extra}} déduits en plus"
   }
 }

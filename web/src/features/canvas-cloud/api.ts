@@ -773,7 +773,7 @@ export async function getCanvasTaskPointLedger(
 /** TASK-RESULT-RECOVER-001: what delivering these results would charge; nothing is changed. */
 export async function getCanvasTaskRecoveryCharge(
   taskId: string,
-  input: { outputIndices: number[]; billedSeconds?: string },
+  input: { outputIndices: number[]; billedSeconds?: string; queryId?: string },
   signal?: AbortSignal
 ): Promise<CanvasAdminResultRecoveryCharge> {
   return (
@@ -788,12 +788,37 @@ export async function getCanvasTaskRecoveryCharge(
   ).data
 }
 
-/** Asks the executor to deliver results from their links and settle them for `points`, all of them or none. */
+/** Asks the executor to look up results at the provider by upstream task ID; no result and no points change. */
+export async function requestCanvasTaskRecoveryQuery(
+  taskId: string,
+  items: Array<{ outputIndex: number; upstreamTaskId: string }>,
+  requestKey = idempotencyKey('web-task-result-recovery-query')
+): Promise<CanvasAdminTaskRecordDetail> {
+  return (
+    await api.post<CanvasAdminTaskRecordDetail>(
+      `${webBase}/admin/tasks/${encodeURIComponent(taskId)}/result-recovery-queries`,
+      { items },
+      {
+        headers: { 'Idempotency-Key': requestKey },
+        skipErrorHandler: true,
+      }
+    )
+  ).data
+}
+
+/** Where the results of a recovery come from. */
+export type CanvasTaskResultRecoverySource =
+  | {
+      method: 'LINK'
+      items: Array<{ outputIndex: number; url: string }>
+      billedSeconds?: string
+    }
+  | { method: 'UPSTREAM_ID'; queryId: string; outputIndices: number[] }
+
+/** Asks the executor to deliver results and settle them for `points`, all of them or none. */
 export async function requestCanvasTaskResultRecovery(
   taskId: string,
-  input: {
-    items: Array<{ outputIndex: number; url: string }>
-    billedSeconds?: string
+  input: CanvasTaskResultRecoverySource & {
     calculatedPoints: string | null
     points: string
     reason?: string
@@ -803,7 +828,7 @@ export async function requestCanvasTaskResultRecovery(
   return (
     await api.post<CanvasAdminTaskRecordDetail>(
       `${webBase}/admin/tasks/${encodeURIComponent(taskId)}/result-recoveries`,
-      { method: 'LINK', ...input, confirmed: true },
+      { ...input, confirmed: true },
       {
         headers: { 'Idempotency-Key': requestKey },
         skipErrorHandler: true,
